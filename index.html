@@ -40,8 +40,8 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;700;900&amp;family=DotGothic16&amp;family=Zen+Maru+Gothic:wght@500;700;900&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles/app.css?v=guild-234">
-<link rel="stylesheet" href="styles/avatar-status.css?v=guild-234">
+<link rel="stylesheet" href="styles/app.css?v=guild-235">
+<link rel="stylesheet" href="styles/avatar-status.css?v=guild-235">
 </head>
 <body>
 
@@ -307,17 +307,31 @@
 <div id="koku-overlay" aria-labelledby="koku-heading">
   <div id="koku-content" class="campfire-panel">
     <div class="campfire-scene">
-      <img class="campfire-bg" alt="">
-      <div class="campfire-glow" aria-hidden="true"></div>
-      <div class="campfire-embers" aria-hidden="true"></div>
-      <div class="campfire-lamp" aria-hidden="true"></div>
-      <div class="campfire-stars" aria-hidden="true"></div>
-      <img class="campfire-flame campfire-flame-first" src="assets/camp/flame1.png" alt="">
-      <img class="campfire-flame campfire-flame-second" src="assets/camp/flame2.png" alt="">
-      <img class="campfire-flame campfire-flame-third" src="assets/camp/flame3.png" alt="">
-      <div class="campfire-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-      <div class="campfire-buddy"><img alt=""><span></span></div>
-      <img class="campfire-egg-art" alt="" hidden>
+      <div class="hatch-camera">
+        <img class="campfire-bg" alt="">
+        <div class="campfire-glow" aria-hidden="true"></div>
+        <div class="campfire-embers" aria-hidden="true"></div>
+        <div class="campfire-lamp" aria-hidden="true"></div>
+        <div class="campfire-stars" aria-hidden="true"></div>
+        <img class="campfire-flame campfire-flame-first" src="assets/camp/flame1.png" alt="">
+        <img class="campfire-flame campfire-flame-second" src="assets/camp/flame2.png" alt="">
+        <img class="campfire-flame campfire-flame-third" src="assets/camp/flame3.png" alt="">
+        <div class="campfire-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="campfire-buddy"><img alt=""><span></span></div>
+        <img class="campfire-egg-art" alt="" hidden>
+        <div class="hatch-rays" aria-hidden="true"></div>
+        <div class="hatch-egg" aria-hidden="true">
+          <img alt="">
+          <svg viewBox="0 0 22 26" preserveAspectRatio="none" shape-rendering="crispEdges">
+            <path class="hatch-crack-first" d="M9 9v2h1v2H9v2h1v1"/>
+            <path class="hatch-crack-second" d="M4 12h2v1h2v-1h3v1h2v-1h2v1h3"/>
+          </svg>
+        </div>
+        <img class="hatch-shell hatch-shell-top" alt="">
+        <img class="hatch-shell hatch-shell-bottom" alt="">
+        <div class="hatch-born"><img alt=""><span aria-hidden="true"></span></div>
+        <div class="hatch-sparks" aria-hidden="true"></div>
+      </div>
       <div class="campfire-scene-title">
         <div class="campfire-place"></div>
         <h2 class="campfire-heading" id="koku-heading">今日の焚き火</h2>
@@ -360,7 +374,20 @@
       </div>
       <div class="campfire-unlocks"></div>
       <div class="campfire-result" id="koku-result"></div>
+      <div class="hatch-dim" aria-hidden="true">……！</div>
     </div>
+    <section class="hatch-card" aria-labelledby="hatch-name" hidden>
+      <div class="hatch-meta"><span class="hatch-rarity"></span><span class="hatch-encounter"></span></div>
+      <h3 id="hatch-name" tabindex="-1"></h3>
+      <div class="campfire-dialogue">
+        <div class="campfire-speaker hatch-speaker"></div>
+        <p class="campfire-line">……あったかい。ずっと、温めてくれてたんだね。</p>
+      </div>
+      <div class="hatch-welcome"><img alt="" hidden><p></p></div>
+      <button type="button" class="campfire-report hatch-next">次の卵をえらぶ ›</button>
+      <button type="button" class="campfire-action hatch-dex">図鑑で紹介を見る</button>
+    </section>
+    <div class="hatch-flash" aria-hidden="true"></div>
   </div>
 </div>
 
@@ -1236,18 +1263,18 @@
 })();
 </script>
 
-<script src="scripts/areas.js?v=guild-234"></script>
-<script src="scripts/core.js?v=guild-234"></script>
-<script src="scripts/home-layers.js?v=guild-234"></script>
-<script src="scripts/progression.js?v=guild-234"></script>
-<script src="scripts/quests.js?v=guild-234"></script>
-<script src="scripts/timer.js?v=guild-234"></script>
-<script src="scripts/settings-genre.js?v=guild-234"></script>
-<script src="scripts/calendar-review.js?v=guild-234"></script>
-<script src="scripts/features.js?v=guild-234"></script>
-<script src="scripts/growth-radar.js?v=guild-234"></script>
-<script src="scripts/boot.js?v=guild-234"></script>
-<script src="scripts/otomon.js?v=guild-234"></script>
+<script src="scripts/areas.js?v=guild-235"></script>
+<script src="scripts/core.js?v=guild-235"></script>
+<script src="scripts/home-layers.js?v=guild-235"></script>
+<script src="scripts/progression.js?v=guild-235"></script>
+<script src="scripts/quests.js?v=guild-235"></script>
+<script src="scripts/timer.js?v=guild-235"></script>
+<script src="scripts/settings-genre.js?v=guild-235"></script>
+<script src="scripts/calendar-review.js?v=guild-235"></script>
+<script src="scripts/features.js?v=guild-235"></script>
+<script src="scripts/growth-radar.js?v=guild-235"></script>
+<script src="scripts/boot.js?v=guild-235"></script>
+<script src="scripts/otomon.js?v=guild-235"></script>
 
 <script>
 // ── Service Worker 登録 ────────────────────────────────

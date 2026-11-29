@@ -588,7 +588,108 @@ document.addEventListener('visibilitychange', () => {
 const CAMP_BG = { desert: 'assets/camp/bg-desert.webp' };
 const EGG_ART = { sand_egg: 'assets/eggs/sand_egg.webp' };
 
-function renderCampfire({ mins, breakMins, kind, firstTodayXp, newBadges }) {
+function renderCampfireBuddy(panel, buddy) {
+  const image = panel.querySelector('.campfire-buddy img');
+  const emoji = panel.querySelector('.campfire-buddy span');
+  const art = buddy ? buddy.image?.medium : 'assets/guide-fairy-smile.webp';
+  if (art) image.src = art;
+  image.hidden = !art;
+  emoji.textContent = art ? '' : buddy.emoji;
+}
+
+let hatchSequence = 0;
+
+function resetHatch(panel) {
+  hatchSequence++;
+  panel.removeAttribute('data-stage');
+  panel.classList.remove('hatch-motion');
+  const body = panel.querySelector('.campfire-body');
+  body.hidden = body.inert = false;
+  panel.querySelector('.hatch-card').hidden = true;
+}
+
+async function playHatch(otomon) {
+  const panel = document.getElementById('koku-content');
+  const sequence = ++hatchSequence;
+  const animate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const body = panel.querySelector('.campfire-body');
+  const card = panel.querySelector('.hatch-card');
+  const heading = card.querySelector('#hatch-name');
+
+  const egg = panel.querySelector('.campfire-egg-art');
+  for (const part of panel.querySelectorAll('.hatch-egg img, .hatch-shell')) {
+    part.src = egg.src;
+    part.classList.toggle('campfire-egg-tinted', egg.classList.contains('campfire-egg-tinted'));
+  }
+  const bornArt = otomon.image?.medium;
+  const bornImage = panel.querySelector('.hatch-born img');
+  if (bornArt) bornImage.src = bornArt;
+  bornImage.alt = otomon.name;
+  bornImage.hidden = !bornArt;
+  panel.querySelector('.hatch-born span').textContent = bornArt ? '' : otomon.emoji;
+
+  const sparks = panel.querySelector('.hatch-sparks');
+  sparks.replaceChildren(...Array.from({ length: 8 }, (_, i) => {
+    const spark = document.createElement('i');
+    spark.style.setProperty('--hatch-angle', `${i * 45}deg`);
+    return spark;
+  }));
+
+  heading.textContent = `${otomon.name}がうまれた！`;
+  card.querySelector('.hatch-speaker').textContent = otomon.name;
+  card.querySelector('.hatch-rarity').textContent = otomon.rarity;
+  const number = /pet_(\d{3})\.webp$/.exec(otomon.image?.large || '');
+  const encounter = window.Otomon.getDiscovered().find(child => child.id === otomon.id);
+  card.querySelector('.hatch-encounter').textContent = [
+    number && `オトモン図鑑 No.${Number(number[1])}`,
+    encounter?.count === 1 && 'はじめての出会い',
+  ].filter(Boolean).join(' ・ ');
+
+  body.inert = true;
+  panel.dataset.stage = 'hatch';
+  panel.classList.toggle('hatch-motion', animate);
+  document.getElementById('koku-overlay').scrollTop = 0;
+  if (animate) await new Promise(resolve => setTimeout(resolve, 3700));
+  if (sequence !== hatchSequence) return;
+  body.hidden = true;
+  card.hidden = false;
+  if (Overlay.topId() === 'koku-overlay') heading.focus({ preventScroll: true });
+}
+
+function hatchFullCampfire(renderArgs) {
+  const O = window.Otomon;
+  const egg = O?.getWarmingEgg?.();
+  if (!egg || egg.gauge < egg.goal) return false;
+  const panel = document.getElementById('koku-content');
+  const previousBuddy = O.getActiveOtomon();
+  const otomon = O.hatchWarming();
+  if (!otomon) return false;
+
+  const buddy = O.getActiveOtomon();
+  renderCampfireBuddy(panel, buddy);
+  const welcome = panel.querySelector('.hatch-welcome');
+  const image = welcome.querySelector('img');
+  const welcomeArt = previousBuddy ? previousBuddy.image?.medium : 'assets/guide-fairy-smile.webp';
+  if (welcomeArt) image.src = welcomeArt;
+  image.hidden = !welcomeArt;
+  const speaker = previousBuddy
+    ? { id: previousBuddy.id, name: previousBuddy.name, isFairy: false }
+    : { id: 'fairy', name: '導きの妖精', isFairy: true };
+  const line = O.composeLine?.({ speaker, hatched: otomon, hour: new Date().getHours() });
+  welcome.querySelector('p').textContent = `${speaker.name}「${line?.text || 'ようこそ！ いっしょに旅しよう'}」`;
+
+  panel.querySelector('.hatch-next').onclick = () => {
+    resetHatch(panel);
+    renderCampfire(renderArgs);
+    document.getElementById('koku-close-btn').focus({ preventScroll: true });
+  };
+  panel.querySelector('.hatch-dex').onclick = () => O.openPanelAt(otomon.id);
+  playHatch(otomon);
+  return true;
+}
+
+function renderCampfire(renderArgs) {
+  const { mins, breakMins, kind, firstTodayXp, newBadges } = renderArgs;
   const panel = document.getElementById('koku-content');
   const O = window.Otomon;
   const buddy = O?.getActiveOtomon?.();
@@ -607,12 +708,7 @@ function renderCampfire({ mins, breakMins, kind, firstTodayXp, newBadges }) {
   background.style.filter = continentArt ? '' : `hue-rotate(${(continent?.no || 1) * 40}deg)`;
   panel.querySelector('.campfire-place').textContent = `${continent?.name || '野営地'} ・ 夜`;
 
-  const buddyImage = panel.querySelector('.campfire-buddy img');
-  const buddyEmoji = panel.querySelector('.campfire-buddy span');
-  const buddyArt = buddy ? buddy.image?.medium : 'assets/guide-fairy-smile.webp';
-  if (buddyArt) buddyImage.src = buddyArt;
-  buddyImage.hidden = !buddyArt;
-  buddyEmoji.textContent = buddyArt ? '' : buddy.emoji;
+  renderCampfireBuddy(panel, buddy);
 
   const eggDef = O?.EGG_MASTER?.find(entry => entry.id === egg?.eggId);
   const eggImage = panel.querySelector('.campfire-egg-art');
@@ -685,6 +781,7 @@ function renderCampfire({ mins, breakMins, kind, firstTodayXp, newBadges }) {
         const result = O.applyShortcut?.(egg.uid, itemId);
         if (result?.error) eggLeft.textContent = result.error;
         else if (result) updatePips(result);
+        if (result?.full && hatchFullCampfire(renderArgs)) return;
         document.getElementById('koku-close-btn').focus({ preventScroll: true });
       };
     }
@@ -718,7 +815,8 @@ function showKoku(mins, breakMins, kind, equipBonusXp, firstTodayXp, newBadges) 
     return;
   }
 
-  renderCampfire({ mins, breakMins, kind, firstTodayXp, newBadges });
+  const renderArgs = { mins, breakMins, kind, firstTodayXp, newBadges };
+  renderCampfire(renderArgs);
   const totals = document.querySelector('.campfire-totals');
   const genre = genres.find(x => x.id === currentGenreId);
   const genreLabel = genre ? `${genre.emoji} ${genre.name}` : '学習';
@@ -802,9 +900,11 @@ function showKoku(mins, breakMins, kind, equipBonusXp, firstTodayXp, newBadges) 
   lastStreakMilestone = false;
   Overlay.open('koku-overlay', { onClose: handleKokuClose });
   document.getElementById('koku-overlay').scrollTop = 0;
+  hatchFullCampfire(renderArgs);
 }
 
 function handleKokuClose() {
+  resetHatch(document.getElementById('koku-content'));
   clearInterval(_sgSpinInt); clearInterval(_sgAutoClose);
   clearTimeout(_sgSpinT1); clearTimeout(_sgSpinT2);
   _sgWalkTimers.forEach(clearTimeout); _sgWalkTimers = [];

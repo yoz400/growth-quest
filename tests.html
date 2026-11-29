@@ -623,14 +623,23 @@
       } finally { reloaded.remove(); }
     });
 
-    async function openCompletedCampfire({ eggless = false, items = {}, loginBonus = false } = {}) {
+    function savePausedCampfireTimer() {
+      localStorage.setItem('gq_timer_session', JSON.stringify({
+        state: 'paused', mode: 'pomodoro', pausedSec: 25 * 60 - 2, startWall: null,
+        genreId: 'default', sessionStartHour: 12,
+      }));
+    }
+
+    async function openCompletedCampfire({
+      eggless = false, gauge = 0, withBuddy = true, items = {}, loginBonus = false, holdCampfire = false,
+    } = {}) {
       localStorage.clear();
       localStorage.setItem('gq_summoned', '1');
       localStorage.setItem('gq_guide_tutorial_seen', '1');
-      localStorage.setItem('gq_eggs', JSON.stringify(eggless ? [] : [testEgg('a', { warming: true })]));
+      localStorage.setItem('gq_eggs', JSON.stringify(eggless ? [] : [testEgg('a', { warming: true, gauge })]));
       localStorage.setItem('gq_otomon', JSON.stringify({
-        discovered: { echo_slime: { bond: 0, firstMetAt: 1 } },
-        active: 'echo_slime', nudgeOn: false,
+        discovered: withBuddy ? { echo_slime: { bond: 0, firstMetAt: 1 } } : {},
+        active: withBuddy ? 'echo_slime' : '', nudgeOn: false,
       }));
       localStorage.setItem('gq_wake_items', JSON.stringify(items));
       const seen = new Date();
@@ -641,12 +650,11 @@
       ].join('-');
       localStorage.setItem('gq_loginbonus_seen', dayKey);
       if (loginBonus) localStorage.setItem('gq_login_last', dayKey);
-      localStorage.setItem('gq_timer_session', JSON.stringify({
-        state: 'paused', mode: 'pomodoro', pausedSec: 25 * 60 - 2, startWall: null,
-        genreId: 'default', sessionStartHour: 12,
-      }));
+      savePausedCampfireTimer();
       const frame = await openAppFrame(390, 844);
       try {
+        // 焚き火が表示を待つ状態を作り、その間に閉じた場合を再現する。
+        if (holdCampfire) frame.contentWindow.Overlay.open('login-bonus-overlay');
         frame.contentDocument.getElementById('start-btn').click();
         await wait(3300);
         return frame;
@@ -655,6 +663,61 @@
         throw err;
       }
     }
+
+    addTest('孵化: 満タンで焚き火を開くと孵り、卵が減り図鑑に増える', async () => {
+      const frame = await openCompletedCampfire({ gauge: 2, withBuddy: false });
+      try {
+        await wait(4500);
+        const w = frame.contentWindow;
+        const doc = frame.contentDocument;
+        const O = w.Otomon;
+        assertEq(w.Overlay.topId(), 'koku-overlay', '焚き火の中で孵化');
+        assertEq(O.getLastWarm().full, true, '集中完了で満タン');
+        assertEq(O.listEggs().length, 0, '孵った卵を消費');
+        const children = O.getDiscovered();
+        assertEq(children.length, 1, '図鑑に1体増える');
+        const [child] = children;
+        assertEq(JSON.parse(localStorage.getItem('gq_eggs')).length, 0, '卵の消費を保存');
+        assert(JSON.parse(localStorage.getItem('gq_otomon')).discovered[child.id], '図鑑への追加を保存');
+        assertEq(O.getActiveOtomon().id, child.id, '最初の子がお供になる');
+        const card = doc.querySelector('.hatch-card');
+        assert(!card.hidden && card.querySelector('#hatch-name').textContent.includes(child.name), '生まれた子の名前カード');
+        card.querySelector('.hatch-dex').click();
+        assertEq(w.Overlay.topId(), 'otomon-overlay', '既存の図鑑を開く');
+        O.closePanel();
+        card.querySelector('.hatch-next').click();
+        assert(card.hidden && !doc.querySelector('.campfire-body').hidden, '通常の焚き火に戻る');
+        assertEq(doc.querySelector('.campfire-body .campfire-speaker').textContent, child.name, '焚き火の話し手が新しいお供になる');
+      } finally { frame.remove(); }
+    });
+
+    addTest('孵化: 焚き火を開く前に再読み込みしても孵化を失わない', async () => {
+      const first = await openCompletedCampfire({ gauge: 2, holdCampfire: true });
+      try {
+        const w = first.contentWindow;
+        assertEq(w.Overlay.topId(), 'login-bonus-overlay', '焚き火を開く前');
+        assertEq(w.Otomon.getLastWarm().full, true, '集中完了で満タン');
+        assertEq(JSON.parse(localStorage.getItem('gq_eggs'))[0].gauge, 3, '満タンを保存済み');
+        assertEq(w.Otomon.getDiscovered().length, 1, '孵化はまだ起きていない');
+      } finally { first.remove(); }
+
+      savePausedCampfireTimer();
+      const restored = await openAppFrame(390, 844);
+      try {
+        const w = restored.contentWindow;
+        const O = w.Otomon;
+        assertEq(O.getLastWarm(), null, '直近の温め結果は再読み込みで消える');
+        assertEq(O.getWarmingEgg().gauge, 3, '満タンの卵を復元');
+        restored.contentDocument.getElementById('start-btn').click();
+        await wait(7800);
+        const { before, after } = O.getLastWarm();
+        assertEq([before, after], [3, 3], '次の集中で目盛りは増えない');
+        assertEq(w.Overlay.topId(), 'koku-overlay', '次の焚き火が開く');
+        assertEq(O.listEggs().length, 0, '復元した卵を消費');
+        assertEq(O.getDiscovered().length, 2, '図鑑に1体だけ増える');
+        assert(!restored.contentDocument.querySelector('.hatch-card').hidden, '次の焚き火で名前カードが出る');
+      } finally { restored.remove(); }
+    });
 
     addTest('焚き火: 完走後に一言・分・卵の目盛りが出る', async () => {
       const frame = await openCompletedCampfire();

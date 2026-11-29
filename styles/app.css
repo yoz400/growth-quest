@@ -6423,3 +6423,188 @@ body.eq-mood-galaxy    .anim-wrap::after {
   .campfire-panel :not(.campfire-flame) { animation: none !important; transition: none; }
   .campfire-sparks { display: none; }
 }
+
+/* 焚き火の孵化。再生開始からの遅延は試作 F に合わせる。 */
+.hatch-camera { position: absolute; inset: 0; }
+.campfire-body { position: relative; }
+.hatch-egg, .hatch-shell, .hatch-born, .hatch-rays,
+.hatch-sparks, .hatch-dim, .hatch-flash { display: none; }
+
+[data-stage="hatch"] .campfire-egg-art { visibility: hidden; }
+[data-stage="hatch"] .hatch-born {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  left: 65.64%;
+  top: 48.48%;
+  width: 16.41%;
+  height: 24.24%;
+  font-size: 2.3rem;
+  transform-origin: bottom center;
+  filter: drop-shadow(0 0 6px #ffcf6a88);
+}
+.hatch-born img { width: 100%; height: 100%; object-fit: contain; }
+
+.hatch-motion .hatch-camera {
+  transform-origin: 73.85% 66.06%;
+  animation: hatch-camera 1s .6s cubic-bezier(.5, 0, .2, 1) both;
+}
+.hatch-motion .campfire-scene-title { animation: hatch-fade .4s .6s both; }
+.hatch-motion .campfire-pip.on:last-child { animation: hatch-pip .9s steps(1) both; }
+.hatch-motion .hatch-dim {
+  display: block;
+  position: absolute;
+  inset: -30px 0 0;
+  padding-top: 92px;
+  text-align: center;
+  font: 1.15rem 'DotGothic16', monospace;
+  letter-spacing: .3em;
+  color: #ffe7a0;
+  background: linear-gradient(transparent, #0c0714f2 40px);
+  animation: hatch-appear .8s .6s both;
+  pointer-events: none;
+}
+.hatch-motion .hatch-egg, .hatch-motion .hatch-shell {
+  display: block;
+  position: absolute;
+  left: 68.2%;
+  top: 58.2%;
+  width: 11.3%;
+  height: 16.06%;
+  object-fit: contain;
+  filter: var(--campfire-egg-tint, hue-rotate(0deg));
+}
+.hatch-motion .hatch-egg {
+  transform-origin: bottom center;
+  animation: hatch-shake 1.7s 1.2s steps(32), hatch-fade .01s 2.9s both;
+}
+.hatch-egg img, .hatch-egg svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hatch-egg img {
+  object-fit: contain;
+  animation: hatch-glow 1.7s 1.2s steps(6) both;
+}
+.hatch-egg path { fill: none; stroke: #5a3418; stroke-width: 1; }
+.hatch-crack-first { animation: hatch-appear .01s 1.75s both; }
+.hatch-crack-second { animation: hatch-appear .01s 2.35s both; }
+
+.hatch-shell-top {
+  clip-path: polygon(0 0, 100% 0, 100% 49%, 74% 52%, 53% 48%, 26% 52%, 0 49%);
+  animation: hatch-shell-top .85s 2.9s both;
+}
+.hatch-shell-bottom {
+  clip-path: polygon(0 49%, 26% 52%, 53% 48%, 74% 52%, 100% 49%, 100% 100%, 0 100%);
+  animation: hatch-shell-bottom 1.2s 2.9s both;
+}
+.hatch-motion .hatch-rays {
+  display: block;
+  position: absolute;
+  left: 55.9%;
+  top: 41.2%;
+  width: 35.9%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#ffe7a0 0deg 7deg, transparent 7deg 24deg);
+  mask-image: radial-gradient(closest-side, #000 30%, transparent);
+  animation: hatch-rays-in 1.6s 2.9s both, hatch-rays-spin 14s 2.9s linear infinite;
+}
+.hatch-motion .hatch-born { animation: hatch-born .7s 3s cubic-bezier(.3, 1.4, .5, 1) both; }
+.hatch-motion .hatch-sparks { display: block; }
+.hatch-sparks i {
+  position: absolute;
+  left: 73.3%;
+  top: 60.6%;
+  width: 4px;
+  height: 4px;
+  background: #fff3b0;
+  animation: hatch-spark .9s 3s steps(6) both;
+}
+.hatch-sparks i:nth-child(2n) { background: #ffb45e; }
+.hatch-motion .hatch-flash {
+  display: block;
+  position: absolute;
+  inset: 0;
+  background: #fffbea;
+  pointer-events: none;
+  animation: hatch-flash .7s 2.75s ease-out both;
+}
+
+.hatch-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 20px 18px;
+  background: #1a1024;
+}
+.hatch-motion .hatch-card { animation: hatch-card .6s cubic-bezier(.2, .8, .2, 1) both; }
+/* .campfire-action は横並び用に flex:1 1 130px。縦並びの名前カードでは高さが伸びるので止める */
+.hatch-card .campfire-action { flex: 0 0 auto; }
+.hatch-meta, .hatch-welcome { display: flex; align-items: center; gap: 8px; color: #d8c4ad; }
+.hatch-meta { justify-content: center; flex-wrap: wrap; font-size: .78rem; }
+.hatch-rarity {
+  padding: 2px 10px;
+  border: 2px solid #ffcf8a;
+  border-radius: 6px;
+  color: #ffcf8a;
+  font-family: 'DotGothic16', monospace;
+}
+#hatch-name {
+  margin: 0 0 10px;
+  text-align: center;
+  font: 1.6rem/1.3 'DotGothic16', monospace;
+  color: #ffe7a0;
+  text-shadow: 0 0 14px #ff9a3c88;
+}
+.hatch-welcome { font-size: .875rem; font-weight: 700; }
+.hatch-welcome img { width: 40px; height: 40px; object-fit: contain; }
+.hatch-welcome p { margin: 0; }
+
+@keyframes hatch-camera { to { transform: translate(-23.85%, -13.03%) scale(1.7); } }
+@keyframes hatch-appear { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hatch-fade { to { opacity: 0; } }
+@keyframes hatch-pip {
+  from { background: #3a2630; box-shadow: none; }
+  33.333% { background: #fff3b0; box-shadow: 0 0 16px #ffd24a; }
+  to { background: #ffb25a; box-shadow: 0 0 10px #ff9a3caa; }
+}
+@keyframes hatch-shake {
+  0%, 100% { transform: rotate(0); }
+  10% { transform: rotate(-2deg); }
+  20% { transform: rotate(3deg); }
+  30% { transform: rotate(-4deg); }
+  40% { transform: rotate(5deg); }
+  50% { transform: rotate(-6deg); }
+  60% { transform: rotate(7deg); }
+  70% { transform: rotate(-8deg); }
+  80% { transform: rotate(9deg); }
+  90% { transform: rotate(-11deg); }
+  96% { transform: rotate(12deg); }
+}
+@keyframes hatch-glow {
+  from { filter: drop-shadow(0 0 2px #ffcf6a); }
+  to { filter: drop-shadow(0 0 12px #fff1b0) brightness(1.5); }
+}
+@keyframes hatch-flash {
+  0%, 100% { opacity: 0; }
+  18% { opacity: 1; }
+}
+@keyframes hatch-shell-top {
+  from { opacity: 1; transform: translate(0, 0) rotate(0); }
+  to { opacity: 0; transform: translate(-77%, -87%) rotate(-50deg); }
+}
+@keyframes hatch-shell-bottom {
+  from, 70% { opacity: 1; }
+  to { opacity: 0; transform: translateY(11%); }
+}
+@keyframes hatch-rays-in { from { opacity: 0; } 30% { opacity: .85; } to { opacity: .5; } }
+@keyframes hatch-rays-spin { to { transform: rotate(1turn); } }
+@keyframes hatch-born {
+  from { opacity: 0; transform: scale(0); }
+  55% { opacity: 1; transform: translateY(-6%) scale(1.25); }
+  75% { transform: scale(.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes hatch-spark {
+  from { opacity: 1; transform: rotate(var(--hatch-angle)) translateX(0); }
+  to { opacity: 0; transform: rotate(var(--hatch-angle)) translateX(55px); }
+}
+@keyframes hatch-card { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; } }
