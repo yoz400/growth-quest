@@ -429,6 +429,198 @@
       } finally { frame.remove(); }
     });
 
+    function testEgg(uid, fields = {}) {
+      return { uid, eggId: 'sand_egg', gauge: 0, goal: 3, sleeping: false, gotAt: 1, ...fields };
+    }
+
+    async function openEggFrame(eggs, { discovered = {}, items = {}, quest = null } = {}) {
+      localStorage.clear();
+      localStorage.setItem('gq_summoned', '1');
+      localStorage.setItem('gq_guide_tutorial_seen', '1');
+      localStorage.setItem('gq_eggs', JSON.stringify(eggs));
+      localStorage.setItem('gq_otomon', JSON.stringify({ discovered, active: '', nudgeOn: false }));
+      localStorage.setItem('gq_wake_items', JSON.stringify(items));
+      if (quest) localStorage.setItem('gq_hatch_quest', JSON.stringify(quest));
+      return openAppFrame();
+    }
+
+    addTest('卵: 40分で1目盛り＋15分持ち越し', async () => {
+      const frame = await openEggFrame([testEgg('a', { warming: true })]);
+      try {
+        const O = frame.contentWindow.Otomon;
+        assertEq(O.warmEgg(40), { uid: 'a', eggId: 'sand_egg', before: 0, after: 1,
+          goal: 3, full: false, autoPicked: false }, '温め結果');
+        assertEq(O.getWarmingEgg().warmMins, 15, '持ち越し');
+        assertEq(O.warmEgg(10).after, 2, '持ち越しを次の集中で使う');
+      } finally { frame.remove(); }
+    });
+
+    addTest('卵: 温め中が無ければ一番古い卵を温め中にする', async () => {
+      const frame = await openEggFrame([testEgg('new', { gotAt: 20 }), testEgg('old')]);
+      try {
+        const O = frame.contentWindow.Otomon;
+        const r = O.warmEgg(25);
+        assertEq([r.uid, r.autoPicked, r.after], ['old', true, 1], '最古の卵を選ぶ');
+        assertEq(O.getWarmingEgg().uid, 'old', '温め中の卵');
+      } finally { frame.remove(); }
+    });
+
+    addTest('卵: 満タンを超えない・full=true', async () => {
+      const frame = await openEggFrame([testEgg('a', { warming: true, gauge: 2 })]);
+      try {
+        const O = frame.contentWindow.Otomon;
+        const r = O.warmEgg(60);
+        assertEq([r.after, r.full, O.getWarmingEgg().warmMins], [3, true, 0], '満タン上限');
+      } finally { frame.remove(); }
+    });
+
+    addTest('卵: 1分未満と卵0個は null', async () => {
+      const frame = await openEggFrame([testEgg('a')]);
+      try {
+        const O = frame.contentWindow.Otomon;
+        assertEq(O.warmEgg(0.5), null, '1分未満');
+        assertEq(O.getWarmingEgg(), null, '1分未満では自動選択しない');
+        O._reset();
+        assertEq(O.warmEgg(25), null, '卵なし');
+      } finally { frame.remove(); }
+    });
+
+    addTest('卵: 替えても前の卵の進みは残る', async () => {
+      const frame = await openEggFrame([testEgg('a', { warming: true }), testEgg('b')]);
+      try {
+        const O = frame.contentWindow.Otomon;
+        O.warmEgg(30);
+        assertEq(O.setWarming('b'), true, '切り替え成功');
+        assertEq(O.setWarming('missing'), false, '存在しない卵');
+        const a = O.getEgg('a');
+        assertEq([a.gauge, a.warmMins, a.warming], [1, 5, false], '前の卵の進み');
+        assertEq(O.getWarmingEgg().uid, 'b', '切り替え先');
+      } finally { frame.remove(); }
+    });
+
+    addTest('はじまりの卵: 0体0個の初回だけ・10分×2目盛り', async () => {
+      const frame = await openEggFrame([]);
+      try {
+        const O = frame.contentWindow.Otomon;
+        const egg = O.grantStarterEggIfNeeded();
+        assertEq([egg.eggId, egg.goal], ['starter_egg', 2], 'はじまりの卵');
+        assertEq(O.warmEgg(9).after, 0, '9分では目盛りなし');
+        assertEq(O.warmEgg(1).after, 1, '10分で1目盛り');
+        assertEq(O.warmEgg(10).full, true, '20分で満タン');
+        assertEq(O.grantStarterEggIfNeeded(), null, '配布は一度だけ');
+        assertEq(JSON.parse(localStorage.getItem('gq_otomon')).starterGranted, true, '配布済みを保存');
+        const seed = O.WAKE_ITEM_MASTER.find(item => item.id === 'starter_seed');
+        assert(seed.favors.includes(O.hatchWarming().id), 'はじまりの種の候補から孵る');
+      } finally { frame.remove(); }
+    });
+
+    addTest('近道: 受け付けるアイテムのうち最多を選び+1', async () => {
+      const items = { power_nut: 7, tidy_broom: 2, retry_quill: 1, echo_flute: 99 };
+      const frame = await openEggFrame([testEgg('a', { warming: true, warmMins: 15 })], { items });
+      try {
+        const O = frame.contentWindow.Otomon;
+        assertEq(O.pickShortcutItem('a'), 'power_nut', '使える中で最多');
+        assert(O.applyShortcut('a', 'echo_flute').error, '対象外のアイテム');
+        assertEq(O.applyShortcut('a', 'power_nut').after, 1, '1目盛り増える');
+        assertEq(O.getWakeCount('power_nut'), 6, '1個減る');
+        assertEq(O.getWarmingEgg().warmMins, 15, '持ち越しを保持');
+        assertEq(O.applyShortcut('a', 'retry_quill').after, 2, '羽ペンでも1目盛り');
+      } finally { frame.remove(); }
+    });
+
+    addTest('孵化: 満タンだけ孵り、未所持優先・卵消費・お供に', async () => {
+      const discovered = { yukidamagoburin: { count: 1 } };
+      const frame = await openEggFrame([testEgg('a', { warming: true, gauge: 2 })], { discovered });
+      try {
+        const O = frame.contentWindow.Otomon;
+        assertEq(O.hatchWarming(), null, '満タン前は孵らない');
+        O.warmEgg(25);
+        const math = frame.contentWindow.Math;
+        const random = math.random;
+        let child;
+        try {
+          math.random = () => 0; // 所持済みの先頭候補が除かれることを確かめる
+          child = O.hatchWarming();
+        } finally { math.random = random; }
+        const { accepts } = O.EGG_MASTER.find(egg => egg.id === 'sand_egg');
+        const favors = O.WAKE_ITEM_MASTER.filter(item => accepts.includes(item.id)).flatMap(item => item.favors);
+        assert(favors.includes(child.id) && !discovered[child.id], '受け付けるアイテムの未所持候補');
+        assertEq(O.listEggs().length, 0, '孵った卵を消費');
+        assertEq(O.getWarmingEgg(), null, '温め中の卵なし');
+        assertEq(O.getActiveOtomon().id, child.id, '空いていたお供に設定');
+      } finally { frame.remove(); }
+    });
+
+    addTest('候補: 温め中を除き種類が重ならない3つ', async () => {
+      const frame = await openEggFrame([
+        testEgg('a', { warming: true }), testEgg('b', { eggId: 'leaf_egg' }),
+        testEgg('c', { eggId: 'leaf_egg' }), testEgg('d', { eggId: 'echo_egg' }),
+        testEgg('e', { eggId: 'crystal_egg' }), testEgg('f', { eggId: 'special_egg' }),
+      ]);
+      try {
+        const O = frame.contentWindow.Otomon;
+        const candidates = O.candidateEggs();
+        assertEq(candidates.length, 3, '最大3つ');
+        assert(candidates.every(e => e.uid !== 'a'), '温め中の卵を除く');
+        assertEq(new Set(candidates.map(e => e.eggId)).size, 3, '種類は重複しない');
+        assertEq(new Set(candidates.map(e => O.EGG_MASTER.find(def => def.id === e.eggId).rarity)).size, 3, 'レア度を混ぜる');
+      } finally { frame.remove(); }
+    });
+
+    addTest('古いデータ: 眠りが起き、pendingId とぬしを尊重', async () => {
+      const quest = {
+        eggUid: 'quest', itemId: 'power_nut', kind: 'pushup5', text: '腕立て5回',
+        issuedDate: '2000-01-01', done: false, gauge: 1,
+      };
+      const nushi = 'minaraifenikkusu';
+      const frame = await openEggFrame([
+        testEgg('a', { warming: true, gauge: 3, sleeping: true, pendingId: 'kinokorisu' }),
+        testEgg('lord', { eggId: 'nushi_egg', gauge: 4, goal: 4, pendingId: nushi, nushiOf: 'stage1' }),
+        testEgg('quest', { sleeping: true }),
+      ], { discovered: { [nushi]: { count: 1 } }, quest });
+      try {
+        const O = frame.contentWindow.Otomon;
+        assertEq(JSON.parse(localStorage.getItem('gq_eggs')).map(e => e.sleeping), [false, false, false], '起床を保存');
+        O.sleepStaleEggs();
+        assertEq(O.getActiveQuest(), quest, '期限切れクエストを保持');
+        assertEq(O.hatchWarming().id, 'kinokorisu', '確定済みの候補');
+        O.setWarming('lord');
+        assertEq(O.hatchWarming().id, nushi, '所持済みでもその大陸のぬし');
+        assertEq(O.getState().otomon.discovered[nushi].nushiOf, 'stage1', '大陸を記録');
+        assertEq(O.completeActiveQuest().gauge, 1, '期限切れクエストも達成できる');
+      } finally { frame.remove(); }
+    });
+
+    addTest('集中完了: onSessionComplete(25) で1回だけ温まる', async () => {
+      // completeSession は timer.js の IIFE の中で外から呼べないので、
+      // 「残り2秒で一時停止したポモドーロ」を復元して再開し、本物の完了の流れを通す
+      localStorage.clear();
+      localStorage.setItem('gq_summoned', '1');
+      localStorage.setItem('gq_guide_tutorial_seen', '1');
+      localStorage.setItem('gq_eggs', JSON.stringify([testEgg('a', { warming: true })]));
+      localStorage.setItem('gq_otomon', JSON.stringify({ discovered: {}, active: '', nudgeOn: false }));
+      localStorage.setItem('gq_wake_items', JSON.stringify({}));
+      localStorage.setItem('gq_timer_session', JSON.stringify({
+        state: 'paused', mode: 'pomodoro', pausedSec: 25 * 60 - 2, startWall: null,
+        genreId: 'default', sessionStartHour: 12
+      }));
+      const frame = await openAppFrame();
+      try {
+        const w = frame.contentWindow;
+        w.document.getElementById('start-btn').click();
+        await wait(3300);
+        const result = w.Otomon.getLastWarm();
+        assertEq([result.before, result.after], [0, 1], '集中完了の温め結果');
+        assertEq(JSON.parse(localStorage.getItem('gq_eggs'))[0].gauge, 1, '温めを一度だけ保存');
+      } finally { frame.remove(); }
+      const reloaded = await openAppFrame();
+      try {
+        const O = reloaded.contentWindow.Otomon;
+        assertEq(O.getWarmingEgg().gauge, 1, '再読み込みで目盛りは増えない');
+        assertEq(O.getLastWarm(), null, '直近の結果はメモリのみ');
+      } finally { reloaded.remove(); }
+    });
+
     for (const test of tests) {
       try {
         await test.fn();

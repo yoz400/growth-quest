@@ -27,6 +27,7 @@
   };
 
   // ── レア度 → 孵化ゲージ満タンに必要な達成回数 ──────
+  const WARM_MINS_PER_PIP = 25;
   const HATCH_GOAL = { N:1, R:3, SR:4, SSR:5, UR:7 };
 
   // ── 第1弾オトモン（14体）。append するだけで100体まで拡張可 ──
@@ -375,6 +376,7 @@
   // ── 卵（旅先別）。rarity → HATCH_GOAL で満タン回数が決まる ──
   //  accepts: その卵に使える目覚めアイテム（universal特別は自動で常に使用可）
   const EGG_MASTER = [
+    { id:'starter_egg', name:'はじまりの卵', habitat:null, emoji:'🥚', rarity:'N', accepts:['starter_seed'], goal:2, pipMins:10 },
     // 森
     { id:'leaf_egg',     name:'はっぱの卵',   habitat:'forest', emoji:'🥚', rarity:'R',  accepts:['power_nut','sun_blanket'] },
     { id:'komorebi_egg', name:'こもれびの卵', habitat:'forest', emoji:'🥚', rarity:'R',  accepts:['sun_blanket','smile_bell'] },
@@ -705,7 +707,7 @@
     if (!pool.length) return null;
     const def = pick(pool);
     const egg = {
-      uid: newUid(), eggId: def.id, gauge: 0, goal: HATCH_GOAL[def.rarity] || 3,
+      uid: newUid(), eggId: def.id, gauge: 0, goal: def.goal ?? HATCH_GOAL[def.rarity],
       usedItem: null, sleeping: false, gotAt: Date.now(),
     };
     eggs.push(egg); saveEggs();
@@ -762,6 +764,118 @@
     const ids = (def && Array.isArray(def.accepts)) ? def.accepts.slice() : [];
     WAKE_ITEM_MASTER.forEach(w => { if (w.special === 'universal' && !ids.includes(w.id)) ids.push(w.id); });
     return ids.map(id => WAKE_BY_ID[id]).filter(Boolean);
+  }
+
+  // ── 集中時間で卵を温める ──
+  let lastWarm = null;
+  function getLastWarm() { return lastWarm; }
+  function getWarmingEgg() { return eggs.find(e => e.warming) || null; }
+
+  function setWarming(uid) {
+    const egg = getEgg(uid);
+    if (!egg) return false;
+    for (const e of eggs) {
+      if (e === egg) e.warming = true;
+      else if (e.warming) e.warming = false;
+    }
+    saveEggs();
+    return true;
+  }
+
+  function warmResult(egg, before, autoPicked = false) {
+    const { uid, eggId, gauge: after, goal } = egg;
+    return { uid, eggId, before, after, goal, full: after >= goal, autoPicked };
+  }
+
+  function warmEgg(mins) {
+    if (!Number.isFinite(mins) || mins < 1 || !eggs.length) return null;
+    let egg = getWarmingEgg();
+    const autoPicked = !egg;
+    if (autoPicked) {
+      egg = eggs.reduce((oldest, e) => e.gotAt < oldest.gotAt ? e : oldest);
+      egg.warming = true;
+    }
+    const before = egg.gauge || 0;
+    const pipMins = EGG_BY_ID[egg.eggId]?.pipMins ?? WARM_MINS_PER_PIP;
+    const total = (egg.warmMins || 0) + mins;
+    egg.gauge = Math.min(egg.goal, before + Math.floor(total / pipMins));
+    egg.warmMins = egg.gauge >= egg.goal ? 0 : total % pipMins;
+    saveEggs();
+    return warmResult(egg, before, autoPicked);
+  }
+
+  function shortcutItemIds(uid) {
+    return getEgg(uid) ? [...acceptedItems(uid).map(item => item.id), 'retry_quill'] : [];
+  }
+
+  function pickShortcutItem(uid) {
+    let best = null;
+    let bestCount = 0;
+    for (const id of shortcutItemIds(uid)) {
+      const count = getWakeCount(id);
+      if (count > bestCount) {
+        best = id;
+        bestCount = count;
+      }
+    }
+    return best;
+  }
+
+  function applyShortcut(uid, itemId) {
+    const egg = getWarmingEgg();
+    if (!egg || egg.uid !== uid) return { error: '温め中の卵を選んでください' };
+    const before = egg.gauge || 0;
+    if (before >= egg.goal) return { error: 'この卵はすでに満タンです' };
+    if (!shortcutItemIds(uid).includes(itemId)) return { error: 'この卵には、その目覚めアイテムは使えません' };
+    if (!consumeWakeItem(itemId)) return { error: 'その目覚めアイテムを持っていません' };
+    egg.gauge = before + 1;
+    if (egg.gauge >= egg.goal) egg.warmMins = 0;
+    saveEggs();
+    return warmResult(egg, before);
+  }
+
+  function hatchWarming() {
+    const egg = getWarmingEgg();
+    if (!egg || !(egg.gauge >= egg.goal)) return null;
+    return hatch(egg.uid, true);
+  }
+
+  function candidateEggs(n = 3) {
+    const seen = new Set();
+    const byRarity = new Map();
+    for (const egg of eggs) {
+      if (egg.warming || seen.has(egg.eggId)) continue;
+      seen.add(egg.eggId);
+      const rarity = EGG_BY_ID[egg.eggId]?.rarity;
+      if (!byRarity.has(rarity)) byRarity.set(rarity, []);
+      byRarity.get(rarity).push(egg);
+    }
+    const mixed = [];
+    for (const group of byRarity.values()) {
+      group.forEach((egg, i) => {
+        if (!mixed[i]) mixed[i] = [];
+        mixed[i].push(egg);
+      });
+    }
+    return mixed.flat().slice(0, Math.max(0, n));
+  }
+
+  function grantStarterEggIfNeeded() {
+    if (eggs.length || otomonState.starterGranted || Object.keys(otomonState.discovered).length) return null;
+    const def = EGG_BY_ID.starter_egg;
+    const egg = {
+      uid: newUid(), eggId: def.id, gauge: 0, goal: def.goal,
+      usedItem: null, sleeping: false, gotAt: Date.now(),
+    };
+    eggs.push(egg);
+    if (!saveEggs()) {
+      eggs = eggs.filter(e => e !== egg);
+      notifyChange();
+      return null;
+    }
+    otomonState.starterGranted = true;
+    saveOtomon();
+    return egg;
   }
 
   // ═══ ② 目覚めアイテムを使う → ③ クエスト発生 ═══════════
@@ -873,8 +987,17 @@
     return res;
   }
 
-  // 孵化：使った目覚めアイテムの favors を優先 → 属性一致 → 全体、の順で抽選
-  function hatch(eggUid) {
+  function warmingHatchPool(egg) {
+    const nushi = new Set(NUSHI_IDS());
+    const accepts = EGG_BY_ID[egg.eggId]?.accepts || [];
+    const favors = [...new Set(accepts.flatMap(id => WAKE_BY_ID[id]?.favors || []))]
+      .filter(id => OTOMON_BY_ID[id] && !nushi.has(id));
+    const fresh = favors.filter(id => !isOwned(id));
+    return fresh.length ? fresh : favors;
+  }
+
+  // 孵化：確定済みの候補を優先。温めで孵す場合は卵の種類から候補を選ぶ。
+  function hatch(eggUid, warming = false) {
     const e = getEgg(eggUid); if (!e) return null;
     const item = WAKE_BY_ID[e.usedItem];
     // useWakeItem 時に確定した候補を最優先（クエスト帯と孵る子を一致させる）。
@@ -883,7 +1006,8 @@
     // pendingId は孵化するまで画面に出ないので、引き直しても体験は変わらない。
     let id = (e.pendingId && OTOMON_BY_ID[e.pendingId]) ? e.pendingId : null;
     if (!id || (!e.nushiOf && (isOwned(id) || NUSHI_IDS().includes(id)))) {
-      const retry = pick(candidatePoolIds(item));   // 未所持がいれば未所持だけが返る
+      const warmingPool = warming && !e.pendingId ? warmingHatchPool(e) : [];
+      const retry = pick(warmingPool.length ? warmingPool : candidatePoolIds(item));
       if (retry) id = retry;
     }
 
@@ -898,13 +1022,12 @@
     return OTOMON_BY_ID[id];
   }
 
-  // 失敗時：日付が変わって未達成なら卵を「少し眠らせる」（割れない・翌日再挑戦）
+  // 旧データの卵を起こす。進行中のクエストは日付をまたいでも残す。
   function sleepStaleEggs() {
-    if (hatchQuest && !hatchQuest.done && hatchQuest.issuedDate !== todayKey()) {
-      const e = getEgg(hatchQuest.eggUid);
-      if (e) { e.sleeping = true; saveEggs(); }
-      hatchQuest = null; saveHatchQuest();
-    }
+    const sleeping = eggs.filter(e => e.sleeping === true);
+    if (!sleeping.length) return;
+    sleeping.forEach(e => { e.sleeping = false; });
+    saveEggs();
   }
 
   // ═══ ⑦ 達成フック（※app.js への配線は P1 以降。中身だけ用意）═══
@@ -1036,10 +1159,11 @@
 
   function onSessionComplete(mins) {
     grantSessionBond(mins);                      // ① bond ＆ totalMins（お供へ）
-    // 既存：クエスト自動達成フックはそのまま維持
-    if (!hatchQuest || hatchQuest.done) return null;
-    if (SESSION_COMPLETE_KINDS.has(hatchQuest.kind)) return completeActiveQuest();
-    return null;
+    const questResult = hatchQuest && !hatchQuest.done && SESSION_COMPLETE_KINDS.has(hatchQuest.kind)
+      ? completeActiveQuest() : null;
+    grantStarterEggIfNeeded();
+    lastWarm = warmEgg(mins);
+    return questResult;
   }
 
   // ═══ ⑥ 図鑑 / お供 ════════════════════════════════════
@@ -1133,6 +1257,7 @@
   function _reset() {
     eggs = []; hatchQuest = null; otomonState = { ...DEFAULT_OTOMON, discovered: {} };
     wakeItems = { ...STARTER_WAKE };
+    lastWarm = null;
     saveEggs(); saveHatchQuest(); saveOtomon(); saveWakeItems();
     return 'cleared';
   }
@@ -1145,6 +1270,9 @@
     // ① 入手
     habitatForStage, maybeDropEgg, listEggs, getEgg, acceptedItems,
     grantNushiEgg, grantMissedNushiEggs, _candidatePoolIds: candidatePoolIds,
+    // 集中時間で卵を温める
+    WARM_MINS_PER_PIP, getWarmingEgg, setWarming, warmEgg, getLastWarm,
+    pickShortcutItem, applyShortcut, hatchWarming, candidateEggs, grantStarterEggIfNeeded,
     // ②③ アイテム使用→クエスト
     useWakeItem, getActiveQuest,
     // 目覚めアイテムの在庫
@@ -1165,7 +1293,7 @@
     getState, _reset,
   };
 
-  // 起動時：前日の未達成クエストがあれば、卵をそっと眠らせる（空なら何もしない）
+  // 起動時：旧データで眠っている卵を起こす
   try { sleepStaleEggs(); } catch (_) {}
   // 起動時：discovered スキーマを正規化（v1形統一→v2改称→v3ペット除去・1回だけ・冪等）
   try { normalizeDiscovered(); } catch (_) {}
