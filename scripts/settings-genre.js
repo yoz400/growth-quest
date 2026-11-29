@@ -26,7 +26,6 @@ function applySettings() {
 
   // sync UI
   document.getElementById('set-default-mode').value = settings.defaultMode;
-  document.getElementById('set-koku-style').value = settings.kokuStyle;
   document.getElementById('set-hide-time').checked = settings.hideTime;
   document.getElementById('set-anim').value = settings.anim;
   document.getElementById('set-sound').checked = settings.sound !== false;
@@ -57,10 +56,6 @@ document.getElementById('set-default-mode').addEventListener('change', e => {
   settings.defaultMode = e.target.value;
   saveSettings(settings);
   applySettings();
-});
-document.getElementById('set-koku-style').addEventListener('change', e => {
-  settings.kokuStyle = e.target.value;
-  saveSettings(settings);
 });
 document.getElementById('set-hide-time').addEventListener('change', e => {
   settings.hideTime = e.target.checked;

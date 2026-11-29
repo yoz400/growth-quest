@@ -303,7 +303,9 @@
         const saved = JSON.parse(localStorage.getItem('gq_data'));
         assertEq(saved.totalMinutes, 5, '完了分数');
         assert(d.getElementById('koku-overlay').classList.contains('active'), '記録結果が開く');
-        assertEq(d.getElementById('koku-minutes').textContent, '5分', '今回の時間');
+        // 焚き火では数字（5）と「分 歩いた」を分けて大きく見せる
+        assertEq(d.getElementById('koku-minutes').textContent, '5', '今回の時間');
+        assert(/分\s*歩いた/.test(d.getElementById('koku-content').textContent), '「分 歩いた」の表示');
         assertEq(d.getElementById('koku-xp').textContent, '+5 XP', '今回の経験値');
         assertEq(restored.contentWindow.getComputedStyle(d.getElementById('koku-close-btn')).opacity, '1', '報告ボタンがすぐ見える');
         assertEq(saved.sessions, 1, '完了回数');
@@ -619,6 +621,130 @@
         assertEq(O.getWarmingEgg().gauge, 1, '再読み込みで目盛りは増えない');
         assertEq(O.getLastWarm(), null, '直近の結果はメモリのみ');
       } finally { reloaded.remove(); }
+    });
+
+    async function openCompletedCampfire({ eggless = false, items = {}, loginBonus = false } = {}) {
+      localStorage.clear();
+      localStorage.setItem('gq_summoned', '1');
+      localStorage.setItem('gq_guide_tutorial_seen', '1');
+      localStorage.setItem('gq_eggs', JSON.stringify(eggless ? [] : [testEgg('a', { warming: true })]));
+      localStorage.setItem('gq_otomon', JSON.stringify({
+        discovered: { echo_slime: { bond: 0, firstMetAt: 1 } },
+        active: 'echo_slime', nudgeOn: false,
+      }));
+      localStorage.setItem('gq_wake_items', JSON.stringify(items));
+      const seen = new Date();
+      if (loginBonus) seen.setDate(seen.getDate() - 1);
+      const dayKey = [
+        seen.getFullYear(), String(seen.getMonth() + 1).padStart(2, '0'),
+        String(seen.getDate()).padStart(2, '0'),
+      ].join('-');
+      localStorage.setItem('gq_loginbonus_seen', dayKey);
+      if (loginBonus) localStorage.setItem('gq_login_last', dayKey);
+      localStorage.setItem('gq_timer_session', JSON.stringify({
+        state: 'paused', mode: 'pomodoro', pausedSec: 25 * 60 - 2, startWall: null,
+        genreId: 'default', sessionStartHour: 12,
+      }));
+      const frame = await openAppFrame(390, 844);
+      try {
+        frame.contentDocument.getElementById('start-btn').click();
+        await wait(3300);
+        return frame;
+      } catch (err) {
+        frame.remove();
+        throw err;
+      }
+    }
+
+    addTest('焚き火: 完走後に一言・分・卵の目盛りが出る', async () => {
+      const frame = await openCompletedCampfire();
+      try {
+        const w = frame.contentWindow;
+        const campfire = w.document.getElementById('koku-overlay');
+        assertEq(w.Overlay.topId(), 'koku-overlay', '焚き火が最前面');
+        assert(campfire.querySelector('.campfire-line').textContent.trim(), 'お供の一言が出る');
+        assert(campfire.querySelector('.campfire-summary').textContent.includes('25分 歩いた'), '歩いた分が出る');
+        const warm = w.Otomon.getLastWarm();
+        assert(warm.after > warm.before, '完走で目盛りが増える');
+        assertEq(campfire.querySelectorAll('.campfire-pip.on').length, warm.after, '温め後の目盛り');
+        assertEq(campfire.querySelectorAll('.campfire-pip-new').length, warm.after - warm.before, '増えた分が点滅');
+        assert(campfire.scrollWidth <= campfire.clientWidth, '390pxで横にはみ出さない');
+      } finally { frame.remove(); }
+    });
+
+    addTest('焚き火: またあとでは報告を開かずに閉じる', async () => {
+      const frame = await openCompletedCampfire();
+      try {
+        const w = frame.contentWindow;
+        assertEq(w.Overlay.topId(), 'koku-overlay', '閉じる前に焚き火が最前面');
+        w.document.querySelector('#koku-overlay .campfire-later').click();
+        await wait(600);
+        assert(!w.document.getElementById('koku-overlay').classList.contains('active'), '焚き火が閉じる');
+        assert(!w.document.getElementById('fairy-overlay').classList.contains('open'), '報告は開かない');
+      } finally { frame.remove(); }
+    });
+
+    addTest('焚き火: 報告ボタンは今どおり報告へ進む', async () => {
+      const frame = await openCompletedCampfire();
+      try {
+        const w = frame.contentWindow;
+        assertEq(w.Overlay.topId(), 'koku-overlay', '報告の前に焚き火が最前面');
+        w.document.getElementById('koku-close-btn').click();
+        await wait(600);
+        assertEq(w.Overlay.topId(), 'fairy-overlay', '世界樹の報告が開く');
+      } finally { frame.remove(); }
+    });
+
+    addTest('焚き火: 近道は1回だけ・押すと+1', async () => {
+      const frame = await openCompletedCampfire({ items: { retry_quill: 2 } });
+      try {
+        const w = frame.contentWindow;
+        const campfire = w.document.getElementById('koku-overlay');
+        const shortcut = campfire.querySelector('.campfire-shortcut');
+        const before = w.Otomon.getWarmingEgg().gauge;
+        assertEq(w.Overlay.topId(), 'koku-overlay', 'アイテムを使う前に焚き火が最前面');
+        assert(!shortcut.hidden && shortcut.textContent.includes('+1（のこり2）'), '近道と残り数を表示');
+        shortcut.click();
+        assert(shortcut.hidden, '近道ボタンが消える');
+        shortcut.click();
+        assertEq(campfire.querySelectorAll('.campfire-pip.on').length, before + 1, '表示が1目盛り増える');
+        assertEq(w.Otomon.getWarmingEgg().gauge, before + 1, '卵は1回だけ温まる');
+        assertEq(w.Otomon.getWakeCount('retry_quill'), 1, '消費は1個だけ');
+      } finally { frame.remove(); }
+    });
+
+    addTest('焚き火: 卵0個・お供ありで落ちず案内が出る', async () => {
+      const frame = await openCompletedCampfire({ eggless: true });
+      try {
+        const w = frame.contentWindow;
+        const campfire = w.document.getElementById('koku-overlay');
+        assertEq(w.Overlay.topId(), 'koku-overlay', '卵がなくても開く');
+        assert(w.Otomon.getActiveOtomon() && w.Otomon.listEggs().length === 0, 'お供あり・卵なし');
+        const egg = campfire.querySelector('.campfire-egg');
+        assert(!egg.hidden && egg.textContent.includes('すごろくで新しい卵を見つけよう'), '卵の場所に案内が出る');
+      } finally { frame.remove(); }
+    });
+
+    addTest('焚き火: ログインボーナスと重なっても押せる', async () => {
+      const frame = await openCompletedCampfire({ loginBonus: true });
+      try {
+        const w = frame.contentWindow;
+        const doc = w.document;
+        assert(w.Otomon.getLastWarm()?.after > 0, 'ボーナス表示中に集中が完了済み');
+        // ログインボーナスは「ほかの画面がすべて閉じるまで待ってから開く」決まり（guild-211）。
+        // だから焚き火が先に最前面で押せ、閉じたあとにボーナスが出るのが正しい順番
+        assertEq(w.Overlay.topId(), 'koku-overlay', '焚き火が先に最前面');
+        const later = doc.querySelector('#koku-overlay .campfire-later');
+        later.scrollIntoView({ block: 'center' });
+        const rect = later.getBoundingClientRect();
+        const hit = doc.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        assert(!later.closest('[inert]') && later.contains(hit), '「またあとで」の位置を別の画面が覆っていない');
+        later.click();
+        assert(!doc.getElementById('koku-overlay').classList.contains('active'), '焚き火を操作して閉じられる');
+        await wait(1600);
+        assertEq(w.Overlay.topId(), 'login-bonus-overlay', '焚き火を閉じたあとにボーナスが出る');
+        assert(!doc.getElementById('lb-claim-btn').closest('[inert]'), 'ボーナスの受け取りボタンが押せる');
+      } finally { frame.remove(); }
     });
 
     const lineContext = {

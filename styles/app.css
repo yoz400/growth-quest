@@ -6089,3 +6089,337 @@ body.eq-mood-galaxy    .anim-wrap::after {
   overflow: hidden;
   overflow-wrap: anywhere;
 }
+
+/* 焚き火の告 */
+#koku-overlay:has(.campfire-panel) {
+  padding: max(12px, env(safe-area-inset-top)) 0 max(16px, env(safe-area-inset-bottom));
+  overflow-x: hidden;
+}
+
+#koku-content.campfire-panel {
+  max-width: 390px;
+  background: #1a1024;
+  color: #f6ead8;
+  font: 500 1rem/1.5 'Zen Maru Gothic', sans-serif;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.campfire-panel [hidden] { display: none; }
+.campfire-scene {
+  position: relative;
+  aspect-ratio: 390 / 330;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.campfire-scene::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 19.4%;
+  background: linear-gradient(transparent, #1a1024);
+  pointer-events: none;
+}
+
+.campfire-bg {
+  position: absolute;
+  top: 0;
+  left: -13.33%;
+  width: 126.92%;
+  height: 100%;
+  max-width: none;
+}
+
+.campfire-glow, .campfire-embers, .campfire-lamp {
+  position: absolute;
+  mix-blend-mode: screen;
+  animation: campfire-glow 1.3s steps(4) infinite alternate;
+}
+
+.campfire-glow {
+  inset: 33% 11.5% 0;
+  background: radial-gradient(closest-side, #ff9a3c66, #ff8a3c22 55%, transparent);
+}
+
+.campfire-embers {
+  inset: 62% 38.5% 26%;
+  background: radial-gradient(closest-side, #ffcf6a99, transparent);
+  animation-delay: .3s;
+}
+
+.campfire-lamp {
+  inset: 31% 87% 54% 0;
+  background: radial-gradient(closest-side, #ffd98a88, transparent);
+  animation-duration: 1.8s;
+}
+
+.campfire-stars {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 31% 6%, #fff3df 0 1px, transparent 2px),
+    radial-gradient(circle at 44% 7%, #cfe0ff 0 1px, transparent 2px),
+    radial-gradient(circle at 59% 9%, #fff3df 0 1px, transparent 2px),
+    radial-gradient(circle at 67% 18%, #cfe0ff 0 1px, transparent 2px),
+    radial-gradient(circle at 84% 25%, #fff3df 0 1px, transparent 2px);
+  animation: campfire-glow 3s steps(4) infinite alternate;
+}
+
+.campfire-flame {
+  position: absolute;
+  left: 41.8%;
+  top: 41.2%;
+  width: 16.4%;
+  height: 26.67%;
+  image-rendering: pixelated;
+  animation: campfire-flame .42s steps(1) infinite;
+}
+
+.campfire-flame-second { animation-delay: -.28s; }
+.campfire-flame-third { animation-delay: -.14s; }
+
+.campfire-sparks i {
+  position: absolute;
+  left: 49%;
+  top: 45%;
+  width: 2px;
+  height: 2px;
+  background: #ffd24a;
+  --campfire-drift: -6px;
+  animation: campfire-spark 2.2s steps(10) infinite;
+}
+
+.campfire-sparks i:nth-child(2) {
+  left: 51%; top: 44%; background: #ffb25a; --campfire-drift: 8px; animation-delay: -.6s;
+}
+.campfire-sparks i:nth-child(3) {
+  left: 50%; top: 47%; background: #fff3b0; --campfire-drift: 2px; animation-delay: -1.2s;
+}
+.campfire-sparks i:nth-child(4) {
+  left: 52%; top: 46%; --campfire-drift: -10px; animation-delay: -1.7s;
+}
+.campfire-sparks i:nth-child(5) {
+  left: 48%; top: 48%; background: #ff9a3c; --campfire-drift: 5px; animation-delay: -.9s;
+}
+
+.campfire-buddy {
+  position: absolute;
+  left: 15.4%;
+  top: 52.1%;
+  width: 20.5%;
+  height: 24.24%;
+  display: grid;
+  place-items: center;
+  font-size: 3rem;
+  filter: drop-shadow(3px 0 4px #ff8a3c77);
+  animation: campfire-hop 3s steps(6) infinite;
+}
+
+.campfire-buddy img { width: 100%; height: 100%; object-fit: contain; }
+
+.campfire-egg-art {
+  position: absolute;
+  left: 68.2%;
+  top: 58.2%;
+  width: 11.3%;
+  height: 16.06%;
+  object-fit: contain;
+  transform-origin: bottom center;
+  filter: var(--campfire-egg-tint, hue-rotate(0deg)) drop-shadow(-2px 0 4px #ff8a3c99);
+  animation: campfire-wobble 4.5s steps(8) infinite;
+}
+
+.campfire-egg-tinted { --campfire-egg-tint: hue-rotate(110deg); }
+
+.campfire-scene-title {
+  position: absolute;
+  inset: 14px auto auto 16px;
+  color: #fff3df;
+  font-family: 'DotGothic16', monospace;
+  text-shadow: 0 2px 6px #000;
+}
+
+.campfire-place { color: #d9ccf2; font-size: .82rem; letter-spacing: .1em; }
+.campfire-scene-title #koku-heading { margin: 2px 0 0; font-size: 1.3rem; }
+
+.campfire-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px 18px;
+}
+
+.campfire-dialogue {
+  position: relative;
+  border: 3px solid #f3e3c8;
+  border-radius: 10px;
+  background: #241733;
+  padding: 20px 16px 18px;
+}
+
+.campfire-speaker {
+  position: absolute;
+  left: 12px;
+  top: -15px;
+  padding: 2px 10px;
+  border: 3px solid #f3e3c8;
+  border-radius: 8px;
+  background: #241733;
+  color: #ffcf8a;
+  font-size: .82rem;
+  font-weight: 700;
+  max-width: calc(100% - 24px);
+}
+
+.campfire-line { font-weight: 700; line-height: 1.65; }
+.campfire-arrow {
+  position: absolute;
+  right: 12px;
+  bottom: 4px;
+  font-size: .75rem;
+  animation: campfire-blink 1s steps(1) infinite;
+}
+
+.campfire-summary, .campfire-egg-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+
+.campfire-effort { color: #fff3df; font-weight: 700; }
+.campfire-panel #koku-minutes { font-size: 1.75rem; font-weight: 900; margin-right: 2px; }
+.campfire-xp-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.campfire-panel :is(.campfire-xp, .campfire-first-xp) {
+  border-radius: 999px;
+  padding: 4px 9px;
+  background: #3a2533;
+  color: #ffcf8a;
+  font-size: .8rem;
+  font-weight: 700;
+}
+
+.campfire-panel .campfire-first-xp { background: #2b2540; color: #d9ccf2; }
+
+.campfire-totals {
+  margin-top: -8px;
+  color: #d9ccf2;
+  font-size: .8rem;
+  white-space: pre-line;
+}
+
+.campfire-egg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: .82rem;
+}
+
+.campfire-egg-status { flex: 1 1 130px; min-width: 0; }
+.campfire-egg-left { color: #e4cfb6; }
+.campfire-pips { display: flex; gap: 4px; }
+.campfire-pips:not(:empty) { margin-top: 6px; }
+.campfire-pip { flex: 1; height: 12px; background: #3a2630; }
+.campfire-pip.on { background: #ffb25a; box-shadow: 0 0 10px #ff9a3caa; }
+.campfire-pip-new { animation: campfire-light-pip 2.2s .6s steps(1) both; }
+
+.campfire-panel button {
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.campfire-shortcut {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 5px 10px;
+  border-radius: 12px;
+  border: 2px dashed #8a6a52;
+  background: transparent;
+  color: #ffcf8a;
+  font-size: .8rem;
+}
+
+.campfire-report {
+  min-height: 58px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 18px;
+  background: #ffb25a;
+  color: #3a1d0c;
+  font-size: 1.05rem;
+  box-shadow: 0 4px 0 #b8682a;
+}
+
+.campfire-report-detail {
+  display: block;
+  margin-top: 2px;
+  font-size: .75rem;
+  color: #603417;
+}
+
+.campfire-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.campfire-actions:not(:has(button:not([hidden]))) { display: none; }
+.campfire-action {
+  flex: 1 1 130px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  border: 2px solid #5a3e50;
+  background: #241733;
+  color: #f6ead8;
+  font-size: .95rem;
+}
+
+.campfire-later {
+  min-height: 44px;
+  padding: 4px 12px;
+  border: 0;
+  background: transparent;
+  color: #d8c7d4;
+  font-size: .9rem;
+}
+
+.campfire-ticket-notes { color: #d8c7d4; text-align: center; font-size: .8rem; }
+.campfire-ticket-notes .ktc-warn { margin: 4px 0; }
+.campfire-panel #koku-quote-box { margin: 0; max-width: none; animation: none; }
+.campfire-panel :is(.campfire-unlocks, .campfire-result):empty { display: none; }
+.campfire-panel .campfire-result { margin: 0; }
+.campfire-panel .koku-badge-note { color: #f6ead8; }
+
+@keyframes campfire-flame {
+  0% { opacity: 1; }
+  33.333333% { opacity: 0; }
+}
+@keyframes campfire-glow { from { opacity: .75; } to { opacity: 1; } }
+@keyframes campfire-spark {
+  0% { opacity: 0; transform: translate(0, 0); }
+  10% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--campfire-drift), -74px); }
+}
+@keyframes campfire-hop {
+  0%, 76%, 100% { transform: translateY(0); }
+  84% { transform: translateY(-6px); }
+  92% { transform: translateY(0); }
+}
+@keyframes campfire-wobble {
+  0%, 80%, 100% { transform: rotate(0); }
+  84% { transform: rotate(-6deg); }
+  88% { transform: rotate(5deg); }
+  92% { transform: rotate(-2deg); }
+}
+@keyframes campfire-blink { 50% { opacity: 0; } }
+@keyframes campfire-light-pip {
+  0%, 50% { background: #3a2630; box-shadow: none; }
+  35%, 65% { background: #ffd24a; box-shadow: 0 0 10px #ff9a3caa; }
+  100% { background: #ffb25a; box-shadow: 0 0 10px #ff9a3caa; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .campfire-panel :not(.campfire-flame) { animation: none !important; transition: none; }
+  .campfire-sparks { display: none; }
+}

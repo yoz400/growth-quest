@@ -39,9 +39,9 @@
 <link rel="icon" type="image/png" sizes="16x16" href="assets/icons/icon-16.png">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles/app.css?v=guild-233">
-<link rel="stylesheet" href="styles/avatar-status.css?v=guild-233">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;700;900&amp;family=DotGothic16&amp;family=Zen+Maru+Gothic:wght@500;700;900&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles/app.css?v=guild-234">
+<link rel="stylesheet" href="styles/avatar-status.css?v=guild-234">
 </head>
 <body>
 
@@ -305,27 +305,61 @@
 
 <!-- ─── 告 OVERLAY ─── -->
 <div id="koku-overlay" aria-labelledby="koku-heading">
-  <div id="koku-content">
-    <div class="koku-burst" aria-hidden="true"></div>
-    <span id="koku-char" aria-hidden="true">告</span>
-    <h2 id="koku-heading">記録しました</h2>
-    <div id="koku-summary">
-      <span id="koku-genre"></span>
-      <strong id="koku-minutes"></strong>
-      <span id="koku-xp"></span>
+  <div id="koku-content" class="campfire-panel">
+    <div class="campfire-scene">
+      <img class="campfire-bg" alt="">
+      <div class="campfire-glow" aria-hidden="true"></div>
+      <div class="campfire-embers" aria-hidden="true"></div>
+      <div class="campfire-lamp" aria-hidden="true"></div>
+      <div class="campfire-stars" aria-hidden="true"></div>
+      <img class="campfire-flame campfire-flame-first" src="assets/camp/flame1.png" alt="">
+      <img class="campfire-flame campfire-flame-second" src="assets/camp/flame2.png" alt="">
+      <img class="campfire-flame campfire-flame-third" src="assets/camp/flame3.png" alt="">
+      <div class="campfire-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="campfire-buddy"><img alt=""><span></span></div>
+      <img class="campfire-egg-art" alt="" hidden>
+      <div class="campfire-scene-title">
+        <div class="campfire-place"></div>
+        <h2 class="campfire-heading" id="koku-heading">今日の焚き火</h2>
+      </div>
     </div>
-    <button type="button" class="koku-close-btn" id="koku-close-btn">学んだことをメモする</button>
-    <p class="koku-reflection-note">ひとこと振り返ると、世界樹に学びが残ります。</p>
-    <div id="koku-result"></div>
-    <div id="koku-quote-box" style="display:none">
-      <div class="koku-quote-text" id="koku-quote-text"></div>
-      <div class="koku-quote-author" id="koku-quote-author"></div>
-      <!-- ⚠️ ♡お気に入りを戻さないこと（2026-08-23 ヨージ判断で撤去）
-           押すだけでバッジ💌と称号が手に入る＝判断基準1「努力を要求しない報酬を
-           与えない」に反していた。集める楽しみはオトモン図鑑が担う。
-           名言そのものは残す（学習を終えた人にだけ出る＝基準に合う）。
-           経緯: docs/AI/DECISIONS.md 2026-08-23
-           ⚠️ 📤コピーも撤去（2026-11-02 ヨージ判断「実際に使う時がない」）。戻さないこと -->
+    <div class="campfire-body">
+      <div class="campfire-dialogue">
+        <div class="campfire-speaker"></div>
+        <p class="campfire-line"></p>
+        <span class="campfire-arrow" aria-hidden="true">▼</span>
+      </div>
+      <div class="campfire-summary">
+        <div class="campfire-effort"><strong id="koku-minutes"></strong>分 歩いた</div>
+        <div class="campfire-xp-badges">
+          <span class="campfire-xp" id="koku-xp"></span>
+          <span class="campfire-first-xp" hidden></span>
+        </div>
+      </div>
+      <div class="campfire-totals"></div>
+      <div class="campfire-egg" aria-live="polite">
+        <div class="campfire-egg-status">
+          <div class="campfire-egg-label"><strong class="campfire-egg-name"></strong><span class="campfire-egg-left"></span></div>
+          <div class="campfire-pips" aria-hidden="true"></div>
+        </div>
+        <button type="button" class="campfire-shortcut" hidden></button>
+      </div>
+      <button type="button" class="campfire-report" id="koku-close-btn">
+        世界樹に報告して 祝福を受ける
+        <span class="campfire-report-detail"></span>
+      </button>
+      <div class="campfire-actions">
+        <button type="button" class="campfire-action" id="koku-roll-now" hidden>🎲 いま振る</button>
+        <button type="button" class="campfire-action" id="koku-break-btn" hidden></button>
+      </div>
+      <button type="button" class="campfire-later">またあとで</button>
+      <div class="campfire-ticket-notes"></div>
+      <div id="koku-quote-box" hidden>
+        <div class="koku-quote-text" id="koku-quote-text"></div>
+        <div class="koku-quote-author" id="koku-quote-author"></div>
+      </div>
+      <div class="campfire-unlocks"></div>
+      <div class="campfire-result" id="koku-result"></div>
     </div>
   </div>
 </div>
@@ -808,18 +842,6 @@
     </div>
 
     <div class="setting-group">
-      <div class="setting-group-label">「告」デザイン</div>
-      <div class="setting-row">
-        <span class="setting-row-label">スタイル</span>
-        <select class="setting-select" id="set-koku-style">
-          <option value="fude">毛筆・朱色</option>
-          <option value="cyber">サイバーパンク</option>
-          <option value="mono">ミニマル</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="setting-group">
       <div class="setting-group-label">タイマー表示</div>
       <div class="setting-row">
         <span class="setting-row-label">普段は時間を非表示（ホバーで表示）</span>
@@ -1214,18 +1236,18 @@
 })();
 </script>
 
-<script src="scripts/areas.js?v=guild-233"></script>
-<script src="scripts/core.js?v=guild-233"></script>
-<script src="scripts/home-layers.js?v=guild-233"></script>
-<script src="scripts/progression.js?v=guild-233"></script>
-<script src="scripts/quests.js?v=guild-233"></script>
-<script src="scripts/timer.js?v=guild-233"></script>
-<script src="scripts/settings-genre.js?v=guild-233"></script>
-<script src="scripts/calendar-review.js?v=guild-233"></script>
-<script src="scripts/features.js?v=guild-233"></script>
-<script src="scripts/growth-radar.js?v=guild-233"></script>
-<script src="scripts/boot.js?v=guild-233"></script>
-<script src="scripts/otomon.js?v=guild-233"></script>
+<script src="scripts/areas.js?v=guild-234"></script>
+<script src="scripts/core.js?v=guild-234"></script>
+<script src="scripts/home-layers.js?v=guild-234"></script>
+<script src="scripts/progression.js?v=guild-234"></script>
+<script src="scripts/quests.js?v=guild-234"></script>
+<script src="scripts/timer.js?v=guild-234"></script>
+<script src="scripts/settings-genre.js?v=guild-234"></script>
+<script src="scripts/calendar-review.js?v=guild-234"></script>
+<script src="scripts/features.js?v=guild-234"></script>
+<script src="scripts/growth-radar.js?v=guild-234"></script>
+<script src="scripts/boot.js?v=guild-234"></script>
+<script src="scripts/otomon.js?v=guild-234"></script>
 
 <script>
 // ── Service Worker 登録 ────────────────────────────────

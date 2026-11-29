@@ -585,48 +585,122 @@ document.addEventListener('visibilitychange', () => {
 // ═══════════════════════════════════════════════════════
 //  告 SYSTEM
 // ═══════════════════════════════════════════════════════
-function showKoku(mins, breakMins, kind, equipBonusXp, firstTodayXp, newBadges) {
-  // kind: 'complete'（完走）= 達成の告 / 'partial'（途中停止）= 労いの告
-  // equipBonusXp: 旧装備ボーナス表示用（XP倍率廃止により現在は常に0）
-  // firstTodayXp: 今日はじめての集中ボーナス（0なら行ごと出さない）
-  kind = kind || 'complete';
-  equipBonusXp = equipBonusXp || 0;
-  firstTodayXp = firstTodayXp || 0;
-  const isPartial = kind === 'partial';
-  const overlay = document.getElementById('koku-overlay');
+const CAMP_BG = { desert: 'assets/camp/bg-desert.webp' };
+const EGG_ART = { sand_egg: 'assets/eggs/sand_egg.webp' };
+
+function renderCampfire({ mins, breakMins, kind, firstTodayXp, newBadges }) {
+  const panel = document.getElementById('koku-content');
+  const O = window.Otomon;
+  const buddy = O?.getActiveOtomon?.();
+  const speaker = buddy
+    ? { id: buddy.id, name: buddy.name, isFairy: false }
+    : { id: 'fairy', name: '導きの妖精', isFairy: true };
+  const touch = O?.touchActiveOtomon?.();
+  const egg = O?.getWarmingEgg?.();
+  const warm = O?.getLastWarm?.();
+  const eggless = Boolean(buddy && O?.listEggs?.().length === 0);
+
+  const continent = window.Areas?.continentForStage(sgGetStage(sugorokuData.pos));
+  const background = panel.querySelector('.campfire-bg');
+  const continentArt = CAMP_BG[continent?.habitat];
+  background.src = continentArt || CAMP_BG.desert;
+  background.style.filter = continentArt ? '' : `hue-rotate(${(continent?.no || 1) * 40}deg)`;
+  panel.querySelector('.campfire-place').textContent = `${continent?.name || '野営地'} ・ 夜`;
+
+  const buddyImage = panel.querySelector('.campfire-buddy img');
+  const buddyEmoji = panel.querySelector('.campfire-buddy span');
+  const buddyArt = buddy ? buddy.image?.medium : 'assets/guide-fairy-smile.webp';
+  if (buddyArt) buddyImage.src = buddyArt;
+  buddyImage.hidden = !buddyArt;
+  buddyEmoji.textContent = buddyArt ? '' : buddy.emoji;
+
+  const eggDef = O?.EGG_MASTER?.find(entry => entry.id === egg?.eggId);
+  const eggImage = panel.querySelector('.campfire-egg-art');
+  const eggArt = EGG_ART[egg?.eggId];
+  if (egg) eggImage.src = eggArt || EGG_ART.sand_egg;
+  eggImage.hidden = !egg;
+  eggImage.classList.toggle('campfire-egg-tinted', Boolean(egg && !eggArt));
+
+  const today = todayKey();
+  const previousDay = Object.keys(data.history).filter(day => day < today && data.history[day] > 0).sort().pop();
+  const daysAway = previousDay ? (Date.parse(today) - Date.parse(previousDay)) / 86400000 : 0;
+  const yesterdayGenres = daysAway === 1 ? data.historyDetails?.[previousDay]?.genres : null;
+  const [yesterdayGenre, yesterdayMins] = Object.entries(yesterdayGenres || {}).sort((a, b) => b[1] - a[1])[0] || [];
+  const yesterday = daysAway === 1 ? {
+    genre: genres.find(genre => genre.id === yesterdayGenre)?.name || '学習',
+    mins: yesterdayMins ?? data.history[previousDay],
+  } : null;
+  const line = O?.composeLine?.({
+    speaker, tierName: touch?.tier?.name, hour: new Date().getHours(), mins,
+    firstToday: firstTodayXp > 0, daysAway, warm: warm || null,
+    hatched: null, yesterday, eggless, starterJustGiven: false,
+  });
+  panel.querySelector('.campfire-speaker').textContent = speaker.name;
+  panel.querySelector('.campfire-line').textContent = line?.text || `${mins}分、よく歩いたね。`;
+
+  document.getElementById('koku-minutes').textContent = mins;
+  document.getElementById('koku-xp').textContent = `+${mins} XP`;
+  const firstBonus = panel.querySelector('.campfire-first-xp');
+  firstBonus.hidden = !(firstTodayXp > 0);
+  firstBonus.textContent = `今日はじめて +${firstTodayXp} XP`;
+
+  const eggSection = panel.querySelector('.campfire-egg');
+  const eggName = panel.querySelector('.campfire-egg-name');
+  const eggLeft = panel.querySelector('.campfire-egg-left');
+  const pips = panel.querySelector('.campfire-pips');
+  const shortcut = panel.querySelector('.campfire-shortcut');
+  eggSection.hidden = !egg && !eggless;
+  eggName.textContent = egg ? eggDef?.name || '卵' : 'すごろくで新しい卵を見つけよう';
+  eggLeft.textContent = '';
+  pips.replaceChildren();
+  shortcut.hidden = true;
+  shortcut.onclick = null;
+
+  if (egg) {
+    const updatePips = ({ before, after, goal, full }) => {
+      const pipMins = eggDef?.pipMins ?? O.WARM_MINS_PER_PIP;
+      const left = (goal - after) * pipMins - (egg.warmMins || 0);
+      eggLeft.textContent = full ? 'もうすぐ生まれる' : `あと${left}分`;
+      const dots = Array.from({ length: goal }, (_, i) => {
+        const pip = document.createElement('span');
+        pip.className = 'campfire-pip';
+        pip.classList.toggle('on', i < after);
+        pip.classList.toggle('campfire-pip-new', i >= before && i < after);
+        return pip;
+      });
+      pips.replaceChildren(...dots);
+    };
+    const progress = warm?.uid === egg.uid ? warm : {
+      before: egg.gauge, after: egg.gauge, goal: egg.goal, full: egg.gauge >= egg.goal,
+    };
+    updatePips(progress);
+    const itemId = !progress.full && O.pickShortcutItem?.(egg.uid);
+    if (itemId) {
+      const item = O.WAKE_ITEM_MASTER.find(entry => entry.id === itemId);
+      shortcut.textContent = `${item?.name || itemId}で +1（のこり${O.getWakeCount(itemId)}）`;
+      shortcut.hidden = false;
+      shortcut.onclick = () => {
+        shortcut.onclick = null;
+        shortcut.hidden = true;
+        const result = O.applyShortcut?.(egg.uid, itemId);
+        if (result?.error) eggLeft.textContent = result.error;
+        else if (result) updatePips(result);
+        document.getElementById('koku-close-btn').focus({ preventScroll: true });
+      };
+    }
+  }
+
+  const breakBtn = document.getElementById('koku-break-btn');
+  breakBtn.hidden = kind === 'partial' || breakMins <= 0;
+  breakBtn.textContent = `☕ ${breakMins}分 休憩`;
+  breakBtn.onclick = () => {
+    if (breakInterval) clearInterval(breakInterval);
+    startBreak(breakMins);
+    closeKoku();
+  };
+
   const result = document.getElementById('koku-result');
-  const xpGained = mins;
-  const genre = genres.find(x => x.id === currentGenreId);
-  const genreLabel = genre ? `${genre.emoji} ${genre.name}` : '学習';
-  const streakN = data.streak || 0;
-  const streakMsg = streakN >= 2 ? `🔥 ${streakN}日連続達成！` : '';
-
-  document.getElementById('koku-genre').textContent = genreLabel;
-  document.getElementById('koku-minutes').textContent = `${mins}分`;
-  document.getElementById('koku-xp').textContent = `+${xpGained} XP`;
-  const breakAction = !isPartial && breakMins > 0
-    ? `<button type="button" class="ktc-btn koku-break-btn" id="koku-break-btn">☕ ${breakMins}分の休憩をはじめる</button>`
-    : '';
-
-  // 装備ボーナス行（bonus > 0 のときだけ表示）
-  const equipLine = equipBonusXp > 0
-    ? `<span class="koku-equip-bonus">⚡ 装備ボーナス +${equipBonusXp} XP</span><br>`
-    : '';
-
-  // 今日はじめての集中ボーナス（トーストを増やさず、この告の中で知らせる）
-  const firstLine = firstTodayXp > 0
-    ? `<span class="koku-first-bonus">🌅 今日はじめての集中 +${firstTodayXp} XP</span><br>`
-    : '';
-
-  overlay.className = 'style-' + settings.kokuStyle;
-
-  result.innerHTML = `
-    ${equipLine}
-    ${firstLine}
-    <div>累計 ${data.totalMinutes}分${streakMsg ? ' ・ ' + streakMsg : ''}</div>
-    ${breakAction}
-  `;
-
+  result.replaceChildren();
   if (newBadges.length) {
     const badges = document.createElement('p');
     badges.className = 'koku-badge-note';
@@ -635,53 +709,51 @@ function showKoku(mins, breakMins, kind, equipBonusXp, firstTodayXp, newBadges) 
       : `🏅 バッジを${newBadges.length}個獲得`;
     result.appendChild(badges);
   }
+}
 
-  // ☕ 推奨の休憩：押すと休憩タイマーが始まり、告を閉じる（世界樹の報告はそのまま出る）
-  const breakBtn = result.querySelector('#koku-break-btn');
-  if (breakBtn) breakBtn.addEventListener('click', e => {
-    e.stopPropagation();
-    if (breakInterval) clearInterval(breakInterval);
-    startBreak(breakMins);
+function showKoku(mins, breakMins, kind, equipBonusXp, firstTodayXp, newBadges) {
+  // ログインボーナスが表示中は、その操作が終わってから焚き火を開く。
+  if (document.getElementById('login-bonus-overlay').classList.contains('open')) {
+    setTimeout(() => showKoku(mins, breakMins, kind, equipBonusXp, firstTodayXp, newBadges), 200);
+    return;
+  }
+
+  renderCampfire({ mins, breakMins, kind, firstTodayXp, newBadges });
+  const totals = document.querySelector('.campfire-totals');
+  const genre = genres.find(x => x.id === currentGenreId);
+  const genreLabel = genre ? `${genre.emoji} ${genre.name}` : '学習';
+  const streak = data.streak >= 2 ? ` ・ 🔥 ${data.streak}日連続達成！` : '';
+  const equipLine = equipBonusXp > 0 ? `⚡ 装備ボーナス +${equipBonusXp} XP\n` : '';
+  totals.textContent = `${equipLine}${genreLabel} ・ 累計 ${data.totalMinutes}分${streak}`;
+
+  const ticketN = getSugorokuTicketCount();
+  document.querySelector('.campfire-report-detail').textContent = ticketN > 0
+    ? '雫 ＋ サイコロ ＋ おまけ1回'
+    : 'ひとこと振り返ると、世界樹に学びが残ります。';
+  const rollBtn = document.getElementById('koku-roll-now');
+  const choice = document.querySelector('.campfire-ticket-notes');
+  rollBtn.hidden = ticketN <= 0;
+  choice.hidden = ticketN <= 0;
+  rollBtn.onclick = () => {
+    _kokuRollNow = true;
+    _praiseRewardReady = false;
     closeKoku();
-  });
-
-  // 🎲 すごろく：勝手には振らない。振るかどうかは本人が選ぶ。
-  //    集中した直後にいきなり盤面を回すと、いちばん余韻が残っている瞬間を
-  //    ゲームに持っていかれる。順番の基本は「振り返り → 祝福」。
-  //    ・この告のあとに🌳世界樹の報告が出る
-  //    ・報告すると、その場で「祝福のサイコロ」が振れる（progression.js）
-  //    ・報告しなくてもチケットは貯まる（すごろく画面からいつでも振れる）＝損はしない
-  //    ・2026-11-02 ヨージの判断で「🎲 いま振る」を選べるようにした。押した人だけ
-  //      先に盤面で振り、盤面を閉じたら世界樹の報告が出る（handleBoardClose）
-  const _ticketN = getSugorokuTicketCount();
-  if (_ticketN > 0) {
-    const choice = document.createElement('div');
-    choice.id = 'koku-ticket-choice';
-    // 上限が近いことを知らせる。貯めたまま黙って捨てられるのを防ぐ。
-    // ヘッダーのバッジと同じ枚数（SG_TICKET_WARN＝8）から出して足並みを揃える
-    const _max  = (typeof SG_TICKET_MAX  === 'number') ? SG_TICKET_MAX  : 10;
-    const _wl   = (typeof SG_TICKET_WARN === 'number') ? SG_TICKET_WARN : _max - 2;
-    const _warn = _ticketN >= _max
-      ? `<div class="ktc-warn">これ以上は増えません。振らないと古いものから消えていきます</div>`
-      : (_ticketN >= _wl
-        ? `<div class="ktc-warn">あと${_max - _ticketN}回で上限（${_max}回）です</div>`
-        : '');
-    const _drops    = window.getTreeDrops ? window.getTreeDrops() : 0;
-    const _dropGoal = window.TREE_DROP_GOAL || 5;
+  };
+  if (ticketN > 0) {
+    const max = window.SG_TICKET_MAX || 10;
+    const warn = ticketN >= max
+      ? '<div class="ktc-warn">これ以上は増えません。振らないと古いものから消えていきます</div>'
+      : ticketN >= (window.SG_TICKET_WARN ?? max - 2)
+        ? `<div class="ktc-warn">あと${max - ticketN}回で上限（${max}回）です</div>`
+        : '';
+    const drops = window.getTreeDrops ? window.getTreeDrops() : 0;
+    const dropGoal = window.TREE_DROP_GOAL || 5;
     choice.innerHTML = `
-      <div class="ktc-lead ktc-kept">🎲 すごろくを振れます（あと ${_ticketN} 回）</div>
-      ${_warn}
-      <div class="ktc-btns"><button type="button" class="ktc-btn ktc-roll" id="koku-roll-now">🎲 いま振る</button></div>
-      <div class="ktc-lead ktc-kept">先に学んだことをメモすると<br>
-        💧世界樹の雫（${_drops} / ${_dropGoal}・${_dropGoal}つで目覚めアイテム）。<br>
+      <div>🎲 すごろくを振れます（あと ${ticketN} 回）</div>
+      ${warn}
+      <div>先に学んだことをメモすると<br>
+        💧世界樹の雫（${drops} / ${dropGoal}・${dropGoal}つで目覚めアイテム）。<br>
         そのあと振れば、祝福で<b>もう1回おまけ</b></div>`;
-    result.appendChild(choice);
-    choice.querySelector('#koku-roll-now').addEventListener('click', e => {
-      e.stopPropagation();
-      _kokuRollNow = true;
-      _praiseRewardReady = false;   // いま振った人は「サイコロ1回のみ」（雫・祝福のおまけなし）
-      closeKoku();
-    });
   }
 
   // 名言を選んで表示
@@ -696,17 +768,19 @@ function showKoku(mins, breakMins, kind, equipBonusXp, firstTodayXp, newBadges) 
     const meta = [q.author, q.source].filter(Boolean).join(' ・ ');
     document.getElementById('koku-quote-author').textContent = meta ? `— ${meta}` : '';
     updateKokuFavBtn();
-    qBox.style.display = '';
+    qBox.hidden = false;
   } else {
-    qBox.style.display = 'none';
+    qBox.hidden = true;
   }
+  const unlocks = document.querySelector('.campfire-unlocks');
+  unlocks.replaceChildren();
   // 学習レベルに応じて獲得した称号を、記録結果にも表示する。
   if (lastAvatarEvolution) {
     const stage = AVATAR_STAGES[getAvatarStageIndex(data.level)];
     const titleNote = document.createElement('p');
     titleNote.className = 'koku-badge-note';
     titleNote.textContent = `✦ 新しい称号「${stage.title}」を獲得`;
-    result.appendChild(titleNote);
+    unlocks.appendChild(titleNote);
     lastAvatarEvolution = false;
   }
 
@@ -715,7 +789,7 @@ function showKoku(mins, breakMins, kind, equipBonusXp, firstTodayXp, newBadges) 
     const colorNote = document.createElement('p');
     colorNote.className = 'koku-badge-note';
     colorNote.textContent = '服の色を選べるようになりました';
-    result.appendChild(colorNote);
+    unlocks.appendChild(colorNote);
   }
 
   // スキル解放演出
@@ -727,11 +801,10 @@ function showKoku(mins, breakMins, kind, equipBonusXp, firstTodayXp, newBadges) 
   lastLevelUp = false;
   lastStreakMilestone = false;
   Overlay.open('koku-overlay', { onClose: handleKokuClose });
+  document.getElementById('koku-overlay').scrollTop = 0;
 }
 
 function handleKokuClose() {
-  const ov = document.getElementById('koku-overlay');
-  ov.className = '';
   clearInterval(_sgSpinInt); clearInterval(_sgAutoClose);
   clearTimeout(_sgSpinT1); clearTimeout(_sgSpinT2);
   _sgWalkTimers.forEach(clearTimeout); _sgWalkTimers = [];
@@ -765,9 +838,15 @@ function closeKoku() {
   Overlay.close('koku-overlay');
 }
 
+function closeKokuQuietly() {
+  _pendingPraisePrompt = false;
+  closeKoku();
+}
+
 document.getElementById('koku-close-btn').addEventListener('click', closeKoku);
+document.querySelector('.campfire-later').addEventListener('click', closeKokuQuietly);
 document.getElementById('koku-overlay').addEventListener('click', e => {
-  if (e.target === document.getElementById('koku-overlay')) closeKoku();
+  if (e.target === e.currentTarget) closeKokuQuietly();
 });
 // ═══════════════════════════════════════════════════════
 //  ANIMATIONS
