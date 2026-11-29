@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>集中中 旅の途中</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&amp;family=DotGothic16&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#ffcf8a}a:hover{color:#ffe2b5}
+@keyframes f-scroll{from{transform:translateX(0)}to{transform:translateX(-390px)}}
+@keyframes f-tw{0%,100%{opacity:.25}50%{opacity:.95}}
+@keyframes f-walk{0%,100%{transform:translateY(0)}25%{transform:translateY(-5px)}50%{transform:translateY(0)}75%{transform:translateY(-3px)}}
+@keyframes f-egg{0%,100%{transform:translateY(0) rotate(-4deg)}25%{transform:translateY(-6px) rotate(3deg)}50%{transform:translateY(0) rotate(4deg)}75%{transform:translateY(-4px) rotate(-3deg)}}
+@keyframes f-dust{0%{opacity:.7;transform:translate(0,0)}100%{opacity:0;transform:translate(-26px,-6px)}}
+@keyframes f-goal{0%,100%{opacity:.6;transform:scale(1)}50%{opacity:1;transform:scale(1.25)}}
+@keyframes f-blink{0%,49%{opacity:1}50%,100%{opacity:.35}}
+.f-far{animation:f-scroll 90s linear infinite}
+.f-near{animation:f-scroll 40s linear infinite}
+.f-ground{animation:f-scroll 16s linear infinite}
+.f-tw{animation:f-tw 4s steps(4) infinite}
+.f-walk{animation:f-walk .9s steps(4) infinite}
+.f-egg{transform-origin:50% 100%;animation:f-egg .9s steps(4) infinite}
+.f-dust{animation:f-dust .9s steps(5) infinite}
+.f-goal{animation:f-goal 1.6s steps(4) infinite}
+.f-blink{animation:f-blink 1s steps(1) infinite}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: linear-gradient(180deg, #060818 0%, #0d0f28 40%, #1a1636 62%, #2b2035 62%, #241a2e 100%); font-family: 'Zen Maru Gothic', sans-serif; color: #f6ead8">
+
+  <svg aria-hidden="true" width="390" height="300" viewBox="0 0 130 100" shape-rendering="crispEdges" style="position: absolute; left: 0; top: 120px">
+    <rect class="f-tw" x="10" y="8" width="1" height="1" fill="#fff"></rect>
+    <rect class="f-tw" x="31" y="22" width="1" height="1" fill="#fff" style="animation-delay: 1s"></rect>
+    <rect class="f-tw" x="52" y="5" width="1" height="1" fill="#cfe0ff" style="animation-delay: 2s"></rect>
+    <rect class="f-tw" x="76" y="30" width="1" height="1" fill="#fff" style="animation-delay: .5s"></rect>
+    <rect class="f-tw" x="94" y="12" width="1" height="1" fill="#fff" style="animation-delay: 1.5s"></rect>
+    <rect class="f-tw" x="118" y="26" width="1" height="1" fill="#cfe0ff" style="animation-delay: 2.5s"></rect>
+    <rect class="f-tw" x="64" y="44" width="1" height="1" fill="#fff" style="animation-delay: 3s"></rect>
+    <rect x="102" y="40" width="4" height="1" fill="#fff2c4"></rect>
+    <rect x="101" y="41" width="6" height="4" fill="#fff2c4"></rect>
+    <rect x="102" y="45" width="4" height="1" fill="#fff2c4"></rect>
+    <rect x="104" y="40" width="4" height="5" fill="#0d0f28"></rect>
+  </svg>
+
+  <div style="position: absolute; left: 0; top: 300px; width: 780px; height: 180px">
+    <div class="f-far" style="width: 780px; height: 180px; animation-play-state: {{play}}">
+      <svg aria-hidden="true" width="780" height="180" viewBox="0 0 260 60" shape-rendering="crispEdges">
+        <path d="M0 60 V40 H10 V36 H22 V30 H30 V28 H44 V34 H52 V40 H64 V38 H70 V26 H76 V24 H90 V30 H96 V38 H110 V34 H118 V36 H130 V60 Z" fill="#191838"></path>
+        <path d="M130 60 V40 H140 V36 H152 V30 H160 V28 H174 V34 H182 V40 H194 V38 H200 V26 H206 V24 H220 V30 H226 V38 H240 V34 H248 V36 H260 V60 Z" fill="#191838"></path>
+      </svg>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 0; top: 400px; width: 780px; height: 120px">
+    <div class="f-near" style="width: 780px; height: 120px; animation-play-state: {{play}}">
+      <svg aria-hidden="true" width="780" height="120" viewBox="0 0 260 40" shape-rendering="crispEdges">
+        <path d="M0 40 V22 H8 V20 H20 V18 H34 V20 H46 V23 H58 V26 H72 V24 H84 V21 H98 V19 H112 V21 H124 V23 H130 V40 Z" fill="#231c3c"></path>
+        <path d="M130 40 V22 H138 V20 H150 V18 H164 V20 H176 V23 H188 V26 H202 V24 H214 V21 H228 V19 H242 V21 H254 V23 H260 V40 Z" fill="#231c3c"></path>
+      </svg>
+    </div>
+  </div>
+
+  <div class="f-goal" style="position: absolute; left: 352px; top: 482px; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(closest-side, #ffd27a, #ff8a3c88 60%, transparent)"></div>
+
+  <div style="position: absolute; left: 0; top: 500px; width: 780px; height: 30px">
+    <div class="f-ground" style="width: 780px; height: 30px; animation-play-state: {{play}}">
+      <svg aria-hidden="true" width="780" height="30" viewBox="0 0 260 10" shape-rendering="crispEdges">
+        <rect x="0" y="0" width="260" height="1" fill="#3a2c46"></rect>
+        <rect x="12" y="3" width="3" height="1" fill="#3a2c46"></rect><rect x="40" y="6" width="2" height="1" fill="#3a2c46"></rect><rect x="66" y="2" width="4" height="2" fill="#352840"></rect><rect x="98" y="7" width="2" height="1" fill="#3a2c46"></rect><rect x="118" y="4" width="3" height="1" fill="#3a2c46"></rect>
+        <rect x="142" y="3" width="3" height="1" fill="#3a2c46"></rect><rect x="170" y="6" width="2" height="1" fill="#3a2c46"></rect><rect x="196" y="2" width="4" height="2" fill="#352840"></rect><rect x="228" y="7" width="2" height="1" fill="#3a2c46"></rect><rect x="248" y="4" width="3" height="1" fill="#3a2c46"></rect>
+      </svg>
+    </div>
+  </div>
+
+  <div class="f-walk" style="position: absolute; left: 110px; top: 438px; width: 64px; height: 64px; animation-play-state: {{play}}">
+    <img src="/_blob/e4053bf0fe88e54cb4f07d28242b2fbb" alt="にじいろスライム" style="width: 64px; height: 64px; object-fit: contain">
+  </div>
+  <div class="f-egg" style="position: absolute; left: 131px; top: 420px; width: 22px; height: 26px; animation-play-state: {{play}}">
+    <img src="/_blob/2dd546dcb031beba70161701593e007d" alt="すなの卵" style="width: 22px; height: 26px">
+  </div>
+  <sc-if value="{{running}}" hint-placeholder-val="{{ true }}">
+    <div class="f-dust" style="position: absolute; left: 112px; top: 494px; width: 4px; height: 4px; background: #5a4868"></div>
+    <div class="f-dust" style="position: absolute; left: 118px; top: 497px; width: 3px; height: 3px; background: #5a4868; animation-delay: .45s"></div>
+  </sc-if>
+
+  <div style="position: absolute; left: 20px; right: 20px; top: 34px; display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; justify-content: space-between; font-size: 12px; color: #b8a6c8">
+      <span style="font-family: 'DotGothic16', monospace; letter-spacing: .08em">工夫の大陸</span>
+      <span>次の焚き火まで あと{{leftMin}}分</span>
+    </div>
+    <div style="position: relative; height: 22px">
+      <div style="position: absolute; left: 6px; right: 6px; top: 10px; height: 2px; background: repeating-linear-gradient(90deg, #4a3c5c 0 6px, transparent 6px 10px)"></div>
+      <div style="position: absolute; left: 6px; top: 10px; height: 2px; width: {{doneW}}; background: #ffb25a"></div>
+      <div style="position: absolute; left: 0; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: #ffb25a"></div>
+      <div class="f-goal" style="position: absolute; right: 0; top: 4px; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(closest-side, #ffe7a0, #ff8a3c 60%, transparent)"></div>
+      <img src="/_blob/e4053bf0fe88e54cb4f07d28242b2fbb" alt="" aria-hidden="true" style="position: absolute; left: {{dotLeft}}; top: -4px; width: 26px; height: 26px; object-fit: contain">
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; top: 556px; display: flex; flex-direction: column; align-items: center; gap: 8px">
+    <div style="display: flex; gap: 8px; font-size: 13px; font-weight: 700">
+      <span style="padding: 4px 12px; border-radius: 999px; background: #3a2533; color: #ffcf8a">救急</span>
+      <span style="padding: 4px 12px; border-radius: 999px; background: #2b2540; color: #c9b8e8">ポモドーロ 25分</span>
+    </div>
+    <div class="{{timerClass}}" style="font-family: 'DotGothic16', monospace; font-size: 72px; line-height: 1; color: #fff3df; letter-spacing: .04em; font-variant-numeric: tabular-nums">{{clock}}</div>
+    <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #d8c4ad">
+      <span>すなの卵</span>
+      <span style="display: grid; grid-template-columns: repeat(4, 14px); gap: 3px">
+        <span style="height: 8px; background: #ffb84a"></span><span style="height: 8px; background: #ffb84a"></span><span style="height: 8px; background: #ffb84a"></span><span style="height: 8px; background: #3a2630"></span>
+      </span>
+      <span>{{eggNote}}</span>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 20px; right: 20px; bottom: 24px; display: flex; flex-direction: column; gap: 8px">
+    <button type="button" onClick="{{toggle}}" style="min-height: 56px; border-radius: 16px; border: 2px solid #5a3e50; background: #241733; color: #f6ead8; font-family: inherit; font-size: 16px; font-weight: 700">{{pauseLabel}}</button>
+    <button type="button" style="min-height: 44px; border: 0; background: transparent; color: #b8a6b4; font-family: inherit; font-size: 14px; font-weight: 700">ここで終えて記録する</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { left: 892, paused: false };
+}
+componentDidMount() {
+this.timer = setInterval(() => {
+if (this.state.paused) return;
+this.setState({ left: this.state.left > 0 ? this.state.left - 1 : 1500 });
+}, 1000);
+}
+componentWillUnmount() {
+clearInterval(this.timer);
+}
+renderVals() {
+const total = 1500;
+const left = this.state.left;
+const done = 1 - left / total;
+const mm = String(Math.floor(left / 60)).padStart(2, '0');
+const ss = String(left % 60).padStart(2, '0');
+const toEgg = Math.max(0, left);
+const paused = this.state.paused;
+return {
+clock: mm + ':' + ss,
+leftMin: Math.ceil(left / 60),
+doneW: 'calc((100% - 12px) * ' + done.toFixed(4) + ')',
+dotLeft: 'calc((100% - 26px) * ' + done.toFixed(4) + ')',
+play: paused ? 'paused' : 'running',
+running: !paused,
+timerClass: paused ? 'f-blink' : '',
+pauseLabel: paused ? '旅を再開する' : 'ひと休み（一時停止）',
+eggNote: 'あと' + Math.ceil(toEgg / 60) + '分で 生まれる',
+toggle: () => this.setState({ paused: !this.state.paused })
+};
+}
+}
+</script>
+</body>
+</html>

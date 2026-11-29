@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>孵化の瞬間</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&amp;family=DotGothic16&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#ffcf8a}a:hover{color:#ffe2b5}
+@keyframes h-a{0%,32%{opacity:1}33%,100%{opacity:0}}
+@keyframes h-b{0%,32%{opacity:0}33%,65%{opacity:1}66%,100%{opacity:0}}
+@keyframes h-c{0%,65%{opacity:0}66%,100%{opacity:1}}
+@keyframes h-glow{0%,100%{opacity:.95}25%{opacity:.75}50%{opacity:1}75%{opacity:.82}}
+@keyframes h-spark{0%{transform:translate(0,0);opacity:0}10%{opacity:1}100%{transform:translate(var(--dx),-74px);opacity:0}}
+@keyframes h-cam{from{transform:translate(0,0) scale(1)}to{transform:translate(-93px,-43px) scale(1.7)}}
+@keyframes h-fadeout{to{opacity:0}}
+@keyframes h-fadein{from{opacity:0}to{opacity:1}}
+@keyframes h-pip{0%{background:#3a2630;box-shadow:none}50%{background:#fff3b0;box-shadow:0 0 16px #ffd24a}100%{background:#ffb84a;box-shadow:0 0 10px #ff9a3caa}}
+@keyframes h-shake{0%,100%{transform:rotate(0)}10%{transform:rotate(-4deg)}20%{transform:rotate(4deg)}30%{transform:rotate(-6deg)}40%{transform:rotate(6deg)}50%{transform:rotate(-8deg)}60%{transform:rotate(9deg)}70%{transform:rotate(-10deg)}80%{transform:rotate(10deg)}90%{transform:rotate(-6deg)}}
+@keyframes h-eggglow{from{filter:drop-shadow(0 0 2px #ffcf6a) brightness(1)}to{filter:drop-shadow(0 0 12px #fff1b0) brightness(1.5)}}
+@keyframes h-crack{0%{opacity:0}1%,100%{opacity:1}}
+@keyframes h-hide{0%{opacity:1}1%,100%{opacity:0}}
+@keyframes h-flash{0%{opacity:0}18%{opacity:1}100%{opacity:0}}
+@keyframes h-shelltop{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(-34px,-46px) rotate(-50deg)}}
+@keyframes h-shellbot{0%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translateY(6px)}}
+@keyframes h-born{0%{opacity:0;transform:scale(0)}55%{opacity:1;transform:scale(1.25)}75%{transform:scale(.92)}100%{opacity:1;transform:scale(1)}}
+@keyframes h-hop{0%,70%,100%{transform:translateY(0)}80%{transform:translateY(-5px)}90%{transform:translateY(0)}}
+@keyframes h-rays{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes h-raysin{0%{opacity:0}30%{opacity:.85}100%{opacity:.5}}
+@keyframes h-burst{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(var(--x),var(--y))}}
+@keyframes h-dim{from{opacity:0}to{opacity:1}}
+@keyframes h-card{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
+@keyframes h-blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+.h-fl{position:absolute;left:163px;top:136px;width:64px;height:88px;image-rendering:pixelated}
+.h-a{animation:h-a .42s steps(1) infinite}
+.h-b{animation:h-b .42s steps(1) infinite}
+.h-c{animation:h-c .42s steps(1) infinite}
+.h-glow{animation:h-glow 1.3s steps(4) infinite}
+.h-spark{position:absolute;width:2px;height:2px;animation:h-spark 2.2s steps(10) infinite}
+.h-cam{transform-origin:288px 218px;animation:h-cam 1s .6s cubic-bezier(.5,0,.2,1) both}
+.h-title{animation:h-fadeout .4s .5s both}
+.h-pip{animation:h-pip .6s .25s steps(3) both}
+.h-eggwrap{transform-origin:50% 100%;animation:h-shake .5s 1.2s steps(10) 3, h-hide .01s 2.9s both}
+.h-eggimg{animation:h-eggglow 1.7s 1.2s steps(6) both}
+.h-crack1{opacity:0;animation:h-crack .01s 1.75s both}
+.h-crack2{opacity:0;animation:h-crack .01s 2.35s both}
+.h-flash{opacity:0;animation:h-flash .7s 2.75s ease-out both}
+.h-shelltop{opacity:0;animation:h-crack .01s 2.9s both, h-shelltop .8s 2.95s ease-out both}
+.h-shellbot{opacity:0;animation:h-crack .01s 2.9s both, h-shellbot 1.2s 2.95s ease-in both}
+.h-born{transform-origin:50% 100%;opacity:0;animation:h-born .7s 3s cubic-bezier(.3,1.4,.5,1) both}
+.h-bornhop{animation:h-hop 2.6s 4s steps(6) infinite}
+.h-rays{opacity:0;animation:h-raysin 1.6s 2.9s both}
+.h-raysspin{animation:h-rays 14s linear infinite}
+.h-burst{position:absolute;left:286px;top:200px;width:4px;height:4px;opacity:0;animation:h-burst .9s 3.05s steps(6) both}
+.h-dim{opacity:0;animation:h-dim .8s .6s both}
+.h-card{opacity:0;animation:h-card .6s 3.7s cubic-bezier(.2,.8,.2,1) both}
+.h-blink{animation:h-blink 1s steps(1) infinite}
+.h-wait{animation:h-fadein .3s 1s both, h-fadeout .3s 2.7s both}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #1a1024; font-family: 'Zen Maru Gothic', sans-serif; color: #f6ead8">
+<sc-if value="{{show}}" hint-placeholder-val="{{ true }}">
+
+  <div style="position: absolute; left: 0; top: 0; width: 390px; height: 330px; overflow: hidden">
+    <div class="h-cam" style="position: absolute; left: 0; top: 0; width: 390px; height: 330px">
+      <img src="/_blob/97510d61fe3b280284b4a962b9144f7b" alt="月夜の砂漠の野営地" style="position: absolute; left: -52px; top: 0; width: 495px; height: 330px">
+      <div class="h-glow" style="position: absolute; left: 45px; top: 110px; width: 300px; height: 220px; background: radial-gradient(closest-side, #ff9a3c66, #ff8a3c22 55%, transparent); mix-blend-mode: screen"></div>
+      <img class="h-fl h-a" src="/_blob/533a172aa90caeca4a13c6908a930e3a" alt="" aria-hidden="true">
+      <img class="h-fl h-b" src="/_blob/1eec26a314ec08d17312d3335768a8fa" alt="" aria-hidden="true">
+      <img class="h-fl h-c" src="/_blob/e8cb46f3564b55e84bc3f9635561ed37" alt="" aria-hidden="true">
+      <div class="h-spark" style="left: 190px; top: 150px; background: #ffd24a; --dx: -6px"></div>
+      <div class="h-spark" style="left: 198px; top: 146px; background: #ffb45e; --dx: 8px; animation-delay: .6s"></div>
+      <div class="h-spark" style="left: 194px; top: 156px; background: #fff3b0; --dx: 2px; animation-delay: 1.2s"></div>
+      <img src="/_blob/e4053bf0fe88e54cb4f07d28242b2fbb" alt="にじいろスライム" style="position: absolute; left: 60px; top: 172px; width: 80px; height: 80px; object-fit: contain; filter: drop-shadow(3px 0 4px #ff8a3c77)">
+
+      <div class="h-rays" style="position: absolute; left: 218px; top: 136px; width: 140px; height: 140px; border-radius: 50%; -webkit-mask-image: radial-gradient(closest-side, #000 30%, transparent); mask-image: radial-gradient(closest-side, #000 30%, transparent)">
+        <div class="h-raysspin" style="width: 140px; height: 140px; border-radius: 50%; background: repeating-conic-gradient(#ffe7a0 0deg 7deg, transparent 7deg 24deg)"></div>
+      </div>
+
+      <div class="h-eggwrap" style="position: absolute; left: 266px; top: 192px; width: 44px; height: 53px">
+        <img class="h-eggimg" src="/_blob/2dd546dcb031beba70161701593e007d" alt="すなの卵" style="position: absolute; left: 0; top: 0; width: 44px; height: 53px">
+        <svg class="h-crack1" aria-hidden="true" viewBox="0 0 22 26" shape-rendering="crispEdges" style="position: absolute; left: 0; top: 0; width: 44px; height: 53px">
+          <rect x="9" y="9" width="1" height="2" fill="#5a3418"></rect><rect x="10" y="11" width="1" height="2" fill="#5a3418"></rect><rect x="9" y="13" width="1" height="2" fill="#5a3418"></rect><rect x="10" y="15" width="1" height="1" fill="#5a3418"></rect>
+          <rect x="11" y="11" width="1" height="1" fill="#fff3b0"></rect>
+        </svg>
+        <svg class="h-crack2" aria-hidden="true" viewBox="0 0 22 26" shape-rendering="crispEdges" style="position: absolute; left: 0; top: 0; width: 44px; height: 53px">
+          <rect x="4" y="12" width="2" height="1" fill="#5a3418"></rect><rect x="6" y="13" width="2" height="1" fill="#5a3418"></rect><rect x="8" y="12" width="2" height="1" fill="#5a3418"></rect><rect x="11" y="13" width="2" height="1" fill="#5a3418"></rect><rect x="13" y="12" width="2" height="1" fill="#5a3418"></rect><rect x="15" y="13" width="3" height="1" fill="#5a3418"></rect>
+          <rect x="7" y="12" width="1" height="1" fill="#fff3b0"></rect><rect x="12" y="12" width="1" height="1" fill="#fff3b0"></rect><rect x="16" y="12" width="1" height="1" fill="#fff3b0"></rect>
+        </svg>
+      </div>
+
+      <img class="h-shelltop" src="/_blob/1f35ec9b453b40e59c260e038aa67402" alt="" aria-hidden="true" style="position: absolute; left: 266px; top: 192px; width: 44px; height: 27px">
+      <img class="h-shellbot" src="/_blob/8c9dde416a7fdacb1626ed579b9507b8" alt="" aria-hidden="true" style="position: absolute; left: 266px; top: 218px; width: 44px; height: 28px">
+
+      <div class="h-born" style="position: absolute; left: 256px; top: 160px; width: 64px; height: 80px">
+        <img class="h-bornhop" src="/_blob/12d234312ac9bb99412fde8c61bb6985" alt="ひのこサラマンダー" style="width: 64px; height: 80px; object-fit: contain; filter: drop-shadow(0 0 6px #ffcf6a88)">
+      </div>
+
+      <div class="h-burst" style="background: #fff3b0; --x: -46px; --y: -40px"></div>
+      <div class="h-burst" style="background: #ffd24a; --x: 44px; --y: -44px"></div>
+      <div class="h-burst" style="background: #ffffff; --x: -58px; --y: 4px"></div>
+      <div class="h-burst" style="background: #ffb45e; --x: 56px; --y: 0px"></div>
+      <div class="h-burst" style="background: #fff3b0; --x: -30px; --y: -62px"></div>
+      <div class="h-burst" style="background: #ffd24a; --x: 28px; --y: -64px"></div>
+      <div class="h-burst" style="background: #ffffff; --x: 0px; --y: -70px"></div>
+      <div class="h-burst" style="background: #ffb45e; --x: -40px; --y: 26px"></div>
+    </div>
+    <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 64px; background: linear-gradient(180deg, transparent, #1a1024)"></div>
+    <div class="h-title" style="position: absolute; left: 16px; top: 14px; display: flex; flex-direction: column; gap: 2px; text-shadow: 0 2px 6px #000000cc">
+      <div style="font-family: 'DotGothic16', monospace; font-size: 13px; letter-spacing: .1em; color: #d9ccf2">工夫の大陸 ・ 夜</div>
+      <div style="font-size: 21px; font-weight: 900; color: #fff3df">今日の焚き火</div>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 0; top: 330px; width: 390px; height: 514px; box-sizing: border-box; padding: 4px 20px 18px; display: flex; flex-direction: column; gap: 14px">
+    <div style="position: relative; margin-top: 12px; border: 3px solid #f3e3c8; border-radius: 10px; background: #241733; padding: 20px 16px 14px">
+      <div style="position: absolute; left: 12px; top: -15px; padding: 2px 10px; border: 3px solid #f3e3c8; border-radius: 8px; background: #241733; font-size: 13px; font-weight: 700; color: #ffcf8a">にじいろスライム</div>
+      <div style="font-size: 16px; font-weight: 700; line-height: 1.65">25分、温まった…！<br>あっ、卵が…！</div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 700"><span>すなの卵</span><span style="color: #ffcf8a">4 / 4</span></div>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px">
+        <div style="height: 12px; background: #ffb84a; box-shadow: 0 0 10px #ff9a3caa"></div>
+        <div style="height: 12px; background: #ffb84a; box-shadow: 0 0 10px #ff9a3caa"></div>
+        <div style="height: 12px; background: #ffb84a; box-shadow: 0 0 10px #ff9a3caa"></div>
+        <div class="h-pip" style="height: 12px; background: #3a2630"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="h-dim" style="position: absolute; left: 0; top: 300px; width: 390px; height: 544px; background: linear-gradient(180deg, transparent, #0c0714f2 40px)"></div>
+  <div class="h-wait" style="position: absolute; left: 0; right: 0; top: 520px; text-align: center; font-family: 'DotGothic16', monospace; font-size: 18px; letter-spacing: .3em; color: #ffe7a0">……！</div>
+
+  <div class="h-flash" style="position: absolute; inset: 0; background: #fffbea; pointer-events: none"></div>
+
+  <div class="h-card" style="position: absolute; left: 0; top: 330px; width: 390px; height: 514px; box-sizing: border-box; padding: 14px 20px 18px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center">
+      <div style="display: flex; gap: 6px; align-items: center">
+        <span style="padding: 2px 10px; border: 2px solid #ffcf8a; border-radius: 6px; font-family: 'DotGothic16', monospace; font-size: 13px; color: #ffcf8a">R</span>
+        <span style="font-size: 12px; color: #d8c4ad">オトモン図鑑 No.26 ・ はじめての出会い</span>
+      </div>
+      <div style="font-family: 'DotGothic16', monospace; font-size: 26px; line-height: 1.3; color: #ffe7a0; text-shadow: 0 0 14px #ff9a3c88">ひのこサラマンダーが<br>うまれた！</div>
+    </div>
+
+    <div style="position: relative; margin-top: 10px; border: 3px solid #f3e3c8; border-radius: 10px; background: #241733; padding: 20px 16px 14px">
+      <div style="position: absolute; left: 12px; top: -15px; padding: 2px 10px; border: 3px solid #f3e3c8; border-radius: 8px; background: #241733; font-size: 13px; font-weight: 700; color: #ff9a5a">ひのこサラマンダー</div>
+      <div style="font-size: 16px; font-weight: 700; line-height: 1.65">……あったかい。<br>ずっと、温めてくれてたんだね。</div>
+      <div class="h-blink" style="position: absolute; right: 12px; bottom: 6px; font-size: 12px; color: #f3e3c8">▼</div>
+    </div>
+
+    <div style="display: flex; gap: 10px; align-items: center">
+      <img src="/_blob/e4053bf0fe88e54cb4f07d28242b2fbb" alt="にじいろスライム" style="width: 40px; height: 40px; object-fit: contain">
+      <div style="font-size: 14px; font-weight: 700; color: #d8c4ad">にじいろスライム「ようこそ！ いっしょに旅しよう」</div>
+    </div>
+
+    <div style="flex-grow: 1"></div>
+
+    <button type="button" style="min-height: 60px; border-radius: 18px; border: 0; background: #ffb25a; color: #3a1d0c; font-family: inherit; font-size: 17px; font-weight: 900; box-shadow: 0 4px 0 #b8682a">次の卵をえらぶ ›</button>
+    <button type="button" style="min-height: 46px; border-radius: 14px; border: 2px solid #5a3e50; background: #241733; color: #f6ead8; font-family: inherit; font-size: 15px; font-weight: 700">図鑑で紹介を見る</button>
+  </div>
+
+</sc-if>
+  <button type="button" onClick="{{replay}}" style="position: absolute; right: 12px; top: 12px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid #ffffff55; background: #00000066; color: #ffffff; font-family: 'Zen Maru Gothic', sans-serif; font-size: 13px; font-weight: 700">もう一度見る ▶</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { show: true };
+}
+renderVals() {
+return {
+show: this.state.show,
+replay: () => {
+this.setState({ show: false });
+setTimeout(() => this.setState({ show: true }), 60);
+}
+};
+}
+}
+</script>
+</body>
+</html>

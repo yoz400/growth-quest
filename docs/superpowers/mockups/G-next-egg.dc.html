@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>次の卵をえらぶ</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&amp;family=DotGothic16&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#ffcf8a}a:hover{color:#ffe2b5}
+@keyframes n-a{0%,32%{opacity:1}33%,100%{opacity:0}}
+@keyframes n-b{0%,32%{opacity:0}33%,65%{opacity:1}66%,100%{opacity:0}}
+@keyframes n-c{0%,65%{opacity:0}66%,100%{opacity:1}}
+@keyframes n-glow{0%,100%{opacity:.95}25%{opacity:.75}50%{opacity:1}75%{opacity:.82}}
+@keyframes n-slot{0%,100%{opacity:.35}50%{opacity:.8}}
+@keyframes n-place{0%{opacity:0;transform:translateY(-18px)}70%{opacity:1;transform:translateY(2px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes n-warm{0%,100%{filter:var(--f) drop-shadow(-2px 0 3px #ff8a3c99)}50%{filter:var(--f) drop-shadow(-3px 0 6px #ffb45ecc) brightness(1.08)}}
+@keyframes n-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes n-hop{0%,76%,100%{transform:translateY(0)}84%{transform:translateY(-5px)}92%{transform:translateY(0)}}
+.n-fl{position:absolute;left:169px;top:109px;width:50px;height:69px;image-rendering:pixelated}
+.n-a{animation:n-a .42s steps(1) infinite}
+.n-b{animation:n-b .42s steps(1) infinite}
+.n-c{animation:n-c .42s steps(1) infinite}
+.n-glow{animation:n-glow 1.3s steps(4) infinite}
+.n-slot{animation:n-slot 1.6s steps(4) infinite}
+.n-place{animation:n-place .45s steps(5) both}
+.n-warm{animation:n-warm 1.3s steps(4) infinite}
+.n-float{animation:n-float 2s steps(4) infinite}
+.n-hop{animation:n-hop 3s steps(6) infinite}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #1a1024; font-family: 'Zen Maru Gothic', sans-serif; color: #f6ead8; display: flex; flex-direction: column">
+
+  <div style="position: relative; width: 390px; height: 260px; flex-shrink: 0; overflow: hidden">
+    <img src="/_blob/97510d61fe3b280284b4a962b9144f7b" alt="月夜の砂漠の野営地" style="position: absolute; left: 0; top: 0; width: 390px; height: 260px">
+    <div class="n-glow" style="position: absolute; left: 74px; top: 80px; width: 240px; height: 180px; background: radial-gradient(closest-side, #ff9a3c66, #ff8a3c22 55%, transparent); mix-blend-mode: screen"></div>
+    <img class="n-fl n-a" src="/_blob/533a172aa90caeca4a13c6908a930e3a" alt="" aria-hidden="true">
+    <img class="n-fl n-b" src="/_blob/1eec26a314ec08d17312d3335768a8fa" alt="" aria-hidden="true">
+    <img class="n-fl n-c" src="/_blob/e8cb46f3564b55e84bc3f9635561ed37" alt="" aria-hidden="true">
+    <img class="n-hop" src="/_blob/e4053bf0fe88e54cb4f07d28242b2fbb" alt="にじいろスライム" style="position: absolute; left: 50px; top: 130px; width: 64px; height: 64px; object-fit: contain; filter: drop-shadow(3px 0 4px #ff8a3c77)">
+    <img class="n-hop" src="/_blob/12d234312ac9bb99412fde8c61bb6985" alt="ひのこサラマンダー" style="position: absolute; left: 108px; top: 146px; width: 40px; height: 50px; object-fit: contain; animation-delay: .8s">
+
+    <sc-if value="{{noPick}}" hint-placeholder-val="{{ true }}">
+      <div class="n-slot" style="position: absolute; left: 244px; top: 150px; width: 40px; height: 40px; border: 2px dashed #ffe7a0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'DotGothic16', monospace; font-size: 18px; color: #ffe7a0">?</div>
+    </sc-if>
+    <sc-if value="{{hasPick}}" hint-placeholder-val="{{ false }}">
+      <div class="n-place" style="position: absolute; left: 246px; top: 146px; width: 36px; height: 43px">
+        <img class="n-warm" src="/_blob/2dd546dcb031beba70161701593e007d" alt="{{pickName}}" style="width: 36px; height: 43px; --f: {{pickFilter}}">
+      </div>
+    </sc-if>
+
+    <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 56px; background: linear-gradient(180deg, transparent, #1a1024)"></div>
+    <div style="position: absolute; left: 16px; top: 14px; display: flex; flex-direction: column; gap: 2px; text-shadow: 0 2px 6px #000000cc">
+      <div style="font-family: 'DotGothic16', monospace; font-size: 13px; letter-spacing: .1em; color: #d9ccf2">工夫の大陸 ・ 夜</div>
+      <div style="font-size: 21px; font-weight: 900; color: #fff3df">次は、どの卵を温める？</div>
+    </div>
+  </div>
+
+  <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 12px; padding: 4px 18px 16px">
+
+    <div style="position: relative; margin-top: 12px; border: 3px solid #f3e3c8; border-radius: 10px; background: #241733; padding: 18px 14px 12px">
+      <div style="position: absolute; left: 12px; top: -15px; padding: 2px 10px; border: 3px solid #f3e3c8; border-radius: 8px; background: #241733; font-size: 13px; font-weight: 700; color: #ffcf8a">にじいろスライム</div>
+      <div style="font-size: 15px; font-weight: 700; line-height: 1.6">{{line}}</div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+      <sc-for list="{{cards}}" as="c" hint-placeholder-count="3">
+        <button type="button" onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="position: relative; min-height: 172px; padding: 12px 6px 10px; border-radius: 14px; border: {{c.border}}; background: {{c.bg}}; color: #f6ead8; font-family: inherit; display: flex; flex-direction: column; align-items: center; gap: 4px; box-shadow: {{c.shadow}}">
+          <span style="position: absolute; right: 6px; top: 6px; padding: 0 6px; border: 2px solid {{c.rarityColor}}; border-radius: 5px; font-family: 'DotGothic16', monospace; font-size: 11px; color: {{c.rarityColor}}">{{c.rarity}}</span>
+          <img class="n-float" src="/_blob/2dd546dcb031beba70161701593e007d" alt="{{c.name}}" style="width: 46px; height: 55px; filter: {{c.filter}}; margin-top: 6px">
+          <span style="font-size: 14px; font-weight: 900">{{c.name}}</span>
+          <span style="font-size: 11px; color: #d8c4ad">{{c.gauge}}目盛り ・ 約{{c.mins}}分</span>
+          <span style="font-size: 11px; color: #a8927e">手持ち {{c.count}}個</span>
+        </button>
+      </sc-for>
+    </div>
+
+    <sc-if value="{{hasPick}}" hint-placeholder-val="{{ false }}">
+      <div style="border-radius: 12px; background: #241733; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px">
+        <div style="font-size: 14px; font-weight: 700">{{pickHint}}</div>
+        <div style="font-size: 12px; color: #d8c4ad">焚き火で使える近道：{{pickItem}}</div>
+      </div>
+    </sc-if>
+    <sc-if value="{{noPick}}" hint-placeholder-val="{{ true }}">
+      <div style="border-radius: 12px; border: 1px dashed #5a3e50; padding: 12px 14px; font-size: 13px; color: #b8a6b4; line-height: 1.6">卵をえらぶと、どんな子が生まれやすいかが見えます。</div>
+    </sc-if>
+
+    <div style="flex-grow: 1"></div>
+
+    <button type="button" disabled="{{noPick}}" style="min-height: 60px; border-radius: 18px; border: 0; background: {{goBg}}; color: {{goColor}}; font-family: inherit; font-size: 17px; font-weight: 900; box-shadow: {{goShadow}}">{{goLabel}}</button>
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+      <button type="button" style="min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: #ffcf8a; font-family: inherit; font-size: 13px; font-weight: 700">ほかの卵も見る（31個）</button>
+      <button type="button" style="min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: #b8a6b4; font-family: inherit; font-size: 13px; font-weight: 700">あとで</button>
+    </div>
+    <div style="font-size: 11px; color: #8f7f8c; text-align: center; margin-top: -6px">選ばずに閉じたら、いちばん古い卵（ほしぞらの卵）を温めます ・ 絵はすなの卵を色替えした仮のもの</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { picked: -1 };
+}
+renderVals() {
+const eggs = [
+{ name: 'あわの卵', rarity: 'R', gauge: 3, count: 7, filter: 'hue-rotate(165deg) saturate(1.3) brightness(1.05)', hint: '水辺の子が生まれやすい卵。75分で会えるよ。', item: 'しずくの小びん ×9 ・ えがおの鈴 ×5', line: 'あわの卵だね。水の音がするかも。' },
+{ name: 'まよけの卵', rarity: 'SR', gauge: 4, count: 3, filter: 'hue-rotate(235deg) saturate(1.1)', hint: '社（やしろ）を守る子が生まれる、少しめずらしい卵。', item: 'まよけのお守り ×9', line: 'まよけの卵…ちょっと、背すじがのびるね。' },
+{ name: 'ぬしの卵', rarity: 'SR', gauge: 4, count: 7, filter: 'sepia(.4) saturate(2.2) hue-rotate(-12deg) contrast(1.1)', hint: '旅した大陸の「ぬし」が生まれる卵。', item: 'いろいろな目覚めアイテムが使える', line: 'ぬしの卵！ 大陸のぬしに会えるかも。' }
+];
+const p = this.state.picked;
+const cards = eggs.map((e, i) => {
+const on = i === p;
+return {
+name: e.name, rarity: e.rarity, gauge: e.gauge, count: e.count, filter: e.filter,
+mins: e.gauge * 25,
+rarityColor: e.rarity === 'SR' ? '#c9b8ff' : '#ffcf8a',
+pressed: on ? 'true' : 'false',
+border: on ? '3px solid #ffb25a' : '2px solid #4a3446',
+bg: on ? '#3a2430' : '#241733',
+shadow: on ? '0 0 18px #ff9a3c66' : 'none',
+pick: () => this.setState({ picked: i })
+};
+});
+const sel = p >= 0 ? eggs[p] : null;
+return {
+cards,
+hasPick: !!sel,
+noPick: !sel,
+pickName: sel ? sel.name : '',
+pickFilter: sel ? sel.filter : 'none',
+pickHint: sel ? sel.hint : '',
+pickItem: sel ? sel.item : '',
+line: sel ? sel.line : 'ひのこサラマンダー、よく来たね。次は、どの子に会いに行こう？',
+goLabel: sel ? sel.name + 'を温める' : '卵をえらんでね',
+goBg: sel ? '#ffb25a' : '#3a2a34',
+goColor: sel ? '#3a1d0c' : '#8f7f8c',
+goShadow: sel ? '0 4px 0 #b8682a' : 'none'
+};
+}
+}
+</script>
+</body>
+</html>

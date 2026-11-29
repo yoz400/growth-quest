@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>はじめての焚き火</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&amp;family=DotGothic16&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#ffcf8a}a:hover{color:#ffe2b5}
+@keyframes i-a{0%,32%{opacity:1}33%,100%{opacity:0}}
+@keyframes i-b{0%,32%{opacity:0}33%,65%{opacity:1}66%,100%{opacity:0}}
+@keyframes i-c{0%,65%{opacity:0}66%,100%{opacity:1}}
+@keyframes i-glow{0%,100%{opacity:.95}25%{opacity:.75}50%{opacity:1}75%{opacity:.82}}
+@keyframes i-spark{0%{transform:translate(0,0);opacity:0}10%{opacity:1}100%{transform:translate(var(--dx),-74px);opacity:0}}
+@keyframes i-fly{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes i-slot{0%,100%{opacity:.35}50%{opacity:.85}}
+@keyframes i-land{0%{opacity:0;transform:translateY(-70px) scale(.6)}60%{opacity:1;transform:translateY(4px) scale(1.05)}80%{transform:translateY(-2px) scale(1)}100%{opacity:1;transform:translateY(0)}}
+@keyframes i-halo{0%{opacity:0;transform:scale(.4)}40%{opacity:.9}100%{opacity:0;transform:scale(1.8)}}
+@keyframes i-warm{0%,100%{filter:hue-rotate(70deg) saturate(.9) drop-shadow(-2px 0 3px #ff8a3c99)}50%{filter:hue-rotate(70deg) saturate(.9) drop-shadow(-3px 0 6px #ffb45ecc) brightness(1.08)}}
+@keyframes i-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes i-blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+.i-fl{position:absolute;left:163px;top:136px;width:64px;height:88px;image-rendering:pixelated}
+.i-a{animation:i-a .42s steps(1) infinite}
+.i-b{animation:i-b .42s steps(1) infinite}
+.i-c{animation:i-c .42s steps(1) infinite}
+.i-glow{animation:i-glow 1.3s steps(4) infinite}
+.i-spark{position:absolute;width:2px;height:2px;animation:i-spark 2.2s steps(10) infinite}
+.i-fly{animation:i-fly 2.4s steps(6) infinite}
+.i-slot{animation:i-slot 1.6s steps(4) infinite}
+.i-land{animation:i-land .9s steps(8) both}
+.i-halo{animation:i-halo 1s .55s ease-out both}
+.i-warm{animation:i-warm 1.3s steps(4) infinite}
+.i-rise{animation:i-rise .5s .5s ease-out both}
+.i-blink{animation:i-blink 1s steps(1) infinite}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #1a1024; font-family: 'Zen Maru Gothic', sans-serif; color: #f6ead8; display: flex; flex-direction: column">
+
+  <div style="position: relative; width: 390px; height: 330px; flex-shrink: 0; overflow: hidden">
+    <img src="/_blob/97510d61fe3b280284b4a962b9144f7b" alt="月夜の砂漠の野営地" style="position: absolute; left: -52px; top: 0; width: 495px; height: 330px">
+    <div class="i-glow" style="position: absolute; left: 45px; top: 110px; width: 300px; height: 220px; background: radial-gradient(closest-side, #ff9a3c66, #ff8a3c22 55%, transparent); mix-blend-mode: screen"></div>
+    <img class="i-fl i-a" src="/_blob/533a172aa90caeca4a13c6908a930e3a" alt="" aria-hidden="true">
+    <img class="i-fl i-b" src="/_blob/1eec26a314ec08d17312d3335768a8fa" alt="" aria-hidden="true">
+    <img class="i-fl i-c" src="/_blob/e8cb46f3564b55e84bc3f9635561ed37" alt="" aria-hidden="true">
+    <div class="i-spark" style="left: 190px; top: 150px; background: #ffd24a; --dx: -6px"></div>
+    <div class="i-spark" style="left: 198px; top: 146px; background: #ffb45e; --dx: 8px; animation-delay: .6s"></div>
+    <div class="i-spark" style="left: 194px; top: 156px; background: #fff3b0; --dx: 2px; animation-delay: 1.2s"></div>
+
+    <img class="i-fly" src="/_blob/498f2c6747285078febcda8c4b91bb67" alt="導きの妖精" style="position: absolute; left: 52px; top: 132px; width: 92px; height: 92px; image-rendering: pixelated; filter: drop-shadow(3px 0 5px #ff8a3c66)">
+
+    <sc-if value="{{noEgg}}" hint-placeholder-val="{{ true }}">
+      <div class="i-slot" style="position: absolute; left: 266px; top: 200px; width: 40px; height: 40px; border: 2px dashed #ffe7a0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'DotGothic16', monospace; font-size: 18px; color: #ffe7a0">?</div>
+    </sc-if>
+    <sc-if value="{{hasEgg}}" hint-placeholder-val="{{ false }}">
+      <div class="i-halo" style="position: absolute; left: 248px; top: 180px; width: 80px; height: 80px; border-radius: 50%; background: radial-gradient(closest-side, #fff3b0, transparent)"></div>
+      <div class="i-land" style="position: absolute; left: 266px; top: 192px; width: 44px; height: 53px">
+        <img class="i-warm" src="/_blob/2dd546dcb031beba70161701593e007d" alt="はじまりの卵" style="width: 44px; height: 53px">
+      </div>
+    </sc-if>
+
+    <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 64px; background: linear-gradient(180deg, transparent, #1a1024)"></div>
+    <div style="position: absolute; left: 16px; top: 14px; display: flex; flex-direction: column; gap: 2px; text-shadow: 0 2px 6px #000000cc">
+      <div style="font-family: 'DotGothic16', monospace; font-size: 13px; letter-spacing: .1em; color: #d9ccf2">習慣の大陸 ・ はじまりの草原</div>
+      <div style="font-size: 21px; font-weight: 900; color: #fff3df">はじめての焚き火</div>
+    </div>
+  </div>
+
+  <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 12px; padding: 4px 20px 18px; background: #1a1024">
+    <div style="position: relative; margin-top: 12px; border: 3px solid #f3e3c8; border-radius: 10px; background: #241733; padding: 20px 16px 14px; min-height: 64px">
+      <div style="position: absolute; left: 12px; top: -15px; padding: 2px 10px; border: 3px solid #f3e3c8; border-radius: 8px; background: #241733; font-size: 13px; font-weight: 700; color: #ffe7a0">導きの妖精</div>
+      <div style="font-size: 16px; font-weight: 700; line-height: 1.65; white-space: pre-line">{{line}}</div>
+      <div class="i-blink" style="position: absolute; right: 12px; bottom: 6px; font-size: 12px; color: #f3e3c8">▼</div>
+    </div>
+
+    <div style="display: flex; gap: 10px; justify-content: space-between; align-items: baseline">
+      <div style="font-size: 28px; font-weight: 900; color: #fff3df">5<span style="font-size: 14px; font-weight: 700; margin-left: 2px">分 歩いた</span></div>
+      <div style="display: flex; gap: 6px; font-size: 12px; font-weight: 700">
+        <span style="padding: 4px 9px; border-radius: 999px; background: #3a2533; color: #ffcf8a">+15 XP</span>
+        <span style="padding: 4px 9px; border-radius: 999px; background: #2b2540; color: #c9b8e8">はじめての集中</span>
+      </div>
+    </div>
+
+    <sc-if value="{{hasEgg}}" hint-placeholder-val="{{ false }}">
+      <div class="i-rise" style="display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 14px; background: #241733; border: 1px solid #4a3446">
+        <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 700"><span>はじまりの卵</span><span style="color: #d8c4ad; font-weight: 500">あと20分で生まれる</span></div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px">
+          <div style="height: 12px; background: #3a2630; outline: 1px solid #5a4250"></div>
+          <div style="height: 12px; background: #3a2630; outline: 1px solid #5a4250"></div>
+        </div>
+        <div style="font-size: 12px; color: #a8927e">この卵だけ、10分の集中で1目盛り温まる</div>
+      </div>
+    </sc-if>
+
+    <div style="flex-grow: 1"></div>
+
+    <button type="button" style="min-height: 62px; border-radius: 18px; border: 0; background: #ffb25a; color: #3a1d0c; font-family: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-shadow: 0 4px 0 #b8682a">
+      <span style="font-size: 17px; font-weight: 900">世界樹に報告して 祝福を受ける</span>
+      <span style="font-size: 12px; font-weight: 700; color: #6b3a18">雫 ＋ サイコロ ＋ おまけ1回</span>
+    </button>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <button type="button" style="min-height: 48px; border-radius: 14px; border: 2px solid #5a3e50; background: #241733; color: #f6ead8; font-family: inherit; font-size: 15px; font-weight: 700">いま振る</button>
+      <button type="button" style="min-height: 48px; border-radius: 14px; border: 2px solid #5a3e50; background: #241733; color: #f6ead8; font-family: inherit; font-size: 15px; font-weight: 700">5分 休憩</button>
+    </div>
+    <button type="button" style="min-height: 44px; border: 0; background: transparent; color: #b8a6b4; font-family: inherit; font-size: 14px; font-weight: 700">またあとで</button>
+  </div>
+
+  <button type="button" onClick="{{replay}}" style="position: absolute; right: 12px; top: 12px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid #ffffff55; background: #00000066; color: #ffffff; font-family: 'Zen Maru Gothic', sans-serif; font-size: 13px; font-weight: 700">もう一度見る ▶</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { step: 0 };
+}
+componentDidMount() { this.play(); }
+componentWillUnmount() { clearTimeout(this.t); }
+play() {
+clearTimeout(this.t);
+this.setState({ step: 0 });
+this.t = setTimeout(() => this.setState({ step: 1 }), 2400);
+}
+renderVals() {
+const s = this.state.step;
+return {
+noEgg: s === 0,
+hasEgg: s === 1,
+line: s === 0
+? 'おつかれさま。\nはじめての5分、ちゃんと歩けたね。'
+: 'じつは…この卵を、あずかってほしいの。\nきみが集中するたびに、火のそばで温まるよ。',
+replay: () => this.play()
+};
+}
+}
+</script>
+</body>
+</html>
