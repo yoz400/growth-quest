@@ -725,6 +725,12 @@ function showCampfireEggPicker(renderArgs, current = null) {
   heading.focus({ preventScroll: true });
 }
 
+function journeySpeaker(buddy) {
+  return buddy
+    ? { id: buddy.id, name: buddy.name, isFairy: false }
+    : { id: 'fairy', name: '導きの妖精', isFairy: true };
+}
+
 function renderCampfireBuddy(panel, buddy) {
   const image = panel.querySelector('.campfire-buddy img');
   const emoji = panel.querySelector('.campfire-buddy span');
@@ -739,7 +745,7 @@ let hatchSequence = 0;
 function resetCampfireStage(panel) {
   hatchSequence++;
   panel.removeAttribute('data-stage');
-  panel.classList.remove('hatch-motion');
+  panel.classList.remove('hatch-motion', 'starter-arrival');
   const body = panel.querySelector('.campfire-body');
   body.hidden = body.inert = false;
   panel.querySelector('.hatch-card').hidden = true;
@@ -748,13 +754,22 @@ function resetCampfireStage(panel) {
   panel.querySelector('#koku-heading').textContent = '今日の焚き火';
 }
 
-async function playHatch(otomon) {
+async function playHatch(otomon, buddy) {
   const panel = document.getElementById('koku-content');
   const sequence = ++hatchSequence;
   const animate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const body = panel.querySelector('.campfire-body');
   const card = panel.querySelector('.hatch-card');
   const heading = card.querySelector('#hatch-name');
+
+  if (panel.classList.contains('starter-arrival')) {
+    body.inert = true;
+    await new Promise(resolve => setTimeout(resolve, 1800));
+    if (sequence !== hatchSequence) return;
+    panel.classList.remove('starter-arrival');
+    panel.querySelector('.campfire-pick-slot').hidden = true;
+  }
+  renderCampfireBuddy(panel, buddy);
 
   const egg = panel.querySelector('.campfire-egg-art');
   for (const part of panel.querySelectorAll('.hatch-egg img, .hatch-shell')) {
@@ -807,16 +822,16 @@ function hatchFullCampfire(renderArgs) {
   if (!otomon) return false;
 
   const buddy = O.getActiveOtomon();
-  renderCampfireBuddy(panel, buddy);
   const welcome = panel.querySelector('.hatch-welcome');
   const image = welcome.querySelector('img');
   const welcomeArt = previousBuddy ? previousBuddy.image?.medium : 'assets/guide-fairy-smile.webp';
   if (welcomeArt) image.src = welcomeArt;
   image.hidden = !welcomeArt;
-  const speaker = previousBuddy
-    ? { id: previousBuddy.id, name: previousBuddy.name, isFairy: false }
-    : { id: 'fairy', name: '導きの妖精', isFairy: true };
-  const line = O.composeLine?.({ speaker, hatched: otomon, hour: new Date().getHours() });
+  const speaker = journeySpeaker(previousBuddy);
+  const line = O.composeLine?.({
+    speaker, hatched: otomon, hour: new Date().getHours(),
+    firstHatchFarewell: egg.eggId === 'starter_egg' && buddy?.id === otomon.id,
+  });
   welcome.querySelector('p').textContent = `${speaker.name}「${line?.text || 'ようこそ！ いっしょに旅しよう'}」`;
 
   panel.querySelector('.hatch-next').onclick = () => {
@@ -826,7 +841,7 @@ function hatchFullCampfire(renderArgs) {
     else document.getElementById('koku-close-btn').focus({ preventScroll: true });
   };
   panel.querySelector('.hatch-dex').onclick = () => O.openPanelAt(otomon.id);
-  playHatch(otomon);
+  playHatch(otomon, previousBuddy); // 左は孵化前のお供（0体の人は妖精が見送る）
   return true;
 }
 
@@ -835,12 +850,11 @@ function renderCampfire(renderArgs) {
   const panel = document.getElementById('koku-content');
   const O = window.Otomon;
   const buddy = O?.getActiveOtomon?.();
-  const speaker = buddy
-    ? { id: buddy.id, name: buddy.name, isFairy: false }
-    : { id: 'fairy', name: '導きの妖精', isFairy: true };
+  const speaker = journeySpeaker(buddy);
   const touch = O?.touchActiveOtomon?.();
   const egg = O?.getWarmingEgg?.();
   const warm = O?.getLastWarm?.();
+  const starterJustGiven = Boolean(speaker.isFairy && warm?.starterJustGiven && egg?.uid === warm.uid);
   const eggless = Boolean(buddy && O?.listEggs?.().length === 0);
 
   const continent = window.Areas?.continentForStage(sgGetStage(sugorokuData.pos));
@@ -854,6 +868,11 @@ function renderCampfire(renderArgs) {
 
   const eggDef = O?.EGG_MASTER?.find(entry => entry.id === egg?.eggId);
   renderCampfireEggArt(panel.querySelector('.campfire-egg-art'), egg, eggDef);
+  if (starterJustGiven) {
+    panel.querySelector('#koku-heading').textContent = 'はじめての焚き火';
+    panel.querySelector('.campfire-pick-slot').hidden = false;
+    panel.classList.add('starter-arrival');
+  }
 
   const today = todayKey();
   const previousDay = Object.keys(data.history).filter(day => day < today && data.history[day] > 0).sort().pop();
@@ -866,8 +885,8 @@ function renderCampfire(renderArgs) {
   } : null;
   const line = O?.composeLine?.({
     speaker, tierName: touch?.tier?.name, hour: new Date().getHours(), mins,
-    firstToday: firstTodayXp > 0, daysAway, warm: warm || null,
-    hatched: null, yesterday, eggless, starterJustGiven: false,
+    firstToday: firstTodayXp > 0, daysAway, warm: egg && warm?.uid === egg.uid ? warm : null,
+    hatched: null, yesterday, eggless, starterJustGiven,
   });
   panel.querySelector('.campfire-speaker').textContent = speaker.name;
   panel.querySelector('.campfire-line').textContent = line?.text || `${mins}分、よく歩いたね。`;
@@ -1042,7 +1061,9 @@ function showKoku(mins, breakMins, kind, equipBonusXp, firstTodayXp, newBadges) 
   const O = window.Otomon;
   const warm = O?.getLastWarm?.();
   const current = O?.getWarmingEgg?.();
-  if (warm?.autoPicked && current?.uid === warm.uid) showCampfireEggPicker(renderArgs, current);
+  if (warm?.autoPicked && !warm.starterJustGiven && current?.uid === warm.uid) {
+    showCampfireEggPicker(renderArgs, current);
+  }
 }
 
 function handleKokuClose() {
@@ -1185,7 +1206,16 @@ function createJourney(stage) {
   track.querySelector('img').src = buddyImage;
   const walker = stage.querySelector('.journey-buddy');
   walker.src = buddyImage;
-  walker.alt = buddy?.name || '導きの妖精';
+  const speaker = journeySpeaker(buddy);
+  walker.alt = speaker.name;
+  if (speaker.isFairy) {
+    walker.classList.add('journey-fairy');
+    const lantern = document.createElement('img');
+    lantern.className = 'journey-lantern';
+    lantern.src = 'assets/equipment/hand/lantern_truth.webp';
+    lantern.alt = '';
+    walker.after(lantern);
+  }
 
   const context = document.createElement('div');
   context.className = 'journey-context';

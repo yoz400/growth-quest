@@ -1152,6 +1152,13 @@ body.focus-session-open > #review-prompt { visibility: hidden; pointer-events: n
   display: block; width: 64px; height: 64px; object-fit: contain;
   animation: journey-walk .9s steps(4) infinite;
 }
+.journey-fairy,
+.journey-lantern { animation: fairy-float 2.4s steps(6) infinite; }
+.journey-lantern {
+  position: absolute; right: 3px; bottom: 10px;
+  width: 16px; height: 16px; object-fit: contain;
+  filter: drop-shadow(0 0 5px #ffb25a);
+}
 .journey-egg {
   position: absolute; left: 21px; bottom: 56px; z-index: 1;
   width: 22px; height: 26px; object-fit: contain;
@@ -1193,6 +1200,7 @@ body.focus-session-open > #review-prompt { visibility: hidden; pointer-events: n
   border: 0; background: transparent; color: #c9b8c7;
 }
 @keyframes journey-scroll { to { transform: translateX(-50%); } }
+@keyframes fairy-float { 50% { transform: translateY(-7px); } }
 @keyframes journey-walk { 25% { transform: translateY(-5px); } 75% { transform: translateY(-3px); } }
 @keyframes journey-glow { 50% { transform: scale(1.25); } }
 @keyframes journey-blink { 50% { opacity: .35; } }
@@ -6356,6 +6364,64 @@ body.eq-mood-galaxy    .anim-wrap::after {
   transform-origin: bottom center;
   filter: var(--campfire-egg-tint, hue-rotate(0deg)) drop-shadow(-2px 0 4px #ff8a3c99);
   animation: campfire-wobble 4.5s steps(8) infinite;
+}
+
+/* はじまりの卵を預かる場面 */
+.starter-arrival .campfire-buddy {
+  left: 13.3%;
+  top: 40%;
+  width: 23.6%;
+  height: 27.9%;
+  animation: fairy-float 2.4s steps(6) infinite;
+}
+
+.starter-arrival .campfire-pick-slot {
+  left: 68.2%;
+  top: 60.6%;
+  width: 10.3%;
+  height: 12.1%;
+  animation: starter-slot .45s steps(1, end) both;
+}
+
+.starter-arrival .campfire-egg-art {
+  animation: starter-land .9s .45s steps(8) both;
+}
+
+.starter-arrival .hatch-camera::after {
+  content: '';
+  position: absolute;
+  left: 63.6%;
+  top: 54.5%;
+  width: 20.5%;
+  height: 24.2%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff3b0aa, #ffe7a065 50%, transparent 80%);
+  box-shadow: inset 0 0 8px #ffe7a0;
+  pointer-events: none;
+  animation: starter-halo 1s .75s ease-out both;
+}
+
+@keyframes starter-slot {
+  from { visibility: visible; }
+  to { visibility: hidden; }
+}
+@keyframes starter-land {
+  0% { opacity: 0; transform: translateY(-70px) scale(.6); }
+  60% { opacity: 1; transform: translateY(4px) scale(1.05); }
+  80% { transform: translateY(-2px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes starter-halo {
+  0% { opacity: 0; transform: scale(.4); }
+  40% { opacity: .9; }
+  100% { opacity: 0; transform: scale(1.8); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .starter-arrival .campfire-buddy,
+  .starter-arrival .campfire-egg-art { animation: none; }
+  .starter-arrival .campfire-pick-slot,
+  .starter-arrival .hatch-camera::after { display: none; }
 }
 
 .campfire-egg-tinted { --campfire-egg-tint: hue-rotate(var(--campfire-egg-hue, 110deg)); }

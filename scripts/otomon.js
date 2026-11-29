@@ -1170,8 +1170,9 @@
     grantSessionBond(mins);                      // ① bond ＆ totalMins（お供へ）
     const questResult = hatchQuest && !hatchQuest.done && SESSION_COMPLETE_KINDS.has(hatchQuest.kind)
       ? completeActiveQuest() : null;
-    grantStarterEggIfNeeded();
+    const starter = grantStarterEggIfNeeded();
     lastWarm = warmEgg(mins);
+    if (starter && lastWarm?.uid === starter.uid) lastWarm.starterJustGiven = true;
     return questResult;
   }
 
@@ -3032,8 +3033,8 @@
   }
 
   const LINE_TEMPLATES = [
-    { id:'starter_1', topic:'starter', text:'きみの最初の卵だよ。いっしょに温めようね。' },
-    { id:'starter_2', topic:'starter', text:'きみに預けたい卵があるよ。焚き火のそばで見守ろう。' },
+    { id:'starter_given', topic:'starter_given', text:'よくがんばったね。この卵を預けるよ。この卵だけ、10分の集中で1目盛り温まるんだ。' },
+    { id:'first_hatch_farewell', topic:'first_hatch_farewell', text:'これからは、この子がきみと歩くよ。わたしは世界樹のそばにいるね。' },
     { id:'hatched_1', topic:'hatched', text:'きみ、見て。{name}が生まれたよ。' },
     { id:'hatched_2', topic:'hatched', text:'{name}、はじめまして。きみと会えるのを待ってたよ。' },
     { id:'warm_full_1', topic:'warm_full', text:'きみ、{egg}が動いたよ。生まれるところを見てみよう。' },
@@ -3067,7 +3068,8 @@
     const eggDef = O.EGG_MASTER.find(egg => egg.id === warm?.eggId);
     const pipsLeft = warm ? warm.goal - warm.after : 0;
     const event = [
-      [ctx.starterJustGiven, 'starter'],
+      [speaker.isFairy && ctx.firstHatchFarewell, 'first_hatch_farewell'],
+      [speaker.isFairy && ctx.starterJustGiven, 'starter_given'],
       [hatched, 'hatched'],
       [warm?.full, 'warm_full'],
       [pipsLeft === 1, 'warm_near'],

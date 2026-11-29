@@ -678,9 +678,9 @@
       } finally { reloaded.remove(); }
     });
 
-    function savePausedCampfireTimer() {
+    function savePausedCampfireTimer(mins = 25) {
       localStorage.setItem('gq_timer_session', JSON.stringify({
-        state: 'paused', mode: 'pomodoro', pausedSec: 25 * 60 - 2, startWall: null,
+        state: 'paused', mode: 'pomodoro', pausedSec: mins * 60 - 2, startWall: null,
         genreId: 'default', sessionStartHour: 12,
       }));
     }
@@ -719,6 +719,93 @@
         throw err;
       }
     }
+
+    function resetForStarterCampfire() {
+      localStorage.clear();
+      localStorage.setItem('gq_summoned', '1');
+      localStorage.setItem('gq_onboard_done', '1');
+      localStorage.setItem('gq_guide_tutorial_seen', '1');
+      const now = new Date();
+      const dayKey = [
+        now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'),
+        String(now.getDate()).padStart(2, '0'),
+      ].join('-');
+      localStorage.setItem('gq_loginbonus_seen', dayKey);
+    }
+
+    async function finishStarterTimer(frame) {
+      // この画面内だけ10分にし、タイマーの完了処理で1目盛りずつ温める。
+      frame.contentWindow.eval('MODES.pomodoro.focus = 10');
+      frame.contentDocument.getElementById('start-btn').click();
+      await wait(3300);
+    }
+
+    addTest('新規: 初回の焚き火で妖精がはじまりの卵を渡す', async () => {
+      resetForStarterCampfire();
+      savePausedCampfireTimer(10);
+      const frame = await openAppFrame(390, 844);
+      try {
+        const { Otomon: O, Overlay } = frame.contentWindow;
+        const doc = frame.contentDocument;
+        assertEq(O.listEggs().length, 0, '集中前は卵を持っていない');
+        assertEq(O.getDiscovered().length, 0, '集中前はオトモンを持っていない');
+        assertEq(doc.querySelector('.journey-buddy')?.alt, '導きの妖精', '旅には導きの妖精が付き添う');
+
+        await finishStarterTimer(frame);
+        const panel = doc.getElementById('koku-content');
+        const overlay = doc.getElementById('koku-overlay');
+        const egg = O.getWarmingEgg();
+        assertEq(Overlay.topId(), 'koku-overlay', '集中完了後に焚き火が開く');
+        assertEq([egg.eggId, egg.gauge, egg.goal], ['starter_egg', 1, 2], 'はじまりの卵を受け取り1目盛り温める');
+        assertEq(panel.querySelector('#koku-heading').textContent, 'はじめての焚き火', '初回の見出し');
+        assertEq(panel.querySelector('.campfire-body .campfire-speaker').textContent, '導きの妖精', '焚き火の話し手');
+        assert(panel.querySelector('.campfire-body .campfire-line').textContent.includes('10分の集中で1目盛り'), '妖精が温め方を伝える');
+        assertEq(O.getRecentLines().at(-1), 'starter_given', '卵を渡す一言の型');
+        assert(panel.classList.contains('starter-arrival') && !panel.querySelector('.campfire-egg-art').hidden, '卵の到着演出');
+        assert(panel.querySelector('.campfire-pick').hidden, '初回に卵選びを挟まない');
+        assert(overlay.scrollWidth <= overlay.clientWidth, '390pxで横にはみ出さない');
+      } finally { frame.remove(); }
+    });
+
+    addTest('新規: 20分ではじまりの卵が孵りお供になる', async () => {
+      resetForStarterCampfire();
+      savePausedCampfireTimer(10);
+      const first = await openAppFrame(390, 844);
+      let eggUid;
+      try {
+        await finishStarterTimer(first);
+        const egg = first.contentWindow.Otomon.getWarmingEgg();
+        assertEq([egg.eggId, egg.gauge], ['starter_egg', 1], '10分の時点では1目盛り');
+        assertEq(first.contentWindow.Otomon.getActiveOtomon(), null, '10分の時点ではまだお供はいない');
+        eggUid = egg.uid;
+      } finally { first.remove(); }
+
+      savePausedCampfireTimer(10);
+      const second = await openAppFrame(390, 844);
+      try {
+        const { Otomon: O, Overlay } = second.contentWindow;
+        const doc = second.contentDocument;
+        assertEq(O.getWarmingEgg().uid, eggUid, '同じ卵を引き継ぐ');
+        await finishStarterTimer(second);
+        assert(!doc.getElementById('koku-content').classList.contains('starter-arrival'), '到着演出は初回だけ');
+        await wait(4500);
+
+        const card = doc.querySelector('.hatch-card');
+        const child = O.getActiveOtomon();
+        assertEq(Overlay.topId(), 'koku-overlay', '焚き火で孵化する');
+        assertEq([O.getLastWarm().before, O.getLastWarm().after], [1, 2], '累計20分で満タン');
+        assertEq(O.listEggs().length, 0, 'はじまりの卵を消費');
+        assert(child && O.getDiscovered().length === 1, '生まれた1体が自動でお供になる');
+        assertEq(JSON.parse(localStorage.getItem('gq_otomon')).active, child.id, 'お供を保存');
+        assert(!card.hidden && card.querySelector('#hatch-name').textContent.includes(child.name), '生まれた子の名前カード');
+        assertEq(card.querySelector('.hatch-welcome p').textContent,
+          '導きの妖精「これからは、この子がきみと歩くよ。わたしは世界樹のそばにいるね。」', '名前カードに続く妖精の見送り');
+        card.querySelector('.hatch-next').click();
+        assert(card.hidden && doc.querySelector('.campfire-pick').hidden, '候補が0個なら見送りを閉じて焚き火に戻る');
+        assert(!doc.querySelector('.campfire-body').hidden, '通常の焚き火を表示');
+        assertEq(doc.querySelector('.campfire-body .campfire-speaker').textContent, child.name, '以後の話し手は生まれた子');
+      } finally { second.remove(); }
+    });
 
     addTest('孵化: 満タンで焚き火を開くと孵り、卵が減り図鑑に増える', async () => {
       const frame = await openCompletedCampfire({ gauge: 2, withBuddy: false });
