@@ -1517,9 +1517,9 @@ function loadMission() {
 function saveMission() { safeSetItem('gq_mission', JSON.stringify(mission)); }
 let mission = loadMission();
 
-function recordMissionDay(item, day) {
+function recordMissionDay(item, day, amount) {
   if (!item.log || typeof item.log !== 'object') item.log = {};
-  item.log[day] = 'full';
+  if (item.log[day] !== 'full') item.log[day] = amount;
   const days = Object.keys(item.log).sort();
   const excess = days.length - 400;
   if (excess <= 0) return;
@@ -1533,7 +1533,7 @@ function backfillTodayMissionChecks() {
   const checked = [...mission.build, ...mission.quit]
     .filter(item => item.done === true && !(item.log && Object.prototype.hasOwnProperty.call(item.log, today)));
   if (!checked.length) return;
-  checked.forEach(item => recordMissionDay(item, today));
+  checked.forEach(item => recordMissionDay(item, today, 'full'));
   saveMission();
 }
 
@@ -2124,6 +2124,117 @@ function missionSectionHTML(kind, label, emoji) {
   </div>`;
 }
 
+// ── 今の一手 ──
+const NEXT_MOVE_LINES = [
+  '{trigger}、だね。{text}は「{min}」にする？いつもの量にする？',
+  '“{identity}”に近づく一歩。今日は「{min}」でいく？いつもの量でいく？',
+  '「{why}」——そう言ってたよね。{text}、今日はどっちの量にする？',
+  '小さくても、ちゃんと1歩。{text}は「{min}」？それともいつもの量？',
+  '{text}、今日はどれくらいにする？“{identity}”のきみなら、どっちでも大丈夫',
+  '{trigger}のタイミングだね。{text}、軽めにする？いつもの量にする？',
+  '{text}、今日はどっちの量にする？ ちょっとだけでも、ちゃんと記録に残るよ',
+  '{text}の時間かな。軽めでいく？いつもの量でいく？',
+];
+const nextMoveCard = document.getElementById('next-move');
+let nextMoveItem = null;
+let nextMoveLine = '';
+let nextMoveLoaded = false;
+
+function selectNextMove() {
+  const today = todayKey();
+  const hour = new Date().getHours();
+  const timeWindow = hour < 5 || hour >= 19 ? 'night'
+    : hour < 11 ? 'morning' : hour < 16 ? 'noon' : 'evening';
+  let selected = null;
+  let bestRank = 2;
+  let oldest = '';
+  mission.build.forEach(item => {
+    const log = item.log || {};
+    if (Object.prototype.hasOwnProperty.call(log, today)) return;
+    const habitWindow = (item.habit || {}).timeWindow;
+    const rank = habitWindow === timeWindow ? 0 : !habitWindow || habitWindow === 'any' ? 1 : 2;
+    if (rank === 2 || rank > bestRank) return;
+    const last = Object.keys(log).reduce((latest, day) => day > latest ? day : latest, '');
+    if (rank === bestRank && last >= oldest) return;
+    selected = item;
+    bestRank = rank;
+    oldest = last;
+  });
+  return selected;
+}
+
+function nextMoveSpeaker() {
+  if (nextMoveLoaded) {
+    try {
+      const active = window.Otomon && window.Otomon.getActiveOtomon();
+      if (active) return `<span aria-hidden="true">${escHtml(active.emoji)}</span> ${escHtml(active.name)}`;
+    } catch (e) {
+      // お供を取得できなくても妖精で表示する。
+    }
+  }
+  return '<img src="assets/guide-fairy-smile.webp" alt=""> 導きの妖精';
+}
+
+function renderNextMove() {
+  const item = selectNextMove();
+  nextMoveCard.hidden = !item;
+  if (!item) {
+    nextMoveItem = null;
+    nextMoveCard.textContent = '';
+    return;
+  }
+  const habit = item.habit || {};
+  const min = (habit.minimumVersion || '').trim();
+  if (item !== nextMoveItem) {
+    nextMoveItem = item;
+    const fields = {
+      text: (item.text || '').trim(),
+      min,
+      trigger: (habit.trigger || '').trim(),
+      identity: (habit.identity || '').trim(),
+      why: (habit.why || '').trim(),
+    };
+    const tokens = /\{(\w+)\}/g;
+    const lines = NEXT_MOVE_LINES.filter(line =>
+      (line.match(tokens) || []).every(token => fields[token.slice(1, -1)]));
+    const line = lines[Math.floor(Math.random() * lines.length)]
+      || '今日はどっちの量にする？ ちょっとだけでも、ちゃんと記録に残るよ';
+    nextMoveLine = line.replace(tokens, (_, key) => fields[key]);
+  }
+  nextMoveCard.innerHTML = `
+    <div class="next-move-speaker">${nextMoveSpeaker()}</div>
+    <p class="next-move-line">${escHtml(nextMoveLine)}</p>
+    <div class="next-move-actions">
+      <button type="button" data-next-move="min">${min ? `🌱 最小版：${escHtml(min)}` : '🌱 ちょっとだけやる'}</button>
+      <button type="button" data-next-move="full">⚔ いつもの量</button>
+    </div>`;
+}
+
+function setMissionCheck(item, kind, amount) {
+  const today = todayKey();
+  item.done = Boolean(amount);
+  if (amount) recordMissionDay(item, today, amount);
+  else if (item.log) delete item.log[today];
+
+  const earnsXP = amount && kind === 'build' && item.xpDay !== today;
+  if (earnsXP) item.xpDay = today;
+  saveMission();
+  if (earnsXP) addBonusXP(10);
+  renderMissionCard();
+}
+
+nextMoveCard.addEventListener('click', e => {
+  const button = e.target.closest('[data-next-move]');
+  if (!button || !nextMoveItem) return;
+  resetDailyMissionChecks();
+  setMissionCheck(nextMoveItem, 'build', button.dataset.nextMove);
+});
+
+window.addEventListener('load', () => {
+  nextMoveLoaded = true;
+  renderNextMove();
+});
+
 function renderMissionCard() {
   const card = document.getElementById('mission-card');
   if (!card) return;
@@ -2144,6 +2255,7 @@ function renderMissionCard() {
       missionSectionHTML('quit',  '断ちたい習慣', '🔥');
   }
   card.style.display = '';
+  renderNextMove();
 }
 
 // 使命カードの操作（イベント委譲）
@@ -2159,12 +2271,7 @@ document.getElementById('mission-card')?.addEventListener('click', e => {
     const it = (mission[kind] || [])[Number(index)];
     if (it) {
       resetDailyMissionChecks();
-      const today = todayKey();
-      it.done = !it.done;
-      if (it.done) recordMissionDay(it, today);
-      else if (it.log) delete it.log[today];
-      saveMission();
-      renderMissionCard();
+      setMissionCheck(it, kind, it.done ? null : 'full');
     }
     return;
   }
@@ -2293,6 +2400,7 @@ if (typeof window.renderDailyQuests === 'function') window.renderDailyQuests();
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
   if (resetDailyMissionChecks()) renderMissionCard();
+  else renderNextMove();
   // 未記録は「今の時刻まで」で数えるので、戻ってきたら数え直す
   try { renderUnloggedBadge(); } catch (e) {}
 });

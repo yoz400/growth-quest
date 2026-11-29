@@ -33,7 +33,7 @@
 次: **実機で大陸の踏破と「いま振る」を触る**。将来: 大陸増加・ダンジョン。進化は `docs/spec_otomon_evolution.md`（骨組み・§10未決6件・大陸の後）
 
 ### 5. 使命のナッジ（`docs/spec_mission_nudge.md`・育てたい習慣だけ・話し手は導きの妖精）
-N-1（記録 `log`/`pastDays`＋妖精の4問 `habit`・新キーなし）合格 guild-224。次: ヨージ確認→N-2〜N-5
+N-1 記録＋妖精の4問（224・実機OK）／N-2 今の一手（225・`xpDay`・新キーなし）合格。次: N-3〜N-5
 
 ## Blockers
 
@@ -56,5 +56,5 @@ N-1（記録 `log`/`pastDays`＋妖精の4問 `habit`・新キーなし）合格
 
 ## 本番の状態
 
-最新バージョン: guild-224（`version.json` も同じ番号か必ず確認）
+最新バージョン: guild-225（`version.json` も同じ番号か必ず確認）
 デプロイ状態: 正常（N-1 を guild-224 で push 済み）

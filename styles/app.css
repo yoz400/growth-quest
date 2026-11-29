@@ -2690,6 +2690,22 @@ body.has-break-banner { padding-bottom: calc(100px + env(safe-area-inset-bottom,
   font-size: .72rem; font-weight: 700; letter-spacing: .08em;
   color: var(--text-dim); margin: 0 0 0 4px;
 }
+#next-move { padding: 10px 12px; }
+.next-move-speaker {
+  display: flex; align-items: center; gap: 6px;
+  color: var(--cyan); font-size: .8rem; font-weight: 700;
+}
+.next-move-speaker img { width: 28px; height: 28px; object-fit: contain; }
+.next-move-line { margin: 4px 0 8px; font-size: .9rem; overflow-wrap: anywhere; }
+.next-move-actions { display: flex; gap: 6px; }
+.next-move-actions button {
+  flex: 1; min-width: 0; min-height: 44px; padding: 6px;
+  border: 1px solid var(--glass-border); border-radius: 10px;
+  background: rgba(255,255,255,.05); color: var(--text);
+  font: inherit; font-size: .8rem; overflow-wrap: anywhere; cursor: pointer;
+}
+.next-move-actions button:hover { border-color: var(--cyan); }
+
 .layer-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
 .layer-tabs[hidden], .layer-tab[hidden], .home-layer [role="tabpanel"][hidden] { display: none; }
 .layer-tab {
