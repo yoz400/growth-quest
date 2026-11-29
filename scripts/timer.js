@@ -18,6 +18,7 @@ let _kokuRollNow = false;
 let timerState = 'idle'; // idle | running | paused
 let intervalId = null;
 let sessionMinutes = 0;
+let sessionStartLevel = 0;
 // wall-clock精度タイマー（バックグラウンド対応）
 let timerStartWall  = null;  // 最後にstart/resumeした時刻
 let timerPausedSec  = 0;     // 一時停止前の累計秒
@@ -144,7 +145,15 @@ async function openPiP() {
   } catch(e) {}
 }
 
+function renderTimerSelection(mode = currentMode) {
+  const genre = genres.find(item => item.id === currentGenreId);
+  const label = document.querySelector(`.mode-tab[data-mode="${mode}"] .mode-name`)?.textContent.trim();
+  const selection = document.getElementById('timer-selection');
+  selection.textContent = [genre?.name || '学習', label].filter(Boolean).join(' · ');
+}
+
 function setTimerForMode(mode) {
+  renderTimerSelection(mode);
   const cfg = MODES[mode];
   if (mode === 'flow') {
     remaining = 0; elapsed = 0;
@@ -192,6 +201,7 @@ function saveTimerSession() {
     state: timerState, mode: currentMode,
     startWall: timerStartWall, pausedSec: timerPausedSec,
     sessionStartHour: sessionStartHour,
+    sessionStartLevel,
     genreId: currentGenreId,   // 走っている集中が「どのジャンルの集中か」も一緒に保存する
   }));
 }
@@ -209,6 +219,7 @@ function restoreTimerSession() {
     if (typeof renderGenreSelector === 'function') renderGenreSelector();
   }
   sessionStartHour = typeof saved.sessionStartHour === 'number' ? saved.sessionStartHour : new Date().getHours();
+  sessionStartLevel = Number.isInteger(saved.sessionStartLevel) ? saved.sessionStartLevel : data.level;
   timerPausedSec = saved.pausedSec || 0;
   timerStartWall = saved.state === 'running' ? saved.startWall : null;
   timerState = saved.state;
@@ -239,6 +250,7 @@ function startTimer() {
       syncBreakBanner();
     }
     sessionStartHour = new Date().getHours();
+    sessionStartLevel = data.level;
     timerStartWall = Date.now();
     timerPausedSec = 0;
     timerState = 'running';
@@ -318,7 +330,7 @@ function stopTimer() {
   intervalId = null;
   timerState = 'idle';
   syncFloatingTimer();
-  startBtn.textContent = 'START';
+  startBtn.textContent = '集中を始める';
   startBtn.classList.remove('running');
   stopBtn.style.display = 'none';
   updateModeFill(0);
@@ -339,7 +351,7 @@ function stopTimer() {
     recordSessionCompletion(mins);
     addXP(mins);
     saveData(data);
-    checkBadges();
+    const newBadges = checkBadges({ showToast: false });
     // 自信ゲージ加算（XPとは別軸）
     addConfidence(3, 'session_complete');
     if (mins >= 5)          addConfidence(1, 'session_5min');
@@ -356,11 +368,11 @@ function stopTimer() {
       grantSugorokuTicket(currentMode, mins, false);
       playChime();
       showTimerNotif('セッション完了！', `${mins}分間、集中できました！`);
-      showKoku(mins, cfg.break, 'complete', 0, _firstXp);
+      showKoku(mins, cfg.break, 'complete', 0, _firstXp, newBadges);
     } else {
       // ポモドーロ/ディープを目標時間の前に手動停止 → 労いの告
       grantSugorokuTicket(currentMode, mins, true);
-      showKoku(mins, cfg.break, 'partial', 0, _firstXp);
+      showKoku(mins, cfg.break, 'partial', 0, _firstXp, newBadges);
     }
     // 告が閉じたら「褒めログ入力」モーダルを案内
     _pendingPraisePrompt = true;
@@ -414,7 +426,7 @@ function tick() {
     intervalId = null;
     timerState = 'idle';
     syncFloatingTimer();
-    startBtn.textContent = 'START';
+    startBtn.textContent = '集中を始める';
     startBtn.classList.remove('running');
     stopBtn.style.display = 'none';
     stopAnim();
@@ -495,13 +507,13 @@ function completeSession() {
   // 🌅 今日はじめての集中ボーナス（ログインボーナスから移した分）
   const _firstXp = _isFirstToday ? FIRST_SESSION_XP : 0;
   if (_firstXp) addBonusXP(_firstXp);
-  checkBadges();
+  const newBadges = checkBadges({ showToast: false });
   if (typeof evaluateUnlocks === 'function') evaluateUnlocks();
   if (typeof renderOnboarding === 'function') renderOnboarding();
   playChime();
   showTimerNotif('セッション完了！', `${mins}分間、集中できました！`);
   resetTabTitle();
-  showKoku(mins, cfg.break, 'complete', 0, _firstXp);
+  showKoku(mins, cfg.break, 'complete', 0, _firstXp, newBadges);
   // 告が閉じたら「褒めログ入力」モーダルを案内
   _pendingPraisePrompt = true;
   _praiseRewardReady   = true;   // 報告すると💧雫（「いま振る」を押したら false）
@@ -573,7 +585,7 @@ document.addEventListener('visibilitychange', () => {
 // ═══════════════════════════════════════════════════════
 //  告 SYSTEM
 // ═══════════════════════════════════════════════════════
-function showKoku(mins, breakMins, kind, equipBonusXp, firstTodayXp) {
+function showKoku(mins, breakMins, kind, equipBonusXp, firstTodayXp, newBadges) {
   // kind: 'complete'（完走）= 達成の告 / 'partial'（途中停止）= 労いの告
   // equipBonusXp: 旧装備ボーナス表示用（XP倍率廃止により現在は常に0）
   // firstTodayXp: 今日はじめての集中ボーナス（0なら行ごと出さない）
@@ -589,15 +601,12 @@ function showKoku(mins, breakMins, kind, equipBonusXp, firstTodayXp) {
   const streakN = data.streak || 0;
   const streakMsg = streakN >= 2 ? `🔥 ${streakN}日連続達成！` : '';
 
-  // 完走 / 途中停止で見出し・締めメッセージを出し分け
-  const headline = isPartial
-    ? `🌱 ${genreLabel} — ここまで`
-    : `${genreLabel} — セッション完了`;
-  const closingMsg = isPartial
-    ? 'ここまで向き合えたね。途中でも、机に向かえた時間は確かな一歩。'
-    : (breakMins > 0
-      ? `<button type="button" class="ktc-btn koku-break-btn" id="koku-break-btn">☕ ${breakMins}分の休憩をはじめる</button>`
-      : '今日もお疲れ様！');
+  document.getElementById('koku-genre').textContent = genreLabel;
+  document.getElementById('koku-minutes').textContent = `${mins}分`;
+  document.getElementById('koku-xp').textContent = `+${xpGained} XP`;
+  const breakAction = !isPartial && breakMins > 0
+    ? `<button type="button" class="ktc-btn koku-break-btn" id="koku-break-btn">☕ ${breakMins}分の休憩をはじめる</button>`
+    : '';
 
   // 装備ボーナス行（bonus > 0 のときだけ表示）
   const equipLine = equipBonusXp > 0
@@ -612,16 +621,20 @@ function showKoku(mins, breakMins, kind, equipBonusXp, firstTodayXp) {
   overlay.className = 'style-' + settings.kokuStyle;
 
   result.innerHTML = `
-    <span class="result-divider">────────────────</span>
-    ${headline}<br>
-    集中時間 ${mins}分 &nbsp;/&nbsp; 経験値 <strong>+${xpGained} XP</strong><br>
     ${equipLine}
     ${firstLine}
-    累計 ${data.totalMinutes}分<br>
-    ${streakMsg ? streakMsg + '<br>' : ''}
-    <span class="result-divider">────────────────</span>
-    ${closingMsg}
+    <div>累計 ${data.totalMinutes}分${streakMsg ? ' ・ ' + streakMsg : ''}</div>
+    ${breakAction}
   `;
+
+  if (newBadges.length) {
+    const badges = document.createElement('p');
+    badges.className = 'koku-badge-note';
+    badges.textContent = newBadges.length === 1
+      ? `🏅 バッジ獲得 · ${newBadges[0].name}`
+      : `🏅 バッジを${newBadges.length}個獲得`;
+    result.appendChild(badges);
+  }
 
   // ☕ 推奨の休憩：押すと休憩タイマーが始まり、告を閉じる（世界樹の報告はそのまま出る）
   const breakBtn = result.querySelector('#koku-break-btn');
@@ -659,7 +672,7 @@ function showKoku(mins, breakMins, kind, equipBonusXp, firstTodayXp) {
       <div class="ktc-lead ktc-kept">🎲 すごろくを振れます（あと ${_ticketN} 回）</div>
       ${_warn}
       <div class="ktc-btns"><button type="button" class="ktc-btn ktc-roll" id="koku-roll-now">🎲 いま振る</button></div>
-      <div class="ktc-lead ktc-kept">または、振らずに閉じて🌳世界樹へ報告すると<br>
+      <div class="ktc-lead ktc-kept">先に学んだことをメモすると<br>
         💧世界樹の雫（${_drops} / ${_dropGoal}・${_dropGoal}つで目覚めアイテム）。<br>
         そのあと振れば、祝福で<b>もう1回おまけ</b></div>`;
     result.appendChild(choice);
@@ -687,24 +700,22 @@ function showKoku(mins, breakMins, kind, equipBonusXp, firstTodayXp) {
   } else {
     qBox.style.display = 'none';
   }
-  // アバター進化演出
+  // 学習レベルに応じて獲得した称号を、記録結果にも表示する。
   if (lastAvatarEvolution) {
-    const si     = getAvatarStageIndex(data.level);
-    const prevSi = Math.max(0, si - 1);
-    const st     = AVATAR_STAGES[si];
-    const evoDiv = document.createElement('div');
-    evoDiv.id = 'koku-evo-section';
-    evoDiv.innerHTML = `
-      <div class="koku-evo-label" style="color:${st.c1}">✦ アバター進化 ✦</div>
-      <div class="koku-evo-chars">
-        <div style="opacity:.4">${buildAvatarSVG(prevSi, 44, 55)}</div>
-        <div class="koku-evo-arrow">→</div>
-        <div style="filter:drop-shadow(0 0 12px ${st.c1})">${buildAvatarSVG(si, 58, 72)}</div>
-      </div>
-      <div class="koku-evo-name" style="color:${st.c1}">「${st.title}」に進化しました！</div>
-    `;
-    result.appendChild(evoDiv);
+    const stage = AVATAR_STAGES[getAvatarStageIndex(data.level)];
+    const titleNote = document.createElement('p');
+    titleNote.className = 'koku-badge-note';
+    titleNote.textContent = `✦ 新しい称号「${stage.title}」を獲得`;
+    result.appendChild(titleNote);
     lastAvatarEvolution = false;
+  }
+
+  const colorUnlockLevel = window.AVATAR_COLOR_UNLOCK_LEVEL;
+  if (sessionStartLevel < colorUnlockLevel && data.level >= colorUnlockLevel) {
+    const colorNote = document.createElement('p');
+    colorNote.className = 'koku-badge-note';
+    colorNote.textContent = '服の色を選べるようになりました';
+    result.appendChild(colorNote);
   }
 
   // スキル解放演出
@@ -1165,6 +1176,7 @@ setInterval(() => syncFloatingTimer(), 800);
 
 window.playChime = playChime;
 window.setTimerForMode = setTimerForMode;
+window.renderTimerSelection = renderTimerSelection;
 window.restoreTimerSession = restoreTimerSession;
 window.closeKoku = closeKoku;
 window.timeWrapper = timeWrapper;   // settings-genre.js がロード時に参照するDOM要素の共有

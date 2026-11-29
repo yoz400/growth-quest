@@ -72,6 +72,7 @@ renderCalendar();
 renderDailyQuote();
 checkBadges();
 checkAvatarEvolution();
+lastAvatarEvolution = false; // 起動時の称号履歴の補完は、今回の記録の獲得通知に含めない。
 checkSkillUnlocks();
 checkWeeklyReviewTrigger();
 
@@ -164,7 +165,7 @@ function renderOnboarding() {
     return;
   }
   const steps = [
-    { label:'タイマーをSTARTして、5分だけ集中してみる', done: (data.sessions||0) >= 1 },
+    { label:'「集中を始める」を押して、5分だけ集中してみる', done: (data.sessions||0) >= 1 },
     { label:'世界樹の妖精のひとことに答える',            done: (typeof skillData!=='undefined' && Object.keys(skillData).length >= 1) },
     { label:'もう一度やってみる（2回目の集中）',          done: (data.sessions||0) >= 2 },
   ];
@@ -1400,7 +1401,7 @@ const TUTORIAL_STEPS = [
     body:'このアプリは、学習や自己成長を冒険に変えるアプリです。' },
   { icon:'📚', title:'まずはジャンルを選ぼう',
     body:'英語、投資、救急、読書、アプリ開発など、今日取り組むテーマを選びます。' },
-  { icon:'⏱', title:'STARTを押して冒険開始',
+  { icon:'⏱', title:'集中を始めて冒険開始',
     body:'5分でもOK。始めた時点で、もう一歩前進です。' },
   { icon:'✨', title:'完了すると成長',
     body:'経験値、すごろく、オトモン、バッジなどで努力が見える形になります。' },

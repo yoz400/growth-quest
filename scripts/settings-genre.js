@@ -304,6 +304,7 @@ function _readGenreImage(file, cb) {
 }
 
 function renderGenreSelector() {
+  window.renderTimerSelection();
   const container = document.getElementById('genre-tabs');
 
   // タイマーカード内で、件数に関係なく全ジャンルを表示する。
@@ -1296,7 +1297,7 @@ const badgeQueue = [];
 let badgeToastActive = false;
 
 // ── Core ────────────────────────────────────────────────
-function checkBadges() {
+function checkBadges({ showToast = true } = {}) {
   const newlyEarned = [];
   BADGES.forEach(badge => {
     if (earnedBadges[badge.id]) return;
@@ -1310,10 +1311,12 @@ function checkBadges() {
   if (newlyEarned.length) {
     saveBadgeData();
     // 一度に大量解放されてもトーストは最大3件まで（レア度高い順）。残りは静かに獲得
-    const rOrder = { legendary:0, epic:1, rare:2, common:3 };
-    const toToast = newlyEarned.slice().sort((a,b)=>rOrder[a.rarity]-rOrder[b.rarity]).slice(0,3);
-    toToast.forEach(b => badgeQueue.push(b));
-    if (!badgeToastActive) showNextBadgeToast();
+    if (showToast) {
+      const rOrder = { legendary:0, epic:1, rare:2, common:3 };
+      const toToast = newlyEarned.slice().sort((a,b)=>rOrder[a.rarity]-rOrder[b.rarity]).slice(0,3);
+      toToast.forEach(b => badgeQueue.push(b));
+      if (!badgeToastActive) showNextBadgeToast();
+    }
     if (document.getElementById('badges-overlay').classList.contains('open')) renderBadgeGrid();
   }
   return newlyEarned;

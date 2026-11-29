@@ -7,7 +7,7 @@
 (function () {
 const DAILY_QUESTS = [
   { id:'start_5min',        label:'5分だけ始める',
-    desc:'STARTを押した時点で、一歩前進',
+    desc:'「集中を始める」を押した時点で、一歩前進',
     xp:5,  confidence:1 },
   { id:'complete_session',  label:'1セッションを終える',
     desc:'今日の学びに区切りをつけた証拠',

@@ -71,6 +71,21 @@ const PRECACHE_URLS = [
   './assets/avatar/adventurer-a-padded.webp',
   './assets/avatar/adventurer-b-padded.webp',
   './assets/avatar/adventurer-c-padded.webp',
+  './assets/avatar/progression/ren-lv1.webp',
+  './assets/avatar/progression/ren-lv5.webp',
+  './assets/avatar/progression/mia-lv1.webp',
+  './assets/avatar/progression/mia-lv5.webp',
+  './assets/avatar/progression/sora-lv1.webp',
+  './assets/avatar/progression/sora-lv5.webp',
+  './assets/avatar/progression/ren-lv5-crimson.webp?v=2',
+  './assets/avatar/progression/ren-lv5-navy.webp?v=2',
+  './assets/avatar/progression/ren-lv5-amber.webp?v=2',
+  './assets/avatar/progression/mia-lv5-crimson.webp?v=2',
+  './assets/avatar/progression/mia-lv5-navy.webp?v=2',
+  './assets/avatar/progression/mia-lv5-amber.webp?v=2',
+  './assets/avatar/progression/sora-lv5-crimson.webp?v=2',
+  './assets/avatar/progression/sora-lv5-navy.webp?v=2',
+  './assets/avatar/progression/sora-lv5-amber.webp?v=2',
 ];
 
 // ── install: 事前キャッシュ ──────────────────────────

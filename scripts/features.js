@@ -390,7 +390,7 @@ function showFairyGuide() {
 // 各機能の初心者向け説明。key は UNLOCK_DEFS のキー（解放制）。null は最初から使える。
 const FG_CATEGORIES = [
   { emoji:'⏱', name:'タイマー', key:null, nav:'timer',
-    desc:'集中する時間をはかる基本の道具です。STARTを押して勉強や作業をして、終わったら止めるだけ。集中した分がXP（経験値）になって、あなたが育ちます。' },
+    desc:'集中する時間をはかる基本の道具です。「集中を始める」を押して勉強や作業をして、終わったら止めるだけ。集中した分がXP（経験値）になって、あなたが育ちます。' },
   { emoji:'🎯', name:'モード（ポモドーロ／ディープ／フロー）', key:null, nav:'timer',
     desc:'「まず5分」は5分で自動記録。「ポモドーロ」は25分集中＋5分休憩。「ディープ」は50分のじっくり型。「フロー」は時間無制限です。途中でも「終了して記録」で終えられます（1分未満は記録されません）。' },
   { emoji:'🏰', name:'冒険者ギルド', key:'guild', nav:'guild',
@@ -1153,11 +1153,34 @@ function buildPixelAvatarSVG_0C(w, h) {
   return _buildPixelSprite(R, P, w, h);
 }
 
-// 双六のコマ用：選択中のアバタータイプのドット絵を返す
+const AVATAR_COLOR_UNLOCK_LEVEL = 10;
+const AVATAR_COLORS = [
+  { id: 'original', label: '元の色' },
+  { id: 'crimson', label: '深紅', swatch: '#bd3350' },
+  { id: 'navy', label: '夜紺', swatch: '#304875' },
+  { id: 'amber', label: '琥珀', swatch: '#d58b29' },
+];
+
+function savedAvatarColor(type) {
+  const color = avatarData.colors?.[type];
+  return AVATAR_COLORS.some(option => option.id === color) ? color : 'original';
+}
+
+// 承認済みの立ち絵は Lv1 と Lv5。Lv10からは選択した衣装色も反映する。
+function avatarArtPath(type, stageIdx, color = savedAvatarColor(type)) {
+  const adventurer = type === 'B' ? 'mia' : type === 'C' ? 'sora' : 'ren';
+  const level = stageIdx === 0 ? 1 : 5;
+  const tint = data.level >= AVATAR_COLOR_UNLOCK_LEVEL && color !== 'original' ? `-${color}` : '';
+  // 既に試着したブラウザにも補正済みの画像を届ける。
+  return `assets/avatar/progression/${adventurer}-lv${level}${tint}.webp${tint ? '?v=2' : ''}`;
+}
+
+// 動くコマと現在マスで同じ絵を使う。盤面の既存 viewBox に合わせる。
 function buildKomaSVG(w, h) {
-  if (avatarType === 'B') return buildPixelAvatarSVG_0B(w, h);
-  if (avatarType === 'C') return buildPixelAvatarSVG_0C(w, h);
-  return buildPixelAvatarSVG_0A(w, h);
+  const src = avatarArtPath(avatarType, getAvatarStageIndex(data.level));
+  return `<svg viewBox="0 0 160 200" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="display:block">
+    <image href="${src}" width="160" height="200" style="image-rendering:pixelated"/>
+  </svg>`;
 }
 
 function buildAvatarSVG(stageIdx, w, h) {
@@ -1255,13 +1278,8 @@ function buildAvatarSVG(stageIdx, w, h) {
 //   cx/cy = オーバーレイ中心の位置（base 内座標, 0..100%）
 const AVATAR_OTOMON_LAYOUT = { scale: 40, cx: 22, cy: 88 };
 
-function buildRichAvatarSVG_0(type) {
-  const srcs = {
-    A:'assets/avatar/adventurer-a-fixed.webp',
-    B:'assets/avatar/adventurer-b-fixed-v3.webp',
-    C:'assets/avatar/adventurer-c-fixed.webp'
-  };
-  const src = srcs[type] || srcs.A;
+function buildRichAvatarSVG(stageIdx) {
+  const src = avatarArtPath(avatarType, stageIdx);
   const fallback = buildAvatarSVG(0, 160, 200);
   // アバター本体は「崩れない美しい1枚絵」のまま。
   // お供オトモンだけを隣に表示し、旧ペット装備は表示しない。
@@ -1300,17 +1318,12 @@ function bestEquippedRarity(equipped) {
   return best;
 }
 
-function buildRichAvatarSVG(stageIdx) {
-  // 全進化段階でPNG画像を表示（stageIdx問わず共通）
-  return buildRichAvatarSVG_0(avatarType);
-}
-
 // ── Avatar ストレージ ──────────────────────────────────
 function loadAvatarData() {
   try { return JSON.parse(localStorage.getItem('gq_avatar') || '{"history":[]}'); }
   catch { return { history: [] }; }
 }
-function saveAvatarData() { safeSetItem('gq_avatar', JSON.stringify(avatarData)); }
+function saveAvatarData(next = avatarData) { return safeSetItem('gq_avatar', JSON.stringify(next)); }
 
 let avatarData = loadAvatarData();
 
@@ -1395,6 +1408,48 @@ function openAvatarModal() {
   document.getElementById('avatar-panel').scrollTop = 0;
 }
 
+function renderAvatarColors(stageIdx) {
+  const panel = document.getElementById('avatar-colors');
+  panel.hidden = data.level < AVATAR_COLOR_UNLOCK_LEVEL;
+  panel.replaceChildren();
+  if (panel.hidden) return;
+
+  const type = avatarType;
+  const initial = savedAvatarColor(type);
+  const originalSwatch = { A: '#2944b8', B: '#37734e', C: '#61427f' };
+  panel.innerHTML = `
+    <fieldset class="av-color-options">
+      <legend>服の色</legend>
+      ${AVATAR_COLORS.map(({id, label, swatch}) => `
+        <label><input type="radio" name="gq-avatar-color" value="${id}" ${id === initial ? 'checked' : ''}>
+          <span style="--outfit-color:${swatch || originalSwatch[type] || originalSwatch.A}">${label}</span>
+        </label>`).join('')}
+    </fieldset>
+    <button type="button" class="av-action-btn av-color-save" disabled>色を保存</button>
+    <p class="av-color-status" role="status"></p>`;
+
+  const portrait = document.querySelector('#avatar-display-large .av-char-img');
+  const save = panel.querySelector('.av-color-save');
+  const status = panel.querySelector('.av-color-status');
+  panel.onchange = () => {
+    const color = panel.querySelector('input:checked').value;
+    portrait.src = avatarArtPath(type, stageIdx, color);
+    save.disabled = color === savedAvatarColor(type);
+    status.textContent = save.disabled ? '' : '試着中';
+  };
+  save.onclick = () => {
+    const color = panel.querySelector('input:checked').value;
+    const next = { ...avatarData, colors: { ...avatarData.colors, [type]: color } };
+    if (!saveAvatarData(next)) {
+      status.textContent = '保存できませんでした。もう一度お試しください。';
+      return;
+    }
+    avatarData = next;
+    save.disabled = true;
+    status.textContent = '保存しました';
+  };
+}
+
 function renderAvatarModal() {
   window.GQGrowth?.render();
   const si       = getAvatarStageIndex(data.level);
@@ -1402,6 +1457,7 @@ function renderAvatarModal() {
   const next     = AVATAR_STAGES[si + 1];
 
   document.getElementById('avatar-display-large').innerHTML = buildRichAvatarSVG(si);
+  renderAvatarColors(si);
 
   // 選択中の冒険者だけを表示。変更は設定画面に集約する。
   const typeSel = document.getElementById('avatar-type-selector');
@@ -1434,8 +1490,8 @@ function renderAvatarModal() {
     <meter class="av-status-exp" min="0" max="${xpForLevel(data.level)}" value="${data.xp}" aria-label="現在のレベルの経験値"></meter>
     <div class="av-next-hint">${
       next
-        ? `🌟 次の進化「${next.title}」まであと <strong>${fmtMinsHint(minsToNext)}</strong>の学習`
-        : `✨ 最高段階「${AVATAR_STAGES[AVATAR_STAGES.length - 1].title}」に到達！`
+        ? `🌟 次の称号「${next.title}」まであと <strong>${fmtMinsHint(minsToNext)}</strong>の学習`
+        : `✨ 最高称号「${AVATAR_STAGES[AVATAR_STAGES.length - 1].title}」に到達！`
     }</div>
     <div class="av-stat-row">
       <div class="av-stat-item">
@@ -1449,11 +1505,11 @@ function renderAvatarModal() {
     </div>
   `;
 
-  // 進化の軌跡タイムライン
+  // 称号の獲得履歴
   const hist = avatarData.history;
   let journeyHTML = '';
   if (hist.length) {
-    journeyHTML = '<div class="av-journey-label">進化の軌跡</div>';
+    journeyHTML = '<div class="av-journey-label">称号の履歴</div>';
     journeyHTML += [...hist].reverse().map((h, i) => {
       const s       = AVATAR_STAGES[h.stage];
       const isCur   = i === 0;
@@ -1534,6 +1590,7 @@ window.checkAvatarEvolution = checkAvatarEvolution;
 window.renderAvatarBtn = renderAvatarBtn;
 window.refreshAvatarEquipmentIfOpen = refreshAvatarEquipmentIfOpen;
 window.AVATAR_STAGES = AVATAR_STAGES;
+window.AVATAR_COLOR_UNLOCK_LEVEL = AVATAR_COLOR_UNLOCK_LEVEL;
 window.ADVENTURERS = ADVENTURERS;
 window.AV_FACE_FRAME = AV_FACE_FRAME;
 })();

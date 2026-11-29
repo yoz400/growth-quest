@@ -236,7 +236,7 @@
       assertEq(win.getComputedStyle(stop).display, 'flex', 'STOP表示');
       stop.click();
       await wait(120);
-      assertEq(start.textContent.trim(), 'START', 'STOP後の表示');
+      assertEq(start.textContent.trim(), '集中を始める', 'STOP後の表示');
       assertEq(win.getComputedStyle(stop).display, 'none', 'STOP非表示');
     });
 
@@ -302,11 +302,18 @@
         await wait(3300);
         const saved = JSON.parse(localStorage.getItem('gq_data'));
         assertEq(saved.totalMinutes, 5, '完了分数');
+        assert(d.getElementById('koku-overlay').classList.contains('active'), '記録結果が開く');
+        assertEq(d.getElementById('koku-minutes').textContent, '5分', '今回の時間');
+        assertEq(d.getElementById('koku-xp').textContent, '+5 XP', '今回の経験値');
+        assertEq(restored.contentWindow.getComputedStyle(d.getElementById('koku-close-btn')).opacity, '1', '報告ボタンがすぐ見える');
         assertEq(saved.sessions, 1, '完了回数');
         assertEq(localStorage.getItem('gq_timer_session'), null, '復元状態の解除');
         assert(!d.getElementById('break-banner').classList.contains('visible'), '休憩を自動開始しない');
         d.getElementById('stop-btn').click();
         assertEq(JSON.parse(localStorage.getItem('gq_data')).sessions, 1, '重複記録なし');
+        d.getElementById('koku-close-btn').click();
+        await wait(600);
+        assert(d.getElementById('fairy-overlay').classList.contains('open'), '世界樹への報告に進む');
       } finally { restored.remove(); }
     });
 
@@ -377,6 +384,10 @@
         try {
           const d = layout.contentDocument;
           const start = d.getElementById('start-btn');
+          assert(start.getBoundingClientRect().bottom <= 667, '開始が最初の画面内にありません: ' + width);
+          d.querySelector('[data-gid="layout-1"]').click();
+          d.querySelector('[data-mode="flow"]').click();
+          assertEq(d.getElementById('timer-selection').textContent, '読書 · 🌊 フロー', '選択表示');
           start.click();
           for (const el of [start, d.getElementById('stop-btn')]) {
             const r = el.getBoundingClientRect();

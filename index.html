@@ -40,8 +40,8 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles/app.css?v=guild-225">
-<link rel="stylesheet" href="styles/avatar-status.css?v=guild-225">
+<link rel="stylesheet" href="styles/app.css?v=guild-231">
+<link rel="stylesheet" href="styles/avatar-status.css?v=guild-231">
 </head>
 <body>
 
@@ -131,9 +131,10 @@
     </div>
     <!-- ③ スタート / 終了して記録（アニメ下） -->
     <div class="timer-btns">
-      <button id="start-btn" data-guide="start-timer">START</button>
+      <button id="start-btn" data-guide="start-timer">集中を始める</button>
       <button id="stop-btn" style="display:none">終了して記録</button>
     </div>
+    <p id="timer-selection" aria-live="polite"></p>
     <p class="timer-help">途中でも「終了して記録」で残せます。1分未満は記録されません。</p>
     <button id="pip-btn" title="小窓で表示 (PiP)" style="display:none">⧉ PiP</button>
     <!-- ④ タイマーモード（最下部） -->
@@ -174,7 +175,7 @@
       </div>
     </div>
     <div class="onboard-steps" id="onboard-steps"></div>
-    <div class="onboard-hint" id="onboard-hint">「🌱 まず5分」を選んで START。5分たつと自動で記録されるよ。途中で終えても大丈夫。</div>
+    <div class="onboard-hint" id="onboard-hint">「🌱 まず5分」を選んで「集中を始める」。5分たつと自動で記録されるよ。途中で終えても大丈夫。</div>
   </div>
 
   <!-- ⚔ あなたの使命（召喚で決めた目標・育てる/断つ） -->
@@ -303,10 +304,18 @@
 
 
 <!-- ─── 告 OVERLAY ─── -->
-<div id="koku-overlay">
+<div id="koku-overlay" aria-labelledby="koku-heading">
   <div id="koku-content">
     <div class="koku-burst" aria-hidden="true"></div>
-    <span id="koku-char">告</span>
+    <span id="koku-char" aria-hidden="true">告</span>
+    <h2 id="koku-heading">記録しました</h2>
+    <div id="koku-summary">
+      <span id="koku-genre"></span>
+      <strong id="koku-minutes"></strong>
+      <span id="koku-xp"></span>
+    </div>
+    <button type="button" class="koku-close-btn" id="koku-close-btn">学んだことをメモする</button>
+    <p class="koku-reflection-note">ひとこと振り返ると、世界樹に学びが残ります。</p>
     <div id="koku-result"></div>
     <div id="koku-quote-box" style="display:none">
       <div class="koku-quote-text" id="koku-quote-text"></div>
@@ -318,7 +327,6 @@
            経緯: docs/AI/DECISIONS.md 2026-08-23
            ⚠️ 📤コピーも撤去（2026-11-02 ヨージ判断「実際に使う時がない」）。戻さないこと -->
     </div>
-    <button class="koku-close-btn" id="koku-close-btn">つぎへ ›</button>
   </div>
 </div>
 
@@ -719,6 +727,7 @@
       <div class="avatar-status-portrait">
         <div class="av-portrait-ornament" aria-hidden="true">✧</div>
         <div id="avatar-display-large"></div>
+        <div id="avatar-colors" hidden></div>
         <p class="av-portrait-caption">一歩ずつ、あなたの物語になる。</p>
       </div>
       <section id="avatar-growth" aria-label="学習ジャンル別の成長"></section>
@@ -1205,18 +1214,18 @@
 })();
 </script>
 
-<script src="scripts/areas.js?v=guild-225"></script>
-<script src="scripts/core.js?v=guild-225"></script>
-<script src="scripts/home-layers.js?v=guild-225"></script>
-<script src="scripts/progression.js?v=guild-225"></script>
-<script src="scripts/quests.js?v=guild-225"></script>
-<script src="scripts/timer.js?v=guild-225"></script>
-<script src="scripts/settings-genre.js?v=guild-225"></script>
-<script src="scripts/calendar-review.js?v=guild-225"></script>
-<script src="scripts/features.js?v=guild-225"></script>
-<script src="scripts/growth-radar.js?v=guild-225"></script>
-<script src="scripts/boot.js?v=guild-225"></script>
-<script src="scripts/otomon.js?v=guild-225"></script>
+<script src="scripts/areas.js?v=guild-231"></script>
+<script src="scripts/core.js?v=guild-231"></script>
+<script src="scripts/home-layers.js?v=guild-231"></script>
+<script src="scripts/progression.js?v=guild-231"></script>
+<script src="scripts/quests.js?v=guild-231"></script>
+<script src="scripts/timer.js?v=guild-231"></script>
+<script src="scripts/settings-genre.js?v=guild-231"></script>
+<script src="scripts/calendar-review.js?v=guild-231"></script>
+<script src="scripts/features.js?v=guild-231"></script>
+<script src="scripts/growth-radar.js?v=guild-231"></script>
+<script src="scripts/boot.js?v=guild-231"></script>
+<script src="scripts/otomon.js?v=guild-231"></script>
 
 <script>
 // ── Service Worker 登録 ────────────────────────────────
