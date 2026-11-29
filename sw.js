@@ -28,6 +28,12 @@ const PRECACHE_URLS = [
   './manifest.json',
   // 大陸図の背景
   './assets/worldmap.webp',
+  // 焚き火と旅（段階1）：夜の野営地・炎3コマ・卵の絵
+  './assets/camp/bg-desert.webp',
+  './assets/camp/flame1.png',
+  './assets/camp/flame2.png',
+  './assets/camp/flame3.png',
+  './assets/eggs/sand_egg.webp',
   // アイコン類
   './assets/icons/favicon.ico',
   './assets/icons/icon-16.png',
