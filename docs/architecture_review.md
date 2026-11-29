@@ -104,14 +104,14 @@
 
 | 分類 | キー |
 |------|------|
-| 本体データ | gq_data（レベル/XP/履歴/連続日数）, gq_settings, gq_unlocks |
+| 本体データ | gq_data（レベル/XP/履歴/連続日数）, gq_settings（anim の既定は 'journey'。animJourneyMigrated: 旧既定 'random' の人を1回だけ旅へ移した印。2026-11-30）, gq_unlocks |
 | プロフィール | gq_player_name, gq_av_type, gq_avatar, gq_summoned, gq_onboard_done, gq_tutorial_seen, gq_guide_tutorial_seen |
 | タイマー | gq_timer_session（誤操作リロード復元用・完了時必ず削除） |
 | クエスト/使命 | gq_daily_quests, gq_mission（各使命に log: やった日・pastDays・habit: 妖精の4問。spec_mission_nudge.md）, gq_mission_reset, gq_nudge_course, gq_nudge_done, gq_vows |
 | ジャンル/スキル | gq_genres, gq_current_genre（選択中ジャンル・リロードで「学習」に戻る事故の対策）, gq_skills, gq_skill_notes, gq_tree_drops（💧世界樹の雫の数 0〜4。セッション直後に「いま振る」を押さず報告すると+1、5つで目覚めアイテムに換えて減らす） |
 | 褒め/妖精/名言 | growthPraiseLogs（⚠️唯一の命名違反・既存データのため改名不可）, gq_words, gq_words_favs, gq_words_hist |
 | すごろく/装備 | gq_sugoroku, gq_inventory, gq_equipped, gq_item_buffs, gq_active_buffs, gq_item_dex, gq_item_memories, gq_streak_shield_protected, gq_world_seen_cell（大陸図を最後に開いたときの累計位置＝gq_sugoroku.pos。旧値の移行なし）, gq_urgent_quest（⚠緊急依頼。受注中の1件だけ。無いときはキーごと削除） |
-| オトモン | gq_otomon（nushiGranted: ぬしの卵を渡し済みの大陸ID配列。卵・孵化記録の nushiOf も併用して二重配布を防ぐ）, gq_eggs, gq_wake_items, gq_hatch_quest, gq_milestone_rewards（節目の特別報酬を配ったか。バッジは再発火しないので遡って1回だけ配るために要る） |
+| オトモン | gq_otomon（nushiGranted: ぬしの卵を渡し済みの大陸ID配列。卵・孵化記録の nushiOf も併用して二重配布を防ぐ／recentLines: 焚き火の一言の直近の型ID。同じ型を続けて出さない／starterGranted: はじまりの卵を渡し済み。2026-11-30）, gq_eggs（各卵に warming: 温め中の印（1個だけ）／warmMins: 次の目盛りまでの持ち越し分。眠り sleeping は廃止し起こした状態へ戻す。2026-11-30 焚き火と旅）, gq_wake_items, gq_hatch_quest（新しくは出ない。進行中の生活クエストを最後までやるためだけに残す）, gq_milestone_rewards（節目の特別報酬を配ったか。バッジは再発火しないので遡って1回だけ配るために要る） |
 | ギルド | gq_guild |
 | 手帳/タイムログ | gq_planner, gq_planner_fired, gq_day_log, gq_day_templates, gq_tl_punch, gq_tl_routine, gq_tl_routine_days |
 | レビュー | gq_reviews, gq_rv_status |

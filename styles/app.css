@@ -3303,6 +3303,13 @@ body.has-break-banner { padding-bottom: calc(100px + env(safe-area-inset-bottom,
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
+/* 焚き火（告）が開いている間は上に出す。下だと報告・いま振るのボタンに重なる
+   （pointer-events:none なので押せはするが、ボタンの文字が隠れる。2026-11-30） */
+body:has(#koku-overlay.active) > #confidence-toast {
+  top: calc(env(safe-area-inset-top, 0px) + 14px); bottom: auto;
+  transform: translateX(-50%) translateY(-20px);
+}
+body:has(#koku-overlay.active) > #confidence-toast.show { transform: translateX(-50%) translateY(0); }
 /* レベルアップ時の大きめスタイル */
 #confidence-toast.levelup {
   font-size: .94rem;

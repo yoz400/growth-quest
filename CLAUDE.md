@@ -166,7 +166,7 @@ failed to spawn code-mode host ~/.local/bin/codex-code-mode-host: No such file o
 ### 相談モード（チャッピー）— `-s read-only`
 
 ```bash
-/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex exec --skip-git-repo-check -s read-only "相談内容"
+/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex exec --skip-git-repo-check -s read-only "相談内容" < /dev/null
 ```
 
 次のときは、ヨージに確認せず自分から相談してよい:
@@ -180,8 +180,15 @@ failed to spawn code-mode host ~/.local/bin/codex-code-mode-host: No such file o
 ### 実行モード（Codex）— `-s workspace-write`
 
 ```bash
-/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex exec -C /Users/hapiyopi/Desktop/claude-practice -s workspace-write "依頼文"
+/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex exec -C /Users/hapiyopi/Desktop/claude-practice -s workspace-write "依頼文" < /dev/null
 ```
+
+- ⚠️ **末尾の `< /dev/null` を必ず付ける**。付けないと Codex が「追加の入力」を待ち続け、
+  何もしないまま止まる（2026-11-29 夜、8時間48分なにも進まなかった。FAILURES 11-30）
+- バックグラウンドで発注したら、**10〜15分後に `ls -lt ~/.codex/sessions/<年>/<月>/<日>/` の更新時刻**を見る。
+  15分以上更新が無ければ止まっている（通信が途切れることがある）。止めてから
+  `codex exec resume -c sandbox_mode='"workspace-write"' <セッションID> "続きを" < /dev/null` で続きから再開する
+  （resume は `-C` を受け付けないので、リポジトリの中で実行する）
 
 - 仕様書（docs/spec_*.md）末尾の「依頼文」を、クロが直接渡して発注してよい
 - 依頼文には必ず「git commit / push はしない。終わったら変更ファイルと受け入れ基準の結果を報告」を加える
