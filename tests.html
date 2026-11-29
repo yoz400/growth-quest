@@ -232,7 +232,7 @@
       const stop = doc.getElementById('stop-btn');
       start.click();
       await wait(120);
-      assertEq(start.textContent.trim(), '一時停止', 'START後の表示');
+      assertEq(start.textContent.trim(), 'ひと休み（一時停止）', 'START後の表示（旅が既定）');
       assertEq(win.getComputedStyle(stop).display, 'flex', 'STOP表示');
       stop.click();
       await wait(120);
@@ -296,8 +296,8 @@
       const d = restored.contentDocument;
       try {
         assertEq(d.getElementById('timer-display').textContent, '00:02', '復元した残り時間');
-        assertEq(d.getElementById('start-btn').textContent, '▶ 再開', '一時停止復元');
-        assertEq(d.getElementById('stop-btn').textContent, '終了して記録', '終了ボタン');
+        assertEq(d.getElementById('start-btn').textContent, '旅を再開する', '一時停止復元（旅が既定）');
+        assertEq(d.getElementById('stop-btn').textContent, 'ここで終えて記録する', '終了ボタン（旅が既定）');
         d.getElementById('start-btn').click();
         await wait(3300);
         const saved = JSON.parse(localStorage.getItem('gq_data'));
@@ -980,6 +980,117 @@
         }
         assert(ids[0] !== ids[1], '新しい型を先に選ぶ');
         assertEq(ids.slice(2), ids.slice(0, 2), '候補を使い切ったら最後に使った時点が古い型から選ぶ');
+      } finally { frame.remove(); }
+    });
+
+    async function openJourney({ withBuddy = true, eggs = [] } = {}) {
+      localStorage.clear();
+      localStorage.setItem('gq_summoned', '1');
+      localStorage.setItem('gq_guide_tutorial_seen', '1');
+      localStorage.setItem('gq_loginbonus_seen', win.todayKey());
+      localStorage.setItem('gq_onboard_done', '1');
+      localStorage.setItem('gq_eggs', JSON.stringify(eggs));
+      localStorage.setItem('gq_otomon', JSON.stringify({
+        discovered: withBuddy ? { echo_slime: { bond: 0, firstMetAt: 1 } } : {},
+        active: withBuddy ? 'echo_slime' : '', nudgeOn: false,
+      }));
+      const journeyFrame = await openAppFrame(390, 844);
+      journeyFrame.contentDocument.getElementById('start-btn').click();
+      return journeyFrame;
+    }
+
+    addTest('旅: 既定で旅が出て、一時停止で止まる', async () => {
+      const frame = await openJourney();
+      try {
+        const w = frame.contentWindow;
+        const doc = frame.contentDocument;
+        const stage = doc.querySelector('#focus-active-content > .journey-stage');
+        const start = doc.getElementById('start-btn');
+        const clock = doc.getElementById('timer-display');
+        assertEq(w.loadSettings().anim, 'journey', '保存設定なしの既定');
+        assert(stage, '集中パネルに旅を表示');
+        const moving = [...stage.querySelectorAll('.journey-layer, .journey-buddy')];
+        assertEq(moving.length, 4, '景色3層とお供');
+        const reduced = w.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced) {
+          assert(moving.every(node => w.getComputedStyle(node).animationName === 'none'), '動きを減らす設定では静止');
+        } else {
+          assertEq(moving.slice(0, 3).map(node => w.getComputedStyle(node).animationDuration), ['90s', '40s', '16s'], '景色の周期');
+        }
+        start.click();
+        assert(moving.every(node => w.getComputedStyle(node).animationPlayState === 'paused'), '景色と足取りを停止');
+        assertEq(start.textContent, '旅を再開する', '再開ボタン');
+        const pausedAt = clock.textContent;
+        await wait(1100);
+        assertEq(clock.textContent, pausedAt, 'タイマーも停止');
+        start.click();
+        assert(moving.every(node => w.getComputedStyle(node).animationPlayState === 'running'), '景色と足取りを再開');
+      } finally { frame.remove(); }
+    });
+
+    addTest('旅: ランダムだった人は1回だけ旅に移る', async () => {
+      const write = value => localStorage.setItem('gq_settings', JSON.stringify(value));
+      const saved = () => JSON.parse(localStorage.getItem('gq_settings'));
+      // 最初の画面（win）は前のテストで片付けられ保存できないので、自分で開く
+      const loadFrame = await openAppFrame();
+      const lw = loadFrame.contentWindow;
+      try {
+      write({ anim: 'random', defaultMode: 'deep', goal: 77 });
+      assertEq(lw.loadSettings().anim, 'journey', '最初の読み込みで移行');
+      assertEq([saved().anim, saved().animJourneyMigrated, saved().defaultMode, saved().goal],
+        ['journey', true, 'deep', 77], '移行済みを保存し、ほかの設定を保持');
+      write({ ...saved(), anim: 'random' });
+      assertEq(lw.loadSettings().anim, 'random', '移行後に選んだランダムを保持');
+      write({ anim: 'plant' });
+      assertEq(lw.loadSettings().anim, 'plant', '選択済みの植物を保持');
+      assertEq(saved(), { anim: 'plant' }, '選択済みの設定は書き換えない');
+      } finally { loadFrame.remove(); }
+
+      localStorage.removeItem('gq_settings');
+      const settingsFrame = await openAppFrame();
+      try {
+        const w = settingsFrame.contentWindow;
+        const select = w.document.getElementById('set-anim');
+        select.value = 'random';
+        select.dispatchEvent(new w.Event('change'));
+        assertEq([saved().anim, saved().animJourneyMigrated], ['random', true], '新規利用者の明示的な選択を保存');
+        assertEq(w.loadSettings().anim, 'random', '読み込み後も選択を保持');
+      } finally { settingsFrame.remove(); }
+    });
+
+    addTest('旅: お供0体なら妖精・卵0個ならお供だけで落ちない', async () => {
+      const fairyFrame = await openJourney({ withBuddy: false });
+      try {
+        const doc = fairyFrame.contentDocument;
+        assertEq(doc.querySelector('.journey-buddy').getAttribute('src'), 'assets/guide-fairy-smile.webp', 'お供なしで妖精');
+        assert(!doc.querySelector('.journey-egg, .journey-egg-status'), '卵の絵と目盛りは出さない');
+      } finally { fairyFrame.remove(); }
+
+      const buddyFrame = await openJourney();
+      try {
+        const doc = buddyFrame.contentDocument;
+        const buddy = buddyFrame.contentWindow.Otomon.getActiveOtomon();
+        assertEq(doc.querySelector('.journey-buddy').getAttribute('src'), buddy.image.medium, '卵なしでもお供を表示');
+        assert(!doc.querySelector('.journey-egg, .journey-egg-status'), '卵の表示は省く');
+        assert(!doc.getElementById('gq-fatal-error'), '起動エラーなし');
+      } finally { buddyFrame.remove(); }
+    });
+
+    addTest('旅: 390幅で横にはみ出さない', async () => {
+      const frame = await openJourney({ eggs: [testEgg('journey-egg', { warming: true, gauge: 2, warmMins: 1 })] });
+      try {
+        const w = frame.contentWindow;
+        const doc = frame.contentDocument;
+        const overlay = doc.getElementById('focus-session-overlay');
+        assertEq(w.innerWidth, 390, '画面幅');
+        assert(overlay.classList.contains('open'), '集中パネルが開く');
+        assertEq(doc.querySelectorAll('.journey-egg-pips .on').length, 2, '卵の目盛り');
+        const egg = w.Otomon.getWarmingEgg();
+        const pipMins = w.Otomon.EGG_MASTER.find(entry => entry.id === egg.eggId).pipMins ?? w.Otomon.WARM_MINS_PER_PIP;
+        assertEq(doc.querySelector('.journey-egg-note').textContent, `あと${pipMins - 1}分で生まれる`, '孵化までの残り分');
+        for (const node of [overlay, ...overlay.querySelectorAll('#focus-session-panel, #focus-active-content, .journey-route, .journey-egg-status')]) {
+          assert(node.clientWidth > 0 && node.scrollWidth <= node.clientWidth, `${node.id || node.className} が横にはみ出さない`);
+        }
       } finally { frame.remove(); }
     });
 

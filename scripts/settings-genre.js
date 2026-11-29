@@ -64,6 +64,8 @@ document.getElementById('set-hide-time').addEventListener('change', e => {
 });
 document.getElementById('set-anim').addEventListener('change', e => {
   settings.anim = e.target.value;
+  // 新しい設定画面で選んだランダムは、旧既定値からの移行対象にしない。
+  if (settings.anim === 'random') settings.animJourneyMigrated = true;
   saveSettings(settings);
 });
 document.getElementById('set-sound').addEventListener('change', e => {

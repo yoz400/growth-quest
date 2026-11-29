@@ -387,7 +387,7 @@ const DEFAULT_SETTINGS = {
   defaultMode: 'quick',
   kokuStyle: 'fude',
   hideTime: false,
-  anim: 'random',
+  anim: 'journey',
   sound: true,
   reminderSound: true,
   notif: true,
@@ -408,8 +408,15 @@ function saveData(d, reason = 'saveData') {
 }
 
 function loadSettings() {
-  try { return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem('gq_settings') || '{}') }; }
-  catch { return { ...DEFAULT_SETTINGS }; }
+  try {
+    const loaded = { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem('gq_settings') || '{}') };
+    if (loaded.anim === 'random' && !loaded.animJourneyMigrated) {
+      loaded.anim = 'journey';
+      loaded.animJourneyMigrated = true;
+      saveSettings(loaded);
+    }
+    return loaded;
+  } catch { return { ...DEFAULT_SETTINGS }; }
 }
 function saveSettings(s) { safeSetItem('gq_settings', JSON.stringify(s)); }
 

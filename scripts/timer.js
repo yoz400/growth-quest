@@ -62,6 +62,7 @@ function syncFloatingTimer() {
       if (node.parentNode === content) home.parentNode.insertBefore(node, home);
     });
     Overlay.close('focus-session-overlay');
+    overlay.classList.remove('journey-session');
     document.body.classList.remove('focus-session-open');
     return;
   }
@@ -79,6 +80,7 @@ function syncFloatingTimer() {
     focusHomeSlots.forEach(({ node }) => content.appendChild(node));
     Overlay.open('focus-session-overlay');
   }
+  overlay.classList.toggle('journey-session', currentAnim === 'journey');
   const shown = overlay.classList.contains('open');
   document.body.classList.toggle('focus-session-open', shown);
   overlay.classList.toggle('paused', timerState === 'paused');
@@ -254,12 +256,12 @@ function startTimer() {
     timerStartWall = Date.now();
     timerPausedSec = 0;
     timerState = 'running';
-    if (window.Otomon) window.Otomon.onTimerStart();   // 🥚 お供オトモンの応援
     startBtn.textContent = '一時停止';
     startBtn.classList.add('running');
     stopBtn.style.display = 'inline-flex';
     sessionMinutes = 0;
     startAnim();
+    if (currentAnim !== 'journey') window.Otomon?.onTimerStart(); // お供の応援
     intervalId = setInterval(tick, 1000);
     requestNotifPermission();
     // デイリークエスト: STARTを押した時点で1日1回達成
@@ -394,6 +396,7 @@ function tick() {
 
   if (currentMode === 'flow') {
     elapsed = sec;
+    currentAnimController?.update?.(elapsed, null);
     timerDisplay.textContent = fmtTime(elapsed);
     updateTabTitle(fmtTime(elapsed));
     updatePiP(fmtTime(elapsed));
@@ -406,6 +409,7 @@ function tick() {
 
   const total = MODES[currentMode].focus * 60;
   remaining = Math.max(0, total - sec);
+  currentAnimController?.update?.(remaining, total);
   timerDisplay.textContent = fmtTime(remaining);
   updateTabTitle(fmtTime(remaining));
   updatePiP(fmtTime(remaining));
@@ -1106,7 +1110,9 @@ function startAnim() {
   const stage = document.getElementById('anim-stage');
   stage.innerHTML = '';
   stage.classList.remove('paused');
-  if (type === 'particle') {
+  if (type === 'journey') {
+    currentAnimController = createJourney(stage);
+  } else if (type === 'particle') {
     currentAnimController = createParticleCanvas(stage);
   } else if (type === 'plant') {
     currentAnimController = createPlantCanvas(stage);
@@ -1138,6 +1144,121 @@ function resumeAnim() {
   } else {
     document.getElementById('anim-stage').classList.remove('paused');
   }
+}
+
+function createJourney(stage) {
+  const O = window.Otomon;
+  const buddy = O?.getActiveOtomon();
+  const egg = O?.getWarmingEgg();
+  const eggDef = O?.EGG_MASTER.find(entry => entry.id === egg?.eggId);
+  const buddyImage = buddy?.image?.medium || 'assets/guide-fairy-smile.webp';
+  const continent = window.Areas?.continentForStage(sgGetStage(sugorokuData.pos));
+
+  stage.innerHTML = `
+    <div class="journey-route">
+      <div class="journey-route-label"><span class="journey-place"></span><span class="journey-distance"></span></div>
+      <div class="journey-track" aria-hidden="true"><span></span><img alt=""></div>
+    </div>
+    <div class="journey-scene">
+      <div class="journey-stars" aria-hidden="true"></div>
+      <div class="journey-moon" aria-hidden="true"></div>
+      <svg class="journey-layer journey-far" viewBox="0 0 260 60" preserveAspectRatio="none" aria-hidden="true">
+        <defs><path id="journey-mesas" d="M0 60V36H10V34H22V30H30V28H44V34H52V40H64V38H70V26H76V24H90V30H96V38H110V34H118V36H130V60Z"/></defs>
+        <use href="#journey-mesas"/><use href="#journey-mesas" x="130"/>
+      </svg>
+      <svg class="journey-layer journey-near" viewBox="0 0 260 40" preserveAspectRatio="none" aria-hidden="true">
+        <defs><path id="journey-dunes" d="M0 40V22H8V20H20V18H34V20H46V23H58V26H72V24H84V21H98V19H112V21H124V22H130V40Z"/></defs>
+        <use href="#journey-dunes"/><use href="#journey-dunes" x="130"/>
+      </svg>
+      <div class="journey-light" aria-hidden="true"></div>
+      <svg class="journey-layer journey-ground" viewBox="0 0 260 10" preserveAspectRatio="none" aria-hidden="true">
+        <defs><path id="journey-grains" d="M0 0H130V1H0Z M12 3h3v1h-3z M40 6h2v1h-2z M66 2h4v2h-4z M98 7h2v1h-2z M118 4h3v1h-3z"/></defs>
+        <use href="#journey-grains"/><use href="#journey-grains" x="130"/>
+      </svg>
+      <div class="journey-walkers"><img class="journey-buddy" alt=""></div>
+    </div>`;
+  stage.classList.add('journey-stage');
+  stage.removeAttribute('aria-hidden');
+  stage.querySelector('.journey-place').textContent = continent?.name || '旅の途中';
+  const distance = stage.querySelector('.journey-distance');
+  const track = stage.querySelector('.journey-track');
+  track.querySelector('img').src = buddyImage;
+  const walker = stage.querySelector('.journey-buddy');
+  walker.src = buddyImage;
+  walker.alt = buddy?.name || '導きの妖精';
+
+  const context = document.createElement('div');
+  context.className = 'journey-context';
+  const genre = genres.find(item => item.id === currentGenreId);
+  const mode = document.querySelector(`.mode-tab[data-mode="${currentMode}"] .mode-name`);
+  for (const label of [genre?.name || '学習', mode?.textContent.trim()].filter(Boolean)) {
+    const badge = document.createElement('span');
+    badge.textContent = label;
+    context.appendChild(badge);
+  }
+  timerDisplay.before(context);
+
+  const eggStatus = document.createElement('div');
+  let eggNote;
+  let eggPips;
+  const pipMins = eggDef?.pipMins ?? O?.WARM_MINS_PER_PIP;
+  if (egg) {
+    const eggImage = document.createElement('img');
+    eggImage.className = 'journey-egg';
+    eggImage.alt = '';
+    renderCampfireEggArt(eggImage, egg, eggDef);
+    walker.before(eggImage);
+
+    eggStatus.className = 'journey-egg-status';
+    eggStatus.innerHTML = '<span class="journey-egg-name"></span><span class="journey-egg-pips" role="img"></span><span class="journey-egg-note"></span>';
+    eggStatus.querySelector('.journey-egg-name').textContent = eggDef?.name || '卵';
+    eggNote = eggStatus.querySelector('.journey-egg-note');
+    eggPips = eggStatus.querySelector('.journey-egg-pips');
+    for (let i = 0; i < egg.goal; i++) eggPips.appendChild(document.createElement('span'));
+    timeWrapper.appendChild(eggStatus);
+  }
+
+  function update(leftSec, totalSec) {
+    const walkingSec = totalSec === null ? leftSec : totalSec - leftSec;
+    track.hidden = totalSec === null;
+    distance.textContent = totalSec === null
+      ? `${Math.floor(walkingSec / 60)}分 歩いた`
+      : `次の焚き火まで あと${Math.ceil(leftSec / 60)}分`;
+    if (totalSec !== null) track.style.setProperty('--journey-progress', `${walkingSec / totalSec * 100}%`);
+
+    if (eggNote) {
+      const warmedMins = (egg.warmMins || 0) + walkingSec / 60;
+      const minutesLeft = (egg.goal - egg.gauge) * pipMins - warmedMins;
+      eggNote.textContent = minutesLeft > 0 ? `あと${Math.ceil(minutesLeft)}分で生まれる` : 'この集中で生まれる';
+      const filled = Math.min(egg.goal, egg.gauge + Math.floor(warmedMins / pipMins));
+      eggPips.setAttribute('aria-label', `${egg.goal}目盛り中${filled}目盛り`);
+      Array.from(eggPips.children).forEach((pip, i) => pip.classList.toggle('on', i < filled));
+    }
+  }
+
+  const initialTotal = MODES[currentMode].focus === null ? null : MODES[currentMode].focus * 60;
+  const initialElapsed = getTimerElapsedSec();
+  startBtn.textContent = 'ひと休み（一時停止）';
+  stopBtn.textContent = 'ここで終えて記録する';
+  update(initialTotal === null ? initialElapsed : Math.max(0, initialTotal - initialElapsed), initialTotal);
+  return {
+    stop() {
+      context.remove();
+      eggStatus.remove();
+      stage.classList.remove('journey-stage', 'paused');
+      stage.setAttribute('aria-hidden', 'true');
+      stopBtn.textContent = '終了して記録';
+    },
+    pause() {
+      stage.classList.add('paused');
+      startBtn.textContent = '旅を再開する';
+    },
+    resume() {
+      stage.classList.remove('paused');
+      startBtn.textContent = 'ひと休み（一時停止）';
+    },
+    update,
+  };
 }
 
 // ── CSS ベースのアニメーション HTML ─────────────────────
