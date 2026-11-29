@@ -57,6 +57,7 @@ const Overlay = (() => {
     'fairy-overlay':          { openClass: 'open', dismissible: true },
     'fairy-guide-overlay':    { openClass: 'open', dismissible: true },
     'tutorial-overlay':       { openClass: 'open', dismissible: true },
+    'habit-wizard-overlay':   { openClass: 'open', dismissible: false },
     'summon-overlay':         { openClass: 'open', dismissible: false },
     'urgent-overlay':         { openClass: 'open', dismissible: true },
     'otomon-overlay':         { openClass: 'open', dismissible: true },

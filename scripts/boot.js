@@ -1517,6 +1517,26 @@ function loadMission() {
 function saveMission() { safeSetItem('gq_mission', JSON.stringify(mission)); }
 let mission = loadMission();
 
+function recordMissionDay(item, day) {
+  if (!item.log || typeof item.log !== 'object') item.log = {};
+  item.log[day] = 'full';
+  const days = Object.keys(item.log).sort();
+  const excess = days.length - 400;
+  if (excess <= 0) return;
+  days.slice(0, excess).forEach(oldDay => delete item.log[oldDay]);
+  item.pastDays = (Number(item.pastDays) || 0) + excess;
+}
+
+function backfillTodayMissionChecks() {
+  const today = todayKey();
+  if (localStorage.getItem('gq_mission_reset') !== today) return;
+  const checked = [...mission.build, ...mission.quit]
+    .filter(item => item.done === true && !(item.log && Object.prototype.hasOwnProperty.call(item.log, today)));
+  if (!checked.length) return;
+  checked.forEach(item => recordMissionDay(item, today));
+  saveMission();
+}
+
 // 習慣のチェックは毎日リセット（「できた日に押す」＝1日1回の積み重ね）。
 // 日付が変わって初めて開いた時に、その日のチェックを白紙に戻す。
 function resetDailyMissionChecks() {
@@ -1968,12 +1988,126 @@ function missionKpiHTML(item, index) {
   </div>${missionFairyHTML(kpi, index, progress)}`;
 }
 
+const HABIT_WIZARD_ID = 'habit-wizard-overlay';
+const HABIT_TIMES = { morning: '朝', noon: '昼', evening: '夕方', night: '夜', any: 'いつでも' };
+const HABIT_QUESTIONS = [
+  { key: 'identity', face: 'smile', line: '少しだけ、きみの話を聞かせて', question: 'それができたら、どんな自分になれる？', example: '例：体が軽い自分' },
+  { key: 'trigger', face: 'think', line: '“いつ”が決まると、思い出しやすくなるよ', question: 'いつ、何をしたあとにやる？', example: '例：朝ごはんのあと' },
+  { key: 'minimumVersion', face: 'calm', line: 'がんばれない日のための、小さな入口を作っておこう', question: '一番疲れた日でもできる、一番小さいやり方は？', example: '例：スクワット1回' },
+  { key: 'why', face: 'think', line: '理由は、迷った日のお守りになるよ', question: 'なんでそれをやりたいの？', example: '' },
+];
+let habitWizard = null;
+
+function habitTimeLabel(value) {
+  return Object.prototype.hasOwnProperty.call(HABIT_TIMES, value) ? HABIT_TIMES[value] : '';
+}
+
+function habitMissionHTML(item) {
+  const days = Object.keys(item.log || {}).length + (Number(item.pastDays) || 0);
+  const habit = item.habit;
+  const timing = [habit?.trigger, habitTimeLabel(habit?.timeWindow)].filter(Boolean).join('・');
+  const summary = [
+    habit?.identity && `🪞 ${escHtml(habit.identity)}`,
+    timing && `⏰ ${escHtml(timing)}`,
+    habit?.minimumVersion && `🌱 最小：${escHtml(habit.minimumVersion)}`,
+  ].filter(Boolean);
+  return `${days ? `<div class="hw-days">🔥 これまで ${days}日</div>` : ''}
+    ${summary.length ? `<div class="hw-summary">${summary.join(' ／ ')}</div>` : ''}
+    <button type="button" class="hw-edit" data-hw-open="${escHtml(item.id)}">${habit ? '✏️ 見直す' : '🧚 妖精の問いに答える'}</button>`;
+}
+
+function renderHabitWizard(focus = false) {
+  const { step, text, answers } = habitWizard;
+  const question = HABIT_QUESTIONS[step];
+  const panel = document.getElementById('hw-panel');
+  const timing = [answers.trigger, habitTimeLabel(answers.timeWindow)].filter(Boolean).join('・');
+  panel.innerHTML = `
+    <div class="hw-mission">🌱 ${escHtml(text)}</div>
+    <div class="hw-dots" aria-label="${step + 1} / 5">
+      ${Array.from({ length: 5 }, (_, i) => `<span class="hw-dot${i === step ? ' current' : ''}" aria-hidden="true"></span>`).join('')}
+    </div>
+    <img class="hw-fairy" src="assets/guide-fairy-${question?.face ?? 'joy'}.webp" alt="導きの妖精">
+    <p class="hw-line">${question?.line ?? 'きみの答え、ちゃんと預かったよ'}</p>
+    <h2 id="hw-title">${question ? `<label for="hw-answer">${question.question}</label>` : '答えを確認する'}</h2>
+    ${question ? `<input type="text" id="hw-answer" maxlength="40" value="${escHtml(answers[question.key])}" placeholder="${question.example}">`
+      : `<dl class="hw-review">${HABIT_QUESTIONS.map(({ key, question }) =>
+        `<dt>${question}</dt><dd>${escHtml((key === 'trigger' ? timing : answers[key]) || '—')}</dd>`).join('')}</dl>`}
+    ${question?.key === 'trigger' ? `<div class="hw-times" role="group" aria-label="時間帯">
+      ${Object.entries(HABIT_TIMES).map(([key, label]) =>
+        `<button type="button" data-hw-time="${key}" aria-pressed="${answers.timeWindow === key}">${label}</button>`).join('')}
+    </div>` : ''}
+    <div class="hw-actions">
+      <button type="button" data-hw-back ${step === 0 ? 'disabled' : ''}>← 戻る</button>
+      <button type="submit">${question ? '次へ →' : 'この答えで決める'}</button>
+    </div>
+    <button type="button" class="hw-later" data-hw-later>あとで</button>`;
+  panel.scrollTop = 0;
+  if (focus) panel.querySelector(question ? '#hw-answer' : 'button[type=submit]').focus();
+}
+
+function openHabitWizard(id) {
+  const item = mission.build.find(entry => entry.id === id);
+  if (!item) return;
+  const answers = Object.fromEntries(HABIT_QUESTIONS.map(({ key }) => [key, item.habit?.[key] ?? '']));
+  answers.timeWindow = item.habit?.timeWindow ?? '';
+  habitWizard = { id, text: item.text, step: 0, answers };
+  renderHabitWizard();
+  Overlay.open(HABIT_WIZARD_ID, { onClose: () => { habitWizard = null; } });
+}
+
+document.getElementById('hw-panel').addEventListener('input', e => {
+  if (e.target.id !== 'hw-answer' || !habitWizard) return;
+  habitWizard.answers[HABIT_QUESTIONS[habitWizard.step].key] = e.target.value;
+});
+
+document.getElementById('hw-panel').addEventListener('click', e => {
+  if (!habitWizard) return;
+  const time = e.target.closest('[data-hw-time]');
+  if (time) {
+    const value = time.dataset.hwTime;
+    habitWizard.answers.timeWindow = habitWizard.answers.timeWindow === value ? '' : value;
+    time.parentElement.querySelectorAll('[data-hw-time]').forEach(button => {
+      button.setAttribute('aria-pressed', button.dataset.hwTime === habitWizard.answers.timeWindow);
+    });
+  } else if (e.target.closest('[data-hw-back]') && habitWizard.step > 0) {
+    habitWizard.step--;
+    renderHabitWizard(true);
+  } else if (e.target.closest('[data-hw-later]')) {
+    Overlay.close(HABIT_WIZARD_ID);
+  }
+});
+
+document.getElementById('hw-panel').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!habitWizard) return;
+  if (habitWizard.step < HABIT_QUESTIONS.length) {
+    const { key } = HABIT_QUESTIONS[habitWizard.step];
+    habitWizard.answers[key] = habitWizard.answers[key].trim();
+    habitWizard.step++;
+    renderHabitWizard(true);
+    return;
+  }
+
+  const item = mission.build.find(entry => entry.id === habitWizard.id);
+  if (item) {
+    if (Object.values(habitWizard.answers).some(Boolean)) {
+      item.habit = habitWizard.answers;
+      saveMission();
+    } else if (Object.prototype.hasOwnProperty.call(item, 'habit')) {
+      delete item.habit;
+      saveMission();
+    }
+  }
+  Overlay.close(HABIT_WIZARD_ID);
+  renderMissionCard();
+});
+
 function missionSectionHTML(kind, label, emoji) {
   const arr = mission[kind] || [];
   const items = arr.length
     ? arr.map((it, index) => `<div class="mc-item${it.done ? ' done' : ''}">
         <button class="mc-check" data-mc-toggle="${kind}:${index}" title="できた日に押す">${it.done ? '✓' : '○'}</button>
-        <div class="mc-content"><span class="mc-text">${escHtml(it.text)}</span>${kind === 'build' ? missionKpiHTML(it, index) : ''}</div>
+        <div class="mc-content"><span class="mc-text">${escHtml(it.text)}</span>${kind === 'build' ? missionKpiHTML(it, index) + habitMissionHTML(it) : ''}</div>
         <button class="mc-del" data-mc-del="${kind}:${index}" title="削除">✕</button>
       </div>`).join('')
     : `<div class="mc-empty">まだありません</div>`;
@@ -2014,11 +2148,24 @@ function renderMissionCard() {
 
 // 使命カードの操作（イベント委譲）
 document.getElementById('mission-card')?.addEventListener('click', e => {
+  const habitOpen = e.target.closest('[data-hw-open]');
+  if (habitOpen) {
+    openHabitWizard(habitOpen.dataset.hwOpen);
+    return;
+  }
   const tog = e.target.closest('[data-mc-toggle]');
   if (tog) {
     const [kind, index] = tog.dataset.mcToggle.split(':');
     const it = (mission[kind] || [])[Number(index)];
-    if (it) { it.done = !it.done; saveMission(); renderMissionCard(); }
+    if (it) {
+      resetDailyMissionChecks();
+      const today = todayKey();
+      it.done = !it.done;
+      if (it.done) recordMissionDay(it, today);
+      else if (it.log) delete it.log[today];
+      saveMission();
+      renderMissionCard();
+    }
     return;
   }
   const del = e.target.closest('[data-mc-del]');
@@ -2105,12 +2252,14 @@ document.getElementById('mission-card')?.addEventListener('click', e => {
     const kind = addOk.dataset.mcAddok;
     const inp = document.getElementById('mc-input-' + kind);
     const v = (inp?.value || '').trim();
+    const id = (kind === 'build' ? 'mb' : 'mq') + Date.now() + Math.random().toString(36).slice(2, 5);
     if (v) {
-      mission[kind].push({ id: (kind === 'build' ? 'mb' : 'mq') + Date.now() + Math.random().toString(36).slice(2, 5), text: v, done: false });
+      mission[kind].push({ id, text: v, done: false });
       saveMission();
     }
     missionAddKind = null;
     renderMissionCard();
+    if (v && kind === 'build') openHabitWizard(id);
     return;
   }
 });
@@ -2132,7 +2281,8 @@ document.getElementById('mission-card')?.addEventListener('keydown', e => {
   }
 });
 
-// 起動時：日付が変わっていれば習慣チェックをリセット → カードを表示
+// 起動時：今日のチェックを補完し、日付が変わっていればリセット → カードを表示
+backfillTodayMissionChecks();
 resetDailyMissionChecks();
 if (localStorage.getItem('gq_summoned') === '1' || (mission.build && mission.build.length) || (mission.quit && mission.quit.length)) {
   renderMissionCard();
