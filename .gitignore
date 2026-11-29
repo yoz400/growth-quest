@@ -20,3 +20,6 @@ scripts/__pycache__/
 
 # ヨージの記録データ（個人データ。コミットしない）
 growth-quest-backup-*.json
+
+# ChatGPTで生成した絵の受け取り場所（webp化して正式な置き場へ移すまで）
+assets/_incoming/
