@@ -6230,7 +6230,7 @@ body.eq-mood-galaxy    .anim-wrap::after {
   animation: campfire-wobble 4.5s steps(8) infinite;
 }
 
-.campfire-egg-tinted { --campfire-egg-tint: hue-rotate(110deg); }
+.campfire-egg-tinted { --campfire-egg-tint: hue-rotate(var(--campfire-egg-hue, 110deg)); }
 
 .campfire-scene-title {
   position: absolute;
@@ -6423,6 +6423,123 @@ body.eq-mood-galaxy    .anim-wrap::after {
   .campfire-panel :not(.campfire-flame) { animation: none !important; transition: none; }
   .campfire-sparks { display: none; }
 }
+
+/* 次の卵をえらぶ */
+[data-stage="pick"] .campfire-scene { aspect-ratio: 390 / 260; }
+[data-stage="pick"] .campfire-bg { inset: 0; width: 100%; }
+[data-stage="pick"] .campfire-scene-title { right: 16px; }
+[data-stage="pick"] .campfire-egg-art { left: 63%; width: 10%; }
+[data-stage="pick"] .campfire-flame { left: 43.3%; width: 12.8%; }
+[data-stage="pick"] .campfire-buddy { left: 12.8%; width: 16.4%; }
+
+.campfire-pick-slot {
+  position: absolute;
+  left: 62.6%;
+  top: 57.7%;
+  width: 40px;
+  height: 40px;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  border: 2px dashed #ffe7a0;
+  border-radius: 50%;
+  color: #ffe7a0;
+  font-family: 'DotGothic16', monospace;
+  animation: campfire-glow 1.6s steps(4) infinite alternate;
+}
+
+.campfire-pick {
+  display: grid;
+  gap: 12px;
+  padding: 16px 18px;
+}
+
+.campfire-pick-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.campfire-pick-cards:has(.campfire-pick-card:nth-child(4)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.campfire-pick-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 156px;
+  min-width: 0;
+  padding: 8px 4px;
+  border: 2px solid #5a3e50;
+  border-radius: 14px;
+  background: #241733;
+  color: #d8c4ad;
+  font-size: .73rem;
+  overflow-wrap: anywhere;
+}
+
+.campfire-pick-card[aria-pressed="true"] {
+  border-color: #ffb25a;
+  background: #3a2430;
+  box-shadow: 0 0 18px #ff9a3c66;
+}
+
+.campfire-pick-card img {
+  width: 46px;
+  height: 55px;
+  object-fit: contain;
+  filter: var(--campfire-egg-tint, none);
+}
+
+.campfire-pick-card strong { color: #fff3df; font-size: .875rem; }
+.campfire-pick-card .campfire-pick-warming { color: #ffcf8a; font-size: .73rem; }
+
+.campfire-pick-rarity {
+  align-self: end;
+  padding: 0 5px;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  color: #ffcf8a;
+  font-family: 'DotGothic16', monospace;
+}
+
+.campfire-pick-details {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #241733;
+  font-size: .85rem;
+}
+
+.campfire-pick-items { color: #d8c4ad; font-size: .78rem; }
+.campfire-pick-confirm:disabled {
+  background: #3a2a34;
+  color: #d8c4ad;
+  box-shadow: none;
+  cursor: default;
+}
+
+.campfire-pick-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px;
+}
+
+.campfire-pick-actions button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #e1cfdc;
+  font-size: .82rem;
+}
+
+.campfire-pick-actions .campfire-pick-all { color: #ffcf8a; text-align: left; }
+.campfire-pick-actions .campfire-pick-close { font-size: 1.25rem; }
 
 /* 焚き火の孵化。再生開始からの遅延は試作 F に合わせる。 */
 .hatch-camera { position: absolute; inset: 0; }

@@ -631,12 +631,13 @@
     }
 
     async function openCompletedCampfire({
-      eggless = false, gauge = 0, withBuddy = true, items = {}, loginBonus = false, holdCampfire = false,
+      eggless = false, gauge = 0, eggs = eggless ? [] : [testEgg('a', { warming: true, gauge })],
+      withBuddy = true, items = {}, loginBonus = false, holdCampfire = false,
     } = {}) {
       localStorage.clear();
       localStorage.setItem('gq_summoned', '1');
       localStorage.setItem('gq_guide_tutorial_seen', '1');
-      localStorage.setItem('gq_eggs', JSON.stringify(eggless ? [] : [testEgg('a', { warming: true, gauge })]));
+      localStorage.setItem('gq_eggs', JSON.stringify(eggs));
       localStorage.setItem('gq_otomon', JSON.stringify({
         discovered: withBuddy ? { echo_slime: { bond: 0, firstMetAt: 1 } } : {},
         active: withBuddy ? 'echo_slime' : '', nudgeOn: false,
@@ -719,6 +720,115 @@
       } finally { restored.remove(); }
     });
 
+    async function openNextEggPicker(eggs, items = {}) {
+      const frame = await openCompletedCampfire({
+        eggs: [testEgg('hatch', { warming: true, gauge: 2 }), ...eggs], items,
+      });
+      try {
+        await wait(4500);
+        const card = frame.contentDocument.querySelector('.hatch-card');
+        assert(!card.hidden, '孵化の名前カードが出る');
+        card.querySelector('.hatch-next').click();
+        return frame;
+      } catch (err) {
+        frame.remove();
+        throw err;
+      }
+    }
+
+    addTest('次の卵: 選ぶと温め中になる', async () => {
+      const frame = await openNextEggPicker([
+        testEgg('sand'), testEgg('bubble', { eggId: 'bubble_egg', gotAt: 2 }),
+        testEgg('bubble2', { eggId: 'bubble_egg', gotAt: 3 }),
+        testEgg('starter', { eggId: 'starter_egg', goal: 2, gotAt: 4 }),
+      ], { drop_bottle: 4 });
+      try {
+        const w = frame.contentWindow;
+        const doc = frame.contentDocument;
+        const picker = doc.querySelector('.campfire-pick');
+        const confirm = picker.querySelector('.campfire-pick-confirm');
+        assert(!picker.hidden && !doc.querySelector('.campfire-pick-slot').hidden, '卵選びと「？」が出る');
+        assertEq(doc.getElementById('koku-heading').textContent, '次は、どの卵を温める？', '孵化後の見出し');
+        assert(confirm.disabled, '候補を選ぶまでは確定できない');
+        picker.querySelector('.campfire-pick-all').click();
+        assertEq(w.Overlay.topId(), 'otomon-overlay', '既存の図鑑を開く');
+        w.Otomon.closePanel();
+
+        const starter = picker.querySelector('[data-egg-uid="starter"]');
+        assert(starter.textContent.includes('2目盛り ・ 約20分'), '卵ごとの1目盛りの時間を使う');
+        const candidate = picker.querySelector('[data-egg-uid="bubble"]');
+        assert(candidate.textContent.includes('3目盛り ・ 約75分') && candidate.textContent.includes('手持ち 2個'), '候補の目盛り・分・手持ち数');
+        candidate.click();
+        assert(doc.querySelector('.campfire-pick-slot').hidden && !doc.querySelector('.campfire-egg-art').hidden, '火のそばに卵が出る');
+        assert(picker.querySelector('.campfire-pick-hint').textContent.includes('水辺'), '生まれやすい子の説明');
+        assert(picker.querySelector('.campfire-pick-items').textContent.includes('×4'), '近道アイテムの数');
+        assertEq(w.Otomon.getWarmingEgg(), null, '候補を押しただけでは確定しない');
+        const overlay = doc.getElementById('koku-overlay');
+        assert(overlay.scrollWidth <= overlay.clientWidth, '390px幅で焚き火が横にはみ出さない');
+        for (const button of picker.querySelectorAll('button')) {
+          const { width, height } = button.getBoundingClientRect();
+          assert(width >= 44 && height >= 44, '卵選びのボタンは44px以上');
+        }
+        confirm.click();
+        assertEq(w.Otomon.getWarmingEgg().uid, 'bubble', '選んだ卵を温める');
+        assertEq(JSON.parse(localStorage.getItem('gq_eggs')).find(egg => egg.warming).uid, 'bubble', '選んだ卵を保存');
+        assert(picker.hidden && !doc.querySelector('.campfire-body').hidden, '通常の焚き火に戻る');
+      } finally { frame.remove(); }
+    });
+
+    addTest('次の卵: あとでなら一番古い卵', async () => {
+      const frame = await openNextEggPicker([
+        testEgg('newer', { gotAt: 20 }), testEgg('oldest', { gotAt: 10 }),
+      ]);
+      try {
+        const w = frame.contentWindow;
+        const picker = frame.contentDocument.querySelector('.campfire-pick');
+        assert(!picker.hidden, '孵化のあとに卵選びが出る');
+        picker.querySelector('[data-egg-uid="newer"]').click();
+        picker.querySelector('.campfire-pick-later').click();
+        assertEq(w.Otomon.getWarmingEgg().uid, 'oldest', '未確定の候補にかかわらず最も古い卵を温める');
+        assert(picker.hidden, 'あとでを押すと卵選びを閉じる');
+        const doc = frame.contentDocument;
+        assert(doc.getElementById('koku-overlay').classList.contains('active'), '焚き火は閉じない');
+        assert(!doc.querySelector('.campfire-body').hidden, '焚き火の通常表示に戻る（報告できる）');
+      } finally { frame.remove(); }
+    });
+
+    addTest('次の卵: 卵0個なら出さない', async () => {
+      const frame = await openNextEggPicker([]);
+      try {
+        const doc = frame.contentDocument;
+        assertEq(frame.contentWindow.Otomon.listEggs().length, 0, '最後の卵が孵った');
+        assert(doc.querySelector('.campfire-pick').hidden && doc.querySelector('.campfire-pick-slot').hidden, '卵選びが出ない');
+        assert(!doc.querySelector('.campfire-body').hidden, '通常の焚き火に戻る');
+      } finally { frame.remove(); }
+    });
+
+    addTest('次の卵: 温め中が無かった最初の焚き火で出て、替えても温めた分は前の卵に残る', async () => {
+      const frame = await openCompletedCampfire({
+        eggs: [
+          testEgg('oldest', { warmMins: 7 }),
+          testEgg('next', { eggId: 'leaf_egg', gotAt: 2 }),
+        ],
+      });
+      try {
+        const O = frame.contentWindow.Otomon;
+        const doc = frame.contentDocument;
+        const picker = doc.querySelector('.campfire-pick');
+        assert(O.getLastWarm().autoPicked && !picker.hidden, '自動で温め始めた最初の焚き火で卵選びが出る');
+        assertEq(doc.getElementById('koku-heading').textContent, '今はすなの卵を温めています。替える？', '温め中の卵の見出し');
+        const first = picker.querySelector('.campfire-pick-card');
+        assertEq(first.dataset.eggUid, 'oldest', '自動で選んだ卵が先頭');
+        assert(first.textContent.includes('温め中'), '温め中と表示する');
+        picker.querySelector('[data-egg-uid="next"]').click();
+        picker.querySelector('.campfire-pick-confirm').click();
+        assertEq(O.getWarmingEgg().uid, 'next', '別の卵に切り替わる');
+        assertEq(O.getWarmingEgg().gauge, 0, '新しい卵に温めた分を移さない');
+        const previous = JSON.parse(localStorage.getItem('gq_eggs')).find(egg => egg.uid === 'oldest');
+        assertEq([previous.gauge, previous.warmMins], [1, 7], '前の卵に目盛りと端数が残る');
+      } finally { frame.remove(); }
+    });
+
     addTest('焚き火: 完走後に一言・分・卵の目盛りが出る', async () => {
       const frame = await openCompletedCampfire();
       try {
@@ -798,10 +908,13 @@
         // だから焚き火が先に最前面で押せ、閉じたあとにボーナスが出るのが正しい順番
         assertEq(w.Overlay.topId(), 'koku-overlay', '焚き火が先に最前面');
         const later = doc.querySelector('#koku-overlay .campfire-later');
-        later.scrollIntoView({ block: 'center' });
-        const rect = later.getBoundingClientRect();
-        const hit = doc.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-        assert(!later.closest('[inert]') && later.contains(hit), '「またあとで」の位置を別の画面が覆っていない');
+        // ※ elementFromPoint はテスト画面の外にある iframe だと空振りする（BODY が返る）ので使わない。
+        //   「焚き火より上に開いている画面が無い」「押せない状態(inert)でない」「見えている」で確かめる
+        const covering = [...doc.querySelectorAll('[id$="-overlay"].open, [id$="-overlay"].active')]
+          .filter(el => el.id !== 'koku-overlay').map(el => el.id);
+        assertEq(covering.join(','), '', '焚き火の上に開いている画面が無い');
+        assert(!later.closest('[inert]'), '「またあとで」が押せない状態になっていない');
+        assert(later.getBoundingClientRect().height >= 44, '「またあとで」が見えていて押せる大きさ');
         later.click();
         assert(!doc.getElementById('koku-overlay').classList.contains('active'), '焚き火を操作して閉じられる');
         await wait(1600);

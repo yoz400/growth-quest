@@ -588,6 +588,139 @@ document.addEventListener('visibilitychange', () => {
 const CAMP_BG = { desert: 'assets/camp/bg-desert.webp' };
 const EGG_ART = { sand_egg: 'assets/eggs/sand_egg.webp' };
 
+const EGG_HABITATS = {
+  forest: '森', cave: '洞窟', snow: '雪国', desert: '砂漠',
+  ruins: '遺跡', shore: '水辺', shrine: '社（やしろ）',
+};
+
+function renderCampfireEggArt(image, egg, eggDef) {
+  const art = EGG_ART[egg?.eggId];
+  if (egg) image.src = art || EGG_ART.sand_egg;
+  image.hidden = !egg;
+  image.classList.toggle('campfire-egg-tinted', Boolean(egg && !art));
+  const hue = { forest: 65, cave: 245, snow: 185, desert: 305, ruins: 25, shore: 155, shrine: 220 };
+  image.style.setProperty('--campfire-egg-hue', `${hue[eggDef?.habitat] ?? 110}deg`);
+}
+
+function keepOldestCampfireEgg() {
+  const O = window.Otomon;
+  if (O.getWarmingEgg()) return;
+  const oldest = O.listEggs().reduce((oldest, egg) => (
+    !oldest || egg.gotAt < oldest.gotAt ? egg : oldest
+  ), null);
+  if (oldest) O.setWarming(oldest.uid);
+}
+
+function showCampfireEggPicker(renderArgs, current = null) {
+  const O = window.Otomon;
+  const eggs = O.listEggs();
+  if (!eggs.length) return;
+
+  const panel = document.getElementById('koku-content');
+  const picker = panel.querySelector('.campfire-pick');
+  const cards = picker.querySelector('.campfire-pick-cards');
+  const body = panel.querySelector('.campfire-body');
+  const heading = panel.querySelector('#koku-heading');
+  const slot = panel.querySelector('.campfire-pick-slot');
+  const image = panel.querySelector('.campfire-egg-art');
+  const line = picker.querySelector('.campfire-line');
+  const hint = picker.querySelector('.campfire-pick-hint');
+  const items = picker.querySelector('.campfire-pick-items');
+  const confirm = picker.querySelector('.campfire-pick-confirm');
+  const definition = egg => O.EGG_MASTER.find(entry => entry.id === egg.eggId);
+  const candidates = O.candidateEggs(3);
+  if (current) candidates.unshift(current);
+  let selected = null;
+
+  heading.textContent = current
+    ? `今は${definition(current)?.name || '卵'}を温めています。替える？`
+    : '次は、どの卵を温める？';
+  picker.querySelector('.campfire-speaker').textContent = body.querySelector('.campfire-speaker').textContent;
+  line.textContent = '次は、どんな子に会いに行こう？';
+  hint.textContent = '卵をえらぶと、どんな子が生まれやすいかが見えます。';
+  items.textContent = '';
+  confirm.textContent = '卵をえらんでね';
+  confirm.disabled = true;
+  renderCampfireEggArt(image, null);
+  slot.hidden = false;
+
+  cards.replaceChildren(...candidates.map(egg => {
+    const def = definition(egg);
+    const name = def?.name || '卵';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'campfire-pick-card';
+    button.dataset.eggUid = egg.uid;
+    button.setAttribute('aria-pressed', 'false');
+    const art = document.createElement('img');
+    art.alt = '';
+    renderCampfireEggArt(art, egg, def);
+    const rarity = document.createElement('span');
+    rarity.className = 'campfire-pick-rarity';
+    rarity.textContent = def?.rarity || '—';
+    const title = document.createElement('strong');
+    title.textContent = name;
+    const time = document.createElement('span');
+    time.textContent = `${egg.goal}目盛り ・ 約${egg.goal * (def?.pipMins ?? O.WARM_MINS_PER_PIP)}分`;
+    const count = document.createElement('span');
+    count.textContent = `手持ち ${eggs.filter(entry => entry.eggId === egg.eggId).length}個`;
+    button.append(rarity, art, title, time, count);
+    if (egg.uid === current?.uid) {
+      const warming = document.createElement('strong');
+      warming.className = 'campfire-pick-warming';
+      warming.textContent = '温め中';
+      button.appendChild(warming);
+    }
+    button.onclick = () => {
+      selected = egg;
+      cards.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
+      button.setAttribute('aria-pressed', 'true');
+      renderCampfireEggArt(image, egg, def);
+      slot.hidden = true;
+      line.textContent = `${name}だね。どんな子に会えるかな？`;
+      const habitat = EGG_HABITATS[def?.habitat];
+      hint.textContent = habitat ? `${habitat}の子が生まれやすい卵。`
+        : egg.eggId === 'nushi_egg' ? '旅した大陸の「ぬし」が生まれる卵。'
+        : egg.eggId === 'starter_egg' ? '最初のお供に出会える卵。'
+        : 'いろいろな子に出会える卵。';
+      const shortcutItems = O.acceptedItems(egg.uid);
+      const retry = O.WAKE_ITEM_MASTER.find(item => item.id === 'retry_quill');
+      if (retry) shortcutItems.push(retry);
+      const owned = shortcutItems.filter(item => O.getWakeCount(item.id) > 0);
+      items.textContent = owned.length
+        ? `焚き火で使える近道：${owned.map(item => `${item.name}×${O.getWakeCount(item.id)}`).join(' ・ ')}`
+        : '近道に使える手持ちのアイテムはありません。';
+      confirm.textContent = `${name}を温める`;
+      confirm.disabled = false;
+    };
+    return button;
+  }));
+
+  confirm.onclick = () => {
+    if (!selected) return;
+    if (O.getWarmingEgg()?.uid !== selected.uid && !O.setWarming(selected.uid)) return;
+    resetCampfireStage(panel);
+    renderCampfire(renderArgs);
+    document.getElementById('koku-overlay').scrollTop = 0;
+    document.getElementById('koku-close-btn').focus({ preventScroll: true });
+  };
+  picker.querySelector('.campfire-pick-all').onclick = () => O.openPanel();
+  // 「あとで」は卵選びをやめて焚き火に戻る（焚き火ごと閉じると、一言・卵の進み・報告を見ないまま終わる）
+  picker.querySelector('.campfire-pick-later').onclick = () => {
+    keepOldestCampfireEgg();
+    resetCampfireStage(panel);
+    renderCampfire(renderArgs);
+    document.getElementById('koku-overlay').scrollTop = 0;
+    document.getElementById('koku-close-btn').focus({ preventScroll: true });
+  };
+  picker.querySelector('.campfire-pick-close').onclick = () => closeKoku();
+  body.hidden = body.inert = true;
+  picker.hidden = false;
+  panel.dataset.stage = 'pick';
+  document.getElementById('koku-overlay').scrollTop = 0;
+  heading.focus({ preventScroll: true });
+}
+
 function renderCampfireBuddy(panel, buddy) {
   const image = panel.querySelector('.campfire-buddy img');
   const emoji = panel.querySelector('.campfire-buddy span');
@@ -599,13 +732,16 @@ function renderCampfireBuddy(panel, buddy) {
 
 let hatchSequence = 0;
 
-function resetHatch(panel) {
+function resetCampfireStage(panel) {
   hatchSequence++;
   panel.removeAttribute('data-stage');
   panel.classList.remove('hatch-motion');
   const body = panel.querySelector('.campfire-body');
   body.hidden = body.inert = false;
   panel.querySelector('.hatch-card').hidden = true;
+  panel.querySelector('.campfire-pick').hidden = true;
+  panel.querySelector('.campfire-pick-slot').hidden = true;
+  panel.querySelector('#koku-heading').textContent = '今日の焚き火';
 }
 
 async function playHatch(otomon) {
@@ -619,6 +755,7 @@ async function playHatch(otomon) {
   const egg = panel.querySelector('.campfire-egg-art');
   for (const part of panel.querySelectorAll('.hatch-egg img, .hatch-shell')) {
     part.src = egg.src;
+    part.style.setProperty('--campfire-egg-hue', egg.style.getPropertyValue('--campfire-egg-hue'));
     part.classList.toggle('campfire-egg-tinted', egg.classList.contains('campfire-egg-tinted'));
   }
   const bornArt = otomon.image?.medium;
@@ -679,9 +816,10 @@ function hatchFullCampfire(renderArgs) {
   welcome.querySelector('p').textContent = `${speaker.name}「${line?.text || 'ようこそ！ いっしょに旅しよう'}」`;
 
   panel.querySelector('.hatch-next').onclick = () => {
-    resetHatch(panel);
+    resetCampfireStage(panel);
     renderCampfire(renderArgs);
-    document.getElementById('koku-close-btn').focus({ preventScroll: true });
+    if (O.listEggs().length) showCampfireEggPicker(renderArgs);
+    else document.getElementById('koku-close-btn').focus({ preventScroll: true });
   };
   panel.querySelector('.hatch-dex').onclick = () => O.openPanelAt(otomon.id);
   playHatch(otomon);
@@ -711,11 +849,7 @@ function renderCampfire(renderArgs) {
   renderCampfireBuddy(panel, buddy);
 
   const eggDef = O?.EGG_MASTER?.find(entry => entry.id === egg?.eggId);
-  const eggImage = panel.querySelector('.campfire-egg-art');
-  const eggArt = EGG_ART[egg?.eggId];
-  if (egg) eggImage.src = eggArt || EGG_ART.sand_egg;
-  eggImage.hidden = !egg;
-  eggImage.classList.toggle('campfire-egg-tinted', Boolean(egg && !eggArt));
+  renderCampfireEggArt(panel.querySelector('.campfire-egg-art'), egg, eggDef);
 
   const today = todayKey();
   const previousDay = Object.keys(data.history).filter(day => day < today && data.history[day] > 0).sort().pop();
@@ -900,11 +1034,17 @@ function showKoku(mins, breakMins, kind, equipBonusXp, firstTodayXp, newBadges) 
   lastStreakMilestone = false;
   Overlay.open('koku-overlay', { onClose: handleKokuClose });
   document.getElementById('koku-overlay').scrollTop = 0;
-  hatchFullCampfire(renderArgs);
+  if (hatchFullCampfire(renderArgs)) return;
+  const O = window.Otomon;
+  const warm = O?.getLastWarm?.();
+  const current = O?.getWarmingEgg?.();
+  if (warm?.autoPicked && current?.uid === warm.uid) showCampfireEggPicker(renderArgs, current);
 }
 
 function handleKokuClose() {
-  resetHatch(document.getElementById('koku-content'));
+  const panel = document.getElementById('koku-content');
+  if (panel.dataset.stage === 'pick') keepOldestCampfireEgg();
+  resetCampfireStage(panel);
   clearInterval(_sgSpinInt); clearInterval(_sgAutoClose);
   clearTimeout(_sgSpinT1); clearTimeout(_sgSpinT2);
   _sgWalkTimers.forEach(clearTimeout); _sgWalkTimers = [];
