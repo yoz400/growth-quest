@@ -621,6 +621,66 @@
       } finally { reloaded.remove(); }
     });
 
+    const lineContext = {
+      speaker: { id: 'echo_slime', name: 'こだまスライム', isFairy: false },
+      tierName: 'なかよし', hour: 12, mins: 25, firstToday: false, daysAway: 0,
+      warm: null, hatched: null, yesterday: { genre: '読書', mins: 20 },
+      eggless: false, starterJustGiven: false,
+    };
+
+    addTest('一言: 出来事が優先される（full なら孵化の話）', async () => {
+      const frame = await openEggFrame([]);
+      try {
+        const line = frame.contentWindow.Otomon.composeLine({
+          ...lineContext, warm: { full: true }, mins: 50, daysAway: 3, firstToday: true,
+        });
+        assert(line.id.startsWith('warm_full_'), '満タンの話題を優先');
+      } finally { frame.remove(); }
+    });
+
+    addTest('一言: 直前3回と同じ型を使わない', async () => {
+      const frame = await openEggFrame([]);
+      try {
+        const O = frame.contentWindow.Otomon;
+        const ids = [];
+        for (let i = 0; i < 10; i++) {
+          const { id } = O.composeLine(lineContext);
+          assert(!ids.slice(-3).includes(id), '直前3回と重複しない');
+          ids.push(id);
+        }
+        assertEq(O.getRecentLines(), ids.slice(-3), '直近3件だけを保持');
+        assertEq(JSON.parse(localStorage.getItem('gq_otomon')).recentLines, ids.slice(-3), '既存キーに保存');
+      } finally { frame.remove(); }
+    });
+
+    addTest('一言: 穴が埋まり { が残らない', async () => {
+      const frame = await openEggFrame([testEgg('a', { warming: true, gauge: 1 })]);
+      try {
+        const O = frame.contentWindow.Otomon;
+        const warm = O.warmEgg(30);
+        const { text } = O.composeLine({ ...lineContext, warm });
+        assert(!text.includes('{'), '穴が残らない');
+        assert(text.includes('すなの卵') && text.includes('20分'), '卵名と残り時間を差し込む');
+      } finally { frame.remove(); }
+    });
+
+    addTest('一言: 妖精が話し手でも決めゼリフで落ちない', async () => {
+      const frame = await openEggFrame([]);
+      try {
+        const ctx = {
+          ...lineContext, speaker: { id: 'guide_fairy', name: '導きの妖精', isFairy: true }, yesterday: null,
+        };
+        const ids = [];
+        for (let i = 0; i < 4; i++) {
+          const { id, text } = frame.contentWindow.Otomon.composeLine(ctx);
+          assert(id.startsWith('time_') && text.length > 0, '妖精は時間帯の一言を話す');
+          ids.push(id);
+        }
+        assert(ids[0] !== ids[1], '新しい型を先に選ぶ');
+        assertEq(ids.slice(2), ids.slice(0, 2), '候補を使い切ったら最後に使った時点が古い型から選ぶ');
+      } finally { frame.remove(); }
+    });
+
     for (const test of tests) {
       try {
         await test.fn();

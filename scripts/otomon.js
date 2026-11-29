@@ -576,6 +576,15 @@
   function saveOtomon() { safeSetItem('gq_otomon', JSON.stringify(otomonState)); notifyChange(); }
   let otomonState = loadOtomon();
 
+  function getRecentLines() {
+    const recent = otomonState.recentLines;
+    return Array.isArray(recent) ? recent.filter(id => typeof id === 'string').slice(-3) : [];
+  }
+  function pushRecentLine(id) {
+    otomonState.recentLines = [...getRecentLines(), id].slice(-3);
+    saveOtomon();
+  }
+
   // ── 目覚めアイテムの在庫（消費型）── localStorage: gq_wake_items = { id: 個数 }
   //  初回のみスターターセットを配布。使うと1個ずつ減る。補充は grantWakeItem。
   const STARTER_WAKE = {
@@ -1273,6 +1282,7 @@
     // 集中時間で卵を温める
     WARM_MINS_PER_PIP, getWarmingEgg, setWarming, warmEgg, getLastWarm,
     pickShortcutItem, applyShortcut, hatchWarming, candidateEggs, grantStarterEggIfNeeded,
+    getRecentLines, pushRecentLine,
     // ②③ アイテム使用→クエスト
     useWakeItem, getActiveQuest,
     // 目覚めアイテムの在庫
@@ -3062,6 +3072,85 @@
     const m = BUDDY_LINES[id];
     return (m && m[tierName]) || null;   // 無ければ null（呼び出し側で共通トーンにフォールバック）
   }
+
+  const LINE_TEMPLATES = [
+    { id:'starter_1', topic:'starter', text:'きみの最初の卵だよ。いっしょに温めようね。' },
+    { id:'starter_2', topic:'starter', text:'きみに預けたい卵があるよ。焚き火のそばで見守ろう。' },
+    { id:'hatched_1', topic:'hatched', text:'きみ、見て。{name}が生まれたよ。' },
+    { id:'hatched_2', topic:'hatched', text:'{name}、はじめまして。きみと会えるのを待ってたよ。' },
+    { id:'warm_full_1', topic:'warm_full', text:'きみ、{egg}が動いたよ。生まれるところを見てみよう。' },
+    { id:'warm_full_2', topic:'warm_full', text:'{egg}がぽかぽかだよ。きみのそばで生まれそう。' },
+    { id:'warm_near_1', topic:'warm_near', text:'きみ、{egg}はあと{left}分で生まれそうだよ。' },
+    { id:'warm_near_2', topic:'warm_near', text:'あと{left}分で{egg}が生まれそう。きみと見守ってるよ。' },
+    { id:'long_focus_1', topic:'long_focus', text:'きみ、{mins}分も集中したんだね。ここでひと息つこう。' },
+    { id:'long_focus_2', topic:'long_focus', text:'{mins}分歩いたね。きみと火を眺めながら休みたいな。' },
+    { id:'return_1', topic:'return', text:'{days}日ぶりだね。きみとまた火を囲めてうれしいよ。' },
+    { id:'return_2', topic:'return', text:'{days}日ぶりにきみの足音が聞こえたよ。おかえり。' },
+    { id:'first_today_1', topic:'first_today', text:'きみの今日の一歩だね。焚き火があったかいよ。' },
+    { id:'first_today_2', topic:'first_today', text:'今日もきみと歩き始められたね。少しここで休もう。' },
+    { id:'eggless_1', topic:'eggless', text:'きみ、次の卵はすごろくでいっしょに探そう。' },
+    { id:'eggless_2', topic:'eggless', text:'きみとすごろくを歩いたら、また卵に出会えるかもね。' },
+    { id:'yesterday_1', topic:'yesterday', text:'きみは昨日、{genre}を{mins}分やったね。覚えてるよ。' },
+    { id:'yesterday_2', topic:'yesterday', text:'昨日の{genre}の{mins}分、きみと歩いた道を思い出すよ。' },
+    { id:'time_morning_1', topic:'time_morning', text:'朝の空気がひんやりするね。きみも火のそばへおいで。' },
+    { id:'time_morning_2', topic:'time_morning', text:'朝日が見えてきたよ。きみと少し眺めていたいな。' },
+    { id:'time_day_1', topic:'time_day', text:'お昼の光があったかいね。きみもひと息つこう。' },
+    { id:'time_day_2', topic:'time_day', text:'空が明るいうちに、きみとここで少し休みたいな。' },
+    { id:'time_night_1', topic:'time_night', text:'暗くなってきたね。きみの隣に座ってもいい？' },
+    { id:'time_night_2', topic:'time_night', text:'夜は火の音がよく聞こえるね。きみと静かに聞いていたいな。' },
+    { id:'memory_1', topic:'memory', text:'きみ、「{memory}」のこと、覚えてる？' },
+    { id:'memory_2', topic:'memory', text:'火を見ていたら、きみとの「{memory}」を思い出したよ。' },
+    // 決めゼリフは前置きを付けずにそのまま出す（BUDDY_LINES の一言）
+    { id:'buddy_1', topic:'buddy', text:'{buddy}' },
+  ];
+
+  function composeLine(ctx) {
+    const { speaker, tierName, hour, warm, hatched, yesterday } = ctx;
+    const eggDef = O.EGG_MASTER.find(egg => egg.id === warm?.eggId);
+    const pipsLeft = warm ? warm.goal - warm.after : 0;
+    const event = [
+      [ctx.starterJustGiven, 'starter'],
+      [hatched, 'hatched'],
+      [warm?.full, 'warm_full'],
+      [pipsLeft === 1, 'warm_near'],
+      [ctx.mins >= 50, 'long_focus'],
+      [ctx.daysAway >= 2, 'return'],
+      [ctx.firstToday, 'first_today'],
+      [ctx.eggless, 'eggless'],
+    ].find(([applies]) => applies)?.[1];
+
+    const recent = O.getRecentLines();
+    const tier = O.BOND_TIERS.find(entry => entry.name === tierName);
+    const memory = speaker.isFairy ? null : getBondMemory(speaker.id, tier?.min)?.title;
+    const buddy = speaker.isFairy ? null : getBuddyLine(speaker.id, tierName);
+    const time = hour < 5 || hour >= 18 ? 'time_night' : hour < 11 ? 'time_morning' : 'time_day';
+    const topics = event ? [event] : [
+      yesterday && 'yesterday', time, memory && 'memory', buddy && 'buddy',
+    ].filter(Boolean);
+    // 最後に話した候補の次から巡回し、直近の型は飛ばす。
+    const lastLine = LINE_TEMPLATES.find(line => line.id === recent[recent.length - 1]);
+    const start = topics.indexOf(lastLine?.topic) + 1;
+    const orderedTopics = [...topics.slice(start), ...topics.slice(0, start)];
+    const candidates = orderedTopics.flatMap(topic => LINE_TEMPLATES.filter(line => line.topic === topic));
+    const selected = candidates.find(line => !recent.includes(line.id))
+      || candidates.reduce((oldest, line) =>
+        recent.lastIndexOf(line.id) < recent.lastIndexOf(oldest.id) ? line : oldest);
+
+    const values = {
+      name: hatched?.name || speaker.name,
+      egg: eggDef?.name || '卵',
+      left: (eggDef?.pipMins ?? O.WARM_MINS_PER_PIP) - (O.getEgg(warm?.uid)?.warmMins || 0),
+      mins: selected.topic === 'yesterday' ? yesterday.mins : ctx.mins,
+      genre: yesterday?.genre,
+      days: ctx.daysAway,
+      memory,
+      buddy,
+    };
+    const text = selected.text;
+    O.pushRecentLine(selected.id);
+    return { id: selected.id, text: text.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? '').replace(/[{}]/g, '') };
+  }
+  O.composeLine = composeLine;
 
   // ── 学習開始/完了の個体別トーン（第1弾5体）。bond段階レベル(1〜5)で少し親密に ──
   //  未実装の体・未定義段階は null を返し、呼び出し側で共通トーン等へfallback。
