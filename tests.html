@@ -435,7 +435,7 @@
       return { uid, eggId: 'sand_egg', gauge: 0, goal: 3, sleeping: false, gotAt: 1, ...fields };
     }
 
-    async function openEggFrame(eggs, { discovered = {}, items = {}, quest = null } = {}) {
+    async function openEggFrame(eggs, { discovered = {}, items = {}, quest = null, width = 1, height = 1 } = {}) {
       localStorage.clear();
       localStorage.setItem('gq_summoned', '1');
       localStorage.setItem('gq_guide_tutorial_seen', '1');
@@ -443,8 +443,63 @@
       localStorage.setItem('gq_otomon', JSON.stringify({ discovered, active: '', nudgeOn: false }));
       localStorage.setItem('gq_wake_items', JSON.stringify(items));
       if (quest) localStorage.setItem('gq_hatch_quest', JSON.stringify(quest));
-      return openAppFrame();
+      return openAppFrame(width, height);
     }
+
+    addTest('図鑑: アイテム使用ボタンが無く、温めるに替わる', async () => {
+      const frame = await openEggFrame([
+        testEgg('sand', { warming: true, gauge: 1, warmMins: 7 }),
+        testEgg('starter', { eggId: 'starter_egg', goal: 2, warmMins: 2.5 }),
+      ], { items: { retry_quill: 2 }, width: 390, height: 844 });
+      try {
+        const O = frame.contentWindow.Otomon;
+        const doc = frame.contentDocument;
+        const home = doc.getElementById('otomon-egg-card-body');
+        const panel = doc.getElementById('otomon-panel-body');
+        assert(home.textContent.includes('あと43分で生まれる'), 'ホームに目盛りと持ち越し分を反映');
+        home.querySelector('.oc-open-btn').click();
+        assert(!panel.querySelector('.otomon-wake-btn, .otomon-item-btn'), 'アイテム使用の入口がない');
+        assert(![...panel.querySelectorAll('button')].some(b => /目覚めアイテムを使う|起こす/.test(b.textContent)), '旧ボタンが出ない');
+        assert(!panel.querySelector('[data-egg="sand"]'), '温め中の卵にボタンが出ない');
+        const switchButton = panel.querySelector('[data-egg="starter"]');
+        assertEq(switchButton?.textContent, 'この卵を温める', '温めのボタンが出る');
+        switchButton.click();
+        assertEq(O.getWarmingEgg().uid, 'starter', '温める卵が替わる');
+        assertEq([O.getEgg('sand').gauge, O.getEgg('sand').warmMins], [1, 7], '前の卵の進み具合が残る');
+        assert(panel.querySelector('[data-egg="sand"]'), '前の卵をまた選べる');
+        assert(!panel.querySelector('[data-egg="starter"]'), '選んだ卵のボタンが消える');
+        assert(panel.textContent.includes('温め中') && panel.textContent.includes('0 / 2'), '図鑑の印と目盛りが更新される');
+        assert(home.textContent.includes('あと18分で生まれる'), 'ホームも卵固有の分数で更新される');
+        assert(home.querySelector('img.campfire-egg-tinted'), '専用画像がない卵は色替えする');
+        assert(panel.clientWidth > 0 && panel.scrollWidth <= panel.clientWidth, '390pxで図鑑が横にはみ出さない');
+        doc.getElementById('otomon-close-btn').click();
+        assert(home.clientWidth > 0 && home.scrollWidth <= home.clientWidth, '390pxでホームの卵カードが横にはみ出さない');
+        assertEq(O.getWakeCount('retry_quill'), 2, 'アイテムを消費しない');
+        assertEq(O.getActiveQuest(), null, '新しい生活クエストが出ない');
+      } finally { frame.remove(); }
+    });
+
+    addTest('進行中の生活クエストは完了できる', async () => {
+      const quest = {
+        eggUid: 'quest', itemId: 'power_nut', kind: 'pushup5', text: '腕立て5回',
+        issuedDate: '2000-01-01', done: false, gauge: 1,
+      };
+      const frame = await openEggFrame([
+        testEgg('quest', { gauge: 2, pendingId: 'kinokorisu', usedItem: 'power_nut' }),
+      ], { quest });
+      try {
+        const O = frame.contentWindow.Otomon;
+        const doc = frame.contentDocument;
+        const card = doc.getElementById('otomon-quest-card');
+        assert(card.style.display !== 'none' && card.textContent.includes(quest.text), '進行中のクエストが出る');
+        card.querySelector('#oq-done-btn').click();
+        assertEq(O.getActiveQuest(), null, '達成するとクエストが消える');
+        assertEq(JSON.parse(localStorage.getItem('gq_hatch_quest')), null, '達成が保存される');
+        assertEq(card.style.display, 'none', '達成後はカードを隠す');
+        assertEq(O.getEgg('quest'), null, '満タンになった卵を消費する');
+        assert(O.getDiscovered().some(o => o.id === 'kinokorisu'), '予定どおり誕生する');
+      } finally { frame.remove(); }
+    });
 
     addTest('卵: 40分で1目盛り＋15分持ち越し', async () => {
       const frame = await openEggFrame([testEgg('a', { warming: true })]);

@@ -1385,29 +1385,25 @@
       .otomon-cell.owned:hover { border-color:var(--cyan); }
       .otomon-cell.is-active { position:relative; border-color:var(--gold); box-shadow:0 0 0 1px var(--gold), 0 0 16px rgba(244,162,97,.25); }
       .otomon-cell-badge { position:absolute; top:-7px; right:-6px; background:var(--gold); color:#0a0a0f; font-size:.58rem; font-weight:800; padding:1px 7px; border-radius:8px; }
-      #otomon-egg-card .oc-egg-strip { font-size:1.5rem; letter-spacing:3px; margin:2px 0 8px; }
+      .oc-warming-egg { display:flex; align-items:center; gap:10px; }
+      .oc-egg-art { width:64px; height:64px; flex:none; object-fit:contain;
+        filter:var(--campfire-egg-tint, hue-rotate(0deg)); }
+      #otomon-egg-card .oc-open-btn { margin-top:10px; }
       #otomon-egg-card .oc-open-btn { display:inline-block; padding:8px 16px; border-radius:12px;
         border:1px solid rgba(6,182,212,.4); background:rgba(6,182,212,.1); color:var(--text);
         font-size:.86rem; font-weight:700; cursor:pointer; }
       #otomon-egg-card .oc-open-btn:hover { background:rgba(6,182,212,.2); }
-      /* P2: クエストカード・アイテム選択・誕生演出 */
+      /* クエストカード・卵の操作 */
       #otomon-quest-card .oq-text { font-size:1rem; color:var(--text); font-weight:700; margin:2px 0 4px; line-height:1.45; }
       #otomon-quest-card .oc-open-btn { display:inline-block; padding:9px 18px; border-radius:12px;
         border:1px solid rgba(244,162,97,.5); background:rgba(244,162,97,.14); color:var(--text);
         font-size:.9rem; font-weight:800; cursor:pointer; }
       #otomon-quest-card .oc-open-btn:hover { background:rgba(244,162,97,.26); }
-      .otomon-wake-btn { margin-top:7px; padding:6px 12px; border-radius:10px; border:1px solid rgba(6,182,212,.4);
+      .otomon-warm-btn { margin-top:7px; padding:6px 12px; border-radius:10px; border:1px solid rgba(6,182,212,.4);
         background:rgba(6,182,212,.1); color:var(--text); font-size:.78rem; font-weight:700; cursor:pointer; }
-      .otomon-wake-btn:hover { background:rgba(6,182,212,.22); }
+      .otomon-warm-btn:hover { background:rgba(6,182,212,.22); }
       .otomon-egg-tag { display:inline-block; margin-top:7px; font-size:.74rem; font-weight:700; color:var(--gold); }
-      .otomon-egg-tag.dim { color:var(--text-dim); }
       .otomon-back { background:none; border:none; color:var(--cyan); font-size:.84rem; font-weight:700; cursor:pointer; padding:2px 0; }
-      .otomon-item-btn { display:block; width:100%; text-align:left; margin-bottom:8px; padding:12px 14px;
-        border-radius:14px; border:1px solid var(--glass-border); background:var(--glass); color:var(--text);
-        font-size:.92rem; font-weight:600; cursor:pointer; }
-      .otomon-item-btn:hover { border-color:var(--cyan); background:rgba(6,182,212,.1); }
-      .otomon-item-btn .oi-count { float:right; color:var(--text-dim); font-weight:700; }
-      .otomon-pick-msg { color:var(--red); font-size:.8rem; margin:6px 2px 10px; }
       /* ── オトモン詳細ビュー（図鑑のセルをタップして開く）── */
       .od-head { text-align:center; margin:12px 0 14px; }
       .od-face { width:132px; height:132px; margin:0 auto 9px; display:flex; align-items:center; justify-content:center;
@@ -1514,14 +1510,6 @@
       .obu-close:hover { background:rgba(244,162,97,.32); }
       .obu-spark { position:absolute; font-size:1rem; pointer-events:none; opacity:0; animation:obu-spark 1.4s ease-out infinite; }
       @keyframes obu-spark { 0%{opacity:0;transform:scale(.4) translateY(0);} 30%{opacity:1;} 100%{opacity:0;transform:scale(1.1) translateY(-22px);} }
-      .otomon-flow { background:rgba(6,182,212,.06); border:1px solid rgba(6,182,212,.18); border-radius:14px; padding:12px 14px; margin-bottom:16px; }
-      .otomon-flow .ofl-title { font-size:.82rem; font-weight:800; color:var(--text); margin-bottom:9px; }
-      .otomon-flow .ofl-steps { display:flex; flex-wrap:wrap; align-items:center; gap:5px 6px; }
-      .otomon-flow .ofl-step { font-size:.72rem; font-weight:700; color:var(--text-dim); padding:3px 9px; border-radius:8px; background:rgba(255,255,255,.04); white-space:nowrap; }
-      .otomon-flow .ofl-step.done { color:var(--cyan); }
-      .otomon-flow .ofl-step.active { color:#0a0a0f; background:var(--gold); box-shadow:0 0 14px rgba(244,162,97,.4); }
-      .otomon-flow .ofl-arrow { color:var(--text-dim); font-size:.8rem; }
-      .otomon-flow .ofl-hint { font-size:.78rem; color:var(--text); margin-top:11px; line-height:1.55; padding-top:9px; border-top:1px solid rgba(255,255,255,.06); }
       /* お供オトモンのナッジ（応援トースト） */
       /* お供の声。⚠️ 画面下ではなくヘッダー直下に出す。
          下端だと見落とされるうえ、以前は画面からはみ出していた。
@@ -1600,40 +1588,47 @@
 
   function injectAll() { injectStyle(); injectButton(); injectHomeCard(); injectQuestCard(); injectBuddyCard(); injectPanel(); injectBirth(); injectBondUp(); injectNudge(); }
 
-  // ── 描画：ホームの卵カード（卵があるときだけ表示）──
-  function renderHomeEggCard() {
-    const card = document.getElementById('otomon-egg-card');
-    if (!card) return;
-    const eggs = O.listEggs();
-    if (!eggs.length) { card.style.display = 'none'; return; }
-    card.style.display = '';
-    const strip = eggs.slice(0, 12).map(e => (e.sleeping ? '💤' : '🥚')).join('');
-    const body = document.getElementById('otomon-egg-card-body');
-    body.innerHTML =
-      '<div class="oc-egg-strip">' + strip + '</div>' +
-      '<div class="otomon-egg-sub" style="margin-bottom:10px;">卵を ' + eggs.length +
-        ' 個持っているよ。図鑑をひらいて、目覚めアイテムで起こそう。</div>' +
-      '<button class="oc-open-btn" id="oc-open-btn">📔 オトモン図鑑をひらく</button>';
-    document.getElementById('oc-open-btn').addEventListener('click', openPanel);
+  function warmingProgressHtml(egg) {
+    const pct = egg.goal ? Math.min(100, Math.round(egg.gauge / egg.goal * 100)) : 0;
+    return '<div class="otomon-egg-sub"><span class="otomon-egg-tag">🔥 温め中</span> ・ ' +
+      egg.gauge + ' / ' + egg.goal + ' 目盛り</div>' +
+      '<div class="otomon-gauge"><div class="otomon-gauge-fill" style="width:' + pct + '%"></div></div>';
   }
 
-  // ── 孵化までの流れガイド（説明導線：いま何をすべきか光らせる）──
-  function flowGuideHtml(hasEggs, hasQuest) {
-    const step = !hasEggs ? 1 : hasQuest ? 3 : 2;   // 1:卵を拾う 2:アイテム使用 3:クエスト達成
-    const cls = n => 'ofl-step' + (n === step ? ' active' : (n < step ? ' done' : ''));
-    const hint = step === 1 ? 'まず①：すごろくの ✨イベントマス に止まると、オトモンの卵が手に入るよ。'
-               : step === 2 ? 'つぎは②：下の卵の「🔆 目覚めアイテムを使う」を押して、アイテムを選ぼう。'
-               :              'いま③：ホームの ⚡オトモンクエスト の「できた！」を押すと、孵化ゲージが進むよ。';
-    return '<div class="otomon-flow">' +
-        '<div class="ofl-title">🥚 孵化までの流れ</div>' +
-        '<div class="ofl-steps">' +
-          '<span class="' + cls(1) + '">①卵を拾う</span><span class="ofl-arrow">›</span>' +
-          '<span class="' + cls(2) + '">②目覚めアイテム</span><span class="ofl-arrow">›</span>' +
-          '<span class="' + cls(3) + '">③クエスト達成</span><span class="ofl-arrow">›</span>' +
-          '<span class="ofl-step">④誕生！</span>' +
-        '</div>' +
-        '<div class="ofl-hint">' + hint + '</div>' +
-      '</div>';
+  // 焚き火の renderCampfireEggArt と同じ画像・色。専用画像は砂漠の卵のみ。
+  const EGG_HABITAT_HUE = { forest: 65, cave: 245, snow: 185, desert: 305, ruins: 25, shore: 155, shrine: 220 };
+
+  function renderHomeEggCard() {
+    const body = document.getElementById('otomon-egg-card-body');
+    if (!body) return;
+
+    const egg = O.getWarmingEgg();
+    const hasEggs = O.listEggs().length > 0;
+    if (egg) {
+      const def = O.EGG_MASTER.find(x => x.id === egg.eggId);
+      const pipMins = def?.pipMins ?? O.WARM_MINS_PER_PIP;
+      const minutesLeft = Math.ceil((egg.goal - egg.gauge) * pipMins - (egg.warmMins || 0));
+      const timeText = minutesLeft > 0 ? 'あと' + minutesLeft + '分で生まれる' : '次の集中で生まれる';
+      const tint = egg.eggId === 'sand_egg' ? '' : ' campfire-egg-tinted';
+      const hue = EGG_HABITAT_HUE[def?.habitat] ?? 110;
+      body.innerHTML =
+        '<div class="oc-warming-egg">' +
+          '<img class="oc-egg-art' + tint + '" src="assets/eggs/sand_egg.webp" alt="" style="--campfire-egg-hue:' + hue + 'deg">' +
+          '<div class="otomon-egg-info">' +
+            '<div class="otomon-egg-name">' + (def?.name || '卵') + '</div>' +
+            warmingProgressHtml(egg) +
+            '<div class="otomon-egg-sub">' + timeText + '</div>' +
+          '</div>' +
+        '</div>';
+    } else {
+      body.innerHTML = '<div class="otomon-egg-sub">' +
+        (hasEggs ? '次の焚き火で卵を温めよう。' : 'すごろくで新しい卵を見つけよう。') + '</div>';
+    }
+    if (hasEggs) {
+      body.insertAdjacentHTML('beforeend', '<button class="oc-open-btn" id="oc-open-btn">📔 オトモン図鑑をひらく</button>');
+      body.querySelector('#oc-open-btn').addEventListener('click', openPanel);
+    }
+    document.getElementById('otomon-egg-card').style.display = '';
   }
 
   // ── オトモンの顔：画像があれば <img>、無ければ emoji（提案A）──
@@ -1649,9 +1644,7 @@
     return '<span>' + (o.emoji || '✨') + '</span>';
   }
 
-  // ── 描画：図鑑パネル（一覧モード ／ アイテム選択モード）──
-  let _pickEggUid = null;
-  let _pickMsg = '';
+  // ── 描画：図鑑パネル（一覧 ／ 詳細）──
   let _detailId = null;   // 詳細ビューで開いているオトモンid（null＝一覧）
   // ── お供詳細カード（bond段階・ゲージ・実績・ふれあう）──
   function buddyCardHtml() {
@@ -1687,11 +1680,10 @@
   function renderPanel() {
     const body = document.getElementById('otomon-panel-body');
     if (!body) return;
-    if (_pickEggUid) return renderPickView(body);
     if (_detailId)   return renderDetailView(body, _detailId);
 
     const eggs = O.listEggs();
-    const activeQ = O.getActiveQuest();
+    const warmingUid = O.getWarmingEgg()?.uid;
     const discovered = {};
     O.getDiscovered().forEach(o => { discovered[o.id] = o; });
 
@@ -1701,23 +1693,14 @@
     } else {
       eggsHtml = eggs.map(e => {
         const def = O.EGG_MASTER.find(x => x.id === e.eggId) || { name:'卵', emoji:'🥚' };
-        const pct = e.goal ? Math.round((e.gauge / e.goal) * 100) : 0;
-        const isActive = activeQ && !activeQ.done && activeQ.eggUid === e.uid;
-        const busy = activeQ && !activeQ.done && !isActive;
-        const sub = e.sleeping ? '💤 眠り中（また起こせます）'
-                  : e.usedItem ? ('孵化ゲージ ' + e.gauge + ' / ' + e.goal)
-                  : '目覚めアイテム未使用';
-        let action;
-        if (isActive)  action = '<span class="otomon-egg-tag">⚡ クエスト進行中</span>';
-        else if (busy) action = '<span class="otomon-egg-tag dim">他のクエスト進行中</span>';
-        else           action = '<button class="otomon-wake-btn" data-egg="' + e.uid + '">' + (e.sleeping ? '💤 起こす' : '🔆 目覚めアイテムを使う') + '</button>';
+        const progressOrButton = e.uid === warmingUid
+          ? warmingProgressHtml(e)
+          : '<button class="otomon-warm-btn" data-egg="' + e.uid + '">この卵を温める</button>';
         return '<div class="otomon-egg-row">' +
-            '<span class="otomon-egg-emoji">' + (e.sleeping ? '💤' : def.emoji) + '</span>' +
+            '<span class="otomon-egg-emoji">' + def.emoji + '</span>' +
             '<div class="otomon-egg-info">' +
               '<div class="otomon-egg-name">' + def.name + '</div>' +
-              '<div class="otomon-egg-sub">' + sub + '</div>' +
-              (e.usedItem ? '<div class="otomon-gauge"><div class="otomon-gauge-fill" style="width:' + pct + '%"></div></div>' : '') +
-              action +
+              progressOrButton +
             '</div>' +
           '</div>';
       }).join('');
@@ -1742,13 +1725,15 @@
     const zukanHint = got > 0 ? ' <span style="color:var(--text-dim);font-weight:400;">（タップでくわしく見られる）</span>' : '';
     body.innerHTML =
       buddyCardHtml() +
-      flowGuideHtml(eggs.length > 0, !!(activeQ && !activeQ.done)) +
+      (eggs.length ? '<div class="otomon-egg-sub">選んだ卵は、集中した時間で温まるよ。</div>' : '') +
       '<div class="otomon-section-title">🥚 手持ちの卵（' + eggs.length + '）</div>' + eggsHtml +
       '<div class="otomon-section-title" style="margin-top:18px;">📔 オトモン図鑑（' + got + ' / ' + all.length + '）' + zukanHint + '</div>' +
       '<div class="otomon-grid">' + grid + '</div>';
 
-    body.querySelectorAll('.otomon-wake-btn').forEach(b =>
-      b.addEventListener('click', () => { _pickEggUid = b.dataset.egg; _pickMsg = ''; renderPanel(); }));
+    body.querySelectorAll('.otomon-warm-btn').forEach(b =>
+      b.addEventListener('click', () => {
+        if (O.setWarming(b.dataset.egg)) renderPanel(); // ホームは保存時に refreshHome で更新。
+      }));
     body.querySelectorAll('.otomon-cell[data-otomon]').forEach(c =>
       c.addEventListener('click', () => { _detailId = c.dataset.otomon; renderPanel(); }));
     // 未発見セルは「押しても沈黙」だと壊れて見えるので、必ず反応を返す（名前は伏せる）
@@ -1756,33 +1741,6 @@
       c.addEventListener('click', () => showNudge('❓', 'まだ会っていないオトモンだよ。卵を孵すと図鑑に加わるよ。')));
     const touchBtn = document.getElementById('otomon-touch-btn');
     if (touchBtn) touchBtn.addEventListener('click', () => { O.touchActiveOtomon(); renderPanel(); });
-  }
-
-  // ── アイテム選択ビュー（卵に使う目覚めアイテムを選ぶ）──
-  function renderPickView(body) {
-    const e = O.getEgg(_pickEggUid);
-    if (!e) { _pickEggUid = null; return renderPanel(); }
-    const def = O.EGG_MASTER.find(x => x.id === e.eggId) || { name:'卵', emoji:'🥚' };
-    const owned = O.acceptedItems(e.uid)
-      .filter(it => it.questPool && O.getWakeCount(it.id) > 0)
-      .map(it => '<button class="otomon-item-btn" data-item="' + it.id + '">' +
-        it.emoji + ' ' + it.name + '<span class="oi-count">×' + O.getWakeCount(it.id) + '</span></button>').join('');
-    body.innerHTML =
-      '<button class="otomon-back" id="otomon-back-btn">← もどる</button>' +
-      (_pickMsg ? '<div class="otomon-pick-msg">' + _pickMsg + '</div>' : '') +
-      '<div class="otomon-section-title" style="margin-top:8px;">' + def.emoji + ' ' + def.name + ' に使う目覚めアイテム</div>' +
-      '<div class="otomon-egg-sub" style="margin-bottom:12px;">使うと現実のオトモンクエストが発生します（1個消費）。</div>' +
-      (owned || '<div class="otomon-empty">使える目覚めアイテムを持っていません。<br>コンソールで Otomon.grantWakeItem(&quot;echo_flute&quot;,3) で補充できます。</div>');
-    document.getElementById('otomon-back-btn').addEventListener('click', () => { _pickEggUid = null; _pickMsg = ''; renderPanel(); });
-    body.querySelectorAll('.otomon-item-btn').forEach(b =>
-      b.addEventListener('click', () => useItemOnEgg(_pickEggUid, b.dataset.item)));
-  }
-
-  function useItemOnEgg(eggUid, itemId) {
-    const r = O.useWakeItem(eggUid, itemId);
-    if (r && r.error) { _pickMsg = r.error; renderPanel(); return; }
-    _pickEggUid = null; _pickMsg = '';
-    closePanel();   // ホームにクエストカードが出る（notifyChange で自動描画）
   }
 
   // ── 描画：オトモン詳細ビュー（図鑑のセルをタップ → その子のページ）──
@@ -2253,14 +2211,14 @@
   }
   function closeBondUp() { Overlay.close('otomon-bondup-overlay'); }
 
-  function openPanel()  { injectAll(); _pickEggUid = null; _pickMsg = ''; _detailId = null; renderPanel(); Overlay.open('otomon-overlay'); }
+  function openPanel()  { injectAll(); _detailId = null; renderPanel(); Overlay.open('otomon-overlay'); }
   // 特定の子の詳細をいきなり開く（カレンダーを走っているオトモンをタップしたとき用）。
   // idが図鑑に無ければ renderDetailView 側で一覧に戻るので、ここでは検査しない。
   function openPanelAt(id) {
-    injectAll(); _pickEggUid = null; _pickMsg = ''; _detailId = id || null;
+    injectAll(); _detailId = id || null;
     renderPanel(); Overlay.open('otomon-overlay');
   }
-  function closePanel() { _pickEggUid = null; _pickMsg = ''; _detailId = null; Overlay.close('otomon-overlay'); }
+  function closePanel() { _detailId = null; Overlay.close('otomon-overlay'); }
 
   function refreshHome() {
     renderHomeBuddyCard(); renderHomeEggCard(); renderQuestCard();
