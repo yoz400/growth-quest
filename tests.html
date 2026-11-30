@@ -288,6 +288,8 @@
       localStorage.clear();
       localStorage.setItem('gq_summoned', '1');
       localStorage.setItem('gq_guide_tutorial_seen', '1');
+      // ログインボーナスが先に開くと、焚き火はそれが閉じるまで待つ（仕様）。ここでは出さない
+      localStorage.setItem('gq_loginbonus_seen', win.todayKey());
       localStorage.setItem('gq_timer_session', JSON.stringify({
         state: 'paused', mode: 'quick', pausedSec: 298, startWall: null,
         genreId: 'default', sessionStartHour: 12
@@ -1120,8 +1122,8 @@
           assert(id.startsWith('time_') && text.length > 0, '妖精は時間帯の一言を話す');
           ids.push(id);
         }
-        assert(ids[0] !== ids[1], '新しい型を先に選ぶ');
-        assertEq(ids.slice(2), ids.slice(0, 2), '候補を使い切ったら最後に使った時点が古い型から選ぶ');
+        assertEq(new Set(ids.slice(0, 3)).size, 3, '新しい型を先に選ぶ');
+        assertEq(ids[3], ids[0], '候補を使い切ったら最後に使った時点が古い型から選ぶ');
       } finally { frame.remove(); }
     });
 
