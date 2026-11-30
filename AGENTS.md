@@ -47,6 +47,8 @@ claude-practice/
 python3 -m http.server 8123   # プロジェクト直下で
 ```
 ブラウザで `http://localhost:8123` を開く。
+立てる前に `lsof -nP -i :8123 | grep LISTEN` が0行か確かめる（別フォルダのサーバーが同じ番号にいると、
+古いJSがキャッシュに混ざる。docs/AI/FAILURES.md 2026-12-01）。
 スモークテスト: 起動 → タイマーSTART/STOP → 設定開閉 → 図鑑 → カレンダー →
 （localStorage.clear()して）召喚。コンソールエラーゼロを確認。
 node は未インストール（構文チェックは jsc かブラウザで）。

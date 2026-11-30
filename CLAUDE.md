@@ -42,6 +42,9 @@ claude-practice/
 - **プレビュー**: `preview_start` のサーバーはサンドボックス制約でファイルを読めない（全404）。
   Bashで `python3 -m http.server 8123` を run_in_background で立て、
   preview_eval で `location.href='http://localhost:8123/index.html'` に向ける
+  ⚠️ **立てる前に `lsof -nP -i :8123 | grep LISTEN` が0行か確かめる**。同じ番号で別フォルダの
+  サーバーが動いていると、ブラウザが時々そちらに繋ぎ、**古いJSがキャッシュに残って**
+  「今のコードでは起こりえない動き」をする（12-01: 古いコピーの boot.js が混ざりテスト1件が失敗。FAILURES 参照）
 - **新規ユーザー検証**: preview上で `localStorage.clear()` → reload（実データはヨージの
   各端末にあるので消えない）
 - 構文チェック: node未インストール。ブラウザ実行とコンソールエラー確認で代替
