@@ -53,11 +53,20 @@ document.getElementById('skill-overlay').addEventListener('click', e => {
 applySettings();
 // 誤操作リロード（下スワイプ更新・戻るボタン等）で消えた実行中/一時停止中のタイマーを復元
 // applySettings() の後に呼ぶ（そうしないとモードタブの初期化で上書きされる）。
-// ⚠ さらに setTimeout(0) で「全ファイルの読み込み後」まで遅らせる。
+// ⚠ さらに「全ファイルの読み込み後」まで遅らせる。
 //    復元した時点で目標時間を過ぎていると、その場で completeSession() が走る。
 //    ここで即実行すると boot.js の後半（GQ.on('session:complete') のタイムログ自動記録）や
 //    otomon.js（window.Otomon）がまだ登録されておらず、日レビューに何も残らない事故になる。
-setTimeout(restoreTimerSession, 0);
+// ⚠ setTimeout(0) では足りない（2026-12-01 実測）。otomon.js のダウンロードを待つ間に
+//    タイマーが先に走り、卵の温め・なつき度・孵化クエストが黙って飛んでいた（版を出した直後の初回起動で起きる）。
+afterAllScripts(() => restoreTimerSession());
+
+// 全スクリプトの実行が終わってから fn を呼ぶ（DOMContentLoaded＝最後の otomon.js まで実行済みの合図）。
+// 登録した順に呼ばれるので、上の復元 → ログインボーナスの待機開始、の順は崩れない。
+function afterAllScripts(fn) {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => fn(), { once: true });
+  else setTimeout(() => fn(), 0);
+}
 // すごろく遡及初期化: 初回ロード時、既存セッション数分だけマスを進める
 if (!sugorokuData.initialized) {
   sugorokuData.pos = Math.min(data.sessions, 99);
@@ -3317,12 +3326,13 @@ function maybeShowLoginBonus() {
   // 久しぶりに戻ってきた日は「おかえり」画面に差し替える（喪失の通知を最初に出さない）
   if (_isComebackToday()) renderComebackWelcome(_daysSinceLastStudy(), reward);
   else                    renderLoginBonus(streak, reward);
-  // 中身（連続日数・おかえり判定）は起動時点で決め、開くのだけ待つ
-  _openLoginBonusWhenClear(today, 0);
+  // 中身（連続日数・おかえり判定）は起動時点で決め、開くのだけ待つ。
+  // 待ち始めるのは時間切れの集中の復元より後（afterAllScripts は登録順。復元が先に焚き火を開く）
+  afterAllScripts(() => _openLoginBonusWhenClear(today, 0));
 }
 
 // ⚠️ 他の画面が開いている間は重ねずに待つ（2026-11-02 ヨージ報告「ボーナスが2回表示される」）。
-//    起動時に、閉じている間に時間が来たセッションを復元すると（restoreTimerSession, setTimeout 0）
+//    起動時に、閉じている間に時間が来たセッションを復元すると（restoreTimerSession, afterAllScripts）
 //    その場で告が開く。先にボーナスを開いていると、告が「上」に積まれてボーナスは inert
 //    （見えるのに押せない）になって消え、告と世界樹を閉じたあとに受け取られないまま再登場していた。
 //    告→世界樹の間は 420ms だけ何も開いていない瞬間があるので、500ms 間隔で
