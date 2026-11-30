@@ -223,7 +223,7 @@ addTest('焚き火: ログインボーナスと重なっても押せる', ...); 
 ### Task 9: 記録と仕上げ（クロ）
 
 - [x] **Step 1:** `docs/architecture_review.md` §6 の台帳に `gq_eggs.warming/warmMins`・`gq_otomon.recentLines/starterGranted`・`gq_settings.animJourneyMigrated` を追記
-- [ ] **Step 2:** 試作の文言（仮）を、チャッピー下書き→ヨージ確認の40個前後に差し替える（`LINE_TEMPLATES`）
+- [x] **Step 2:** 試作の文言（仮）を、チャッピー下書き→ヨージ確認の40個前後に差し替える（`LINE_TEMPLATES`）
 - [x] **Step 3:** ヨージのデータ（`growth-quest-backup-20261122.json`）を検証用ブラウザに入れ、焚き火→孵化→次の卵→旅を通しで操作。スマホ幅でスクショ
 - [x] **Step 4:** `docs/AI/CURRENT.md`（60行以内）・`DECISIONS.md`・必要なら `FAILURES.md` を更新
-- [ ] **Step 5:** Commit・push・本番で `version.json` を確認
+- [x] **Step 5:** Commit・push・本番で `version.json` を確認
