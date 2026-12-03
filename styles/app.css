@@ -6474,6 +6474,25 @@ body.eq-mood-galaxy    .anim-wrap::after {
 }
 
 .campfire-line { font-weight: 700; line-height: 1.65; }
+.campfire-recall { margin-top: 6px; }
+.recall-body {
+  margin: 0;
+  white-space: pre-wrap;
+  /* 9.5em だと 390×844 で「閉じる」が画面外へ押し出された。長い学びは箱の中でスクロール */
+  max-height: 6em;
+  overflow-y: auto;
+}
+.recall-source { margin-top: 4px; color: #ffcf8a; font-size: .8rem; }
+.recall-answers { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.campfire-recall button {
+  min-height: 44px;
+  padding: 4px 12px;
+  border: 1px solid #8a6a52;
+  border-radius: 10px;
+  background: #3a2533;
+  color: #ffcf8a;
+}
+
 .campfire-arrow {
   position: absolute;
   right: 12px;

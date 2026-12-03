@@ -751,6 +751,12 @@ function resetCampfireStage(panel) {
   panel.querySelector('.hatch-card').hidden = true;
   panel.querySelector('.campfire-pick').hidden = true;
   panel.querySelector('.campfire-pick-slot').hidden = true;
+  const recallBox = panel.querySelector('.campfire-recall');
+  recallBox.hidden = true;
+  recallBox.querySelector('.recall-flip').hidden = false;
+  recallBox.querySelector('.recall-open').hidden = true;
+  recallBox.querySelector('.recall-answers').hidden = false;
+  for (const button of recallBox.querySelectorAll('button')) button.onclick = null;
   panel.querySelector('#koku-heading').textContent = '今日の焚き火';
 }
 
@@ -845,6 +851,31 @@ function hatchFullCampfire(renderArgs) {
   return true;
 }
 
+function renderCampfireRecall(box, card, line) {
+  const flip = box.querySelector('.recall-flip');
+  const opened = box.querySelector('.recall-open');
+  const answers = box.querySelector('.recall-answers');
+  const ok = box.querySelector('.recall-ok');
+  box.hidden = false;
+  flip.onclick = () => {
+    box.querySelector('.recall-body').textContent = card.body;
+    box.querySelector('.recall-source').textContent = `🌳 ${card.source}`;
+    flip.hidden = true;
+    opened.hidden = false;
+    ok.focus({ preventScroll: true });
+  };
+  const answer = (ans, replies) => {
+    if (opened.hidden || answers.hidden) return;
+    answerRecall(card.id, ans, todayKey());
+    answers.hidden = true;
+    line.textContent = replies[Math.floor(Math.random() * replies.length)];
+    document.getElementById('koku-close-btn').focus({ preventScroll: true });
+  };
+  ok.onclick = () => answer('ok', ['ちゃんと残ってるね。', '覚えてたね。火が少し明るくなった。']);
+  box.querySelector('.recall-shaky').onclick = () =>
+    answer('shaky', ['また今度、いっしょに思い出そう。', 'あやしいくらいが、思い出しどきだよ。']);
+}
+
 function renderCampfire(renderArgs) {
   const { mins, breakMins, kind, firstTodayXp, newBadges } = renderArgs;
   const panel = document.getElementById('koku-content');
@@ -875,6 +906,20 @@ function renderCampfire(renderArgs) {
   }
 
   const today = todayKey();
+  const now = new Date();
+  const warmForEgg = egg && warm?.uid === egg.uid ? warm : null;
+  const full = Boolean(egg && egg.gauge >= egg.goal);
+  const opensEggPicker = warmForEgg?.autoPicked && !starterJustGiven;
+  let weekStart = null;
+  let recall = null;
+  if (!renderArgs.lineDone) {
+    recordWeekPos(getWeekKey(now), sugorokuData.pos);
+    if (!opensEggPicker || full) {
+      weekStart = buildWeekStart(now);
+      recall = pickRecallForToday(today);
+    }
+    renderArgs.lineDone = true;
+  }
   const previousDay = Object.keys(data.history).filter(day => day < today && data.history[day] > 0).sort().pop();
   const daysAway = previousDay ? (Date.parse(today) - Date.parse(previousDay)) / 86400000 : 0;
   const yesterdayGenres = daysAway === 1 ? data.historyDetails?.[previousDay]?.genres : null;
@@ -884,12 +929,21 @@ function renderCampfire(renderArgs) {
     mins: yesterdayMins ?? data.history[previousDay],
   } : null;
   const line = O?.composeLine?.({
-    speaker, tierName: touch?.tier?.name, hour: new Date().getHours(), mins,
-    firstToday: firstTodayXp > 0, daysAway, warm: egg && warm?.uid === egg.uid ? warm : null,
-    hatched: null, yesterday, eggless, starterJustGiven,
+    speaker, tierName: touch?.tier?.name, hour: now.getHours(), mins,
+    firstToday: firstTodayXp > 0, daysAway,
+    warm: full ? { ...warmForEgg, full, uid: egg.uid, eggId: egg.eggId } : warmForEgg,
+    hatched: null, yesterday, eggless, starterJustGiven, weekStart, recall,
   });
   panel.querySelector('.campfire-speaker').textContent = speaker.name;
-  panel.querySelector('.campfire-line').textContent = line?.text || `${mins}分、よく歩いたね。`;
+  const lineText = panel.querySelector('.campfire-line');
+  lineText.textContent = line?.text || `${mins}分、よく歩いたね。`;
+  const recallBox = panel.querySelector('.campfire-recall');
+  recallBox.hidden = true;
+  if (line?.topic === 'week_start') markWeekStartSaid(weekStart.weekKey);
+  if (line?.topic === 'recall') {
+    markRecallShown(today);
+    renderCampfireRecall(recallBox, recall, lineText);
+  }
 
   document.getElementById('koku-minutes').textContent = mins;
   document.getElementById('koku-xp').textContent = `+${mins} XP`;

@@ -3033,6 +3033,12 @@
   }
 
   const LINE_TEMPLATES = [
+    { id:'week_start_1', topic:'week_start', text:'先週は{studyDays}日、{time}歩いたね。{place}' },
+    { id:'week_start_2', topic:'week_start', text:'先週の旅は{time}。{place}' },
+    { id:'week_start_3', topic:'week_start', text:'{studyDays}日ぶんの足あとが、先週に残っているよ。{place}' },
+    { id:'recall_1', topic:'recall', text:'{when}のきみが世界樹に残した「{cue}」。覚えてる？' },
+    { id:'recall_2', topic:'recall', text:'「{cue}」……{when}の焚き火で書いていたね。中身、出てくる？' },
+    { id:'recall_3', topic:'recall', text:'世界樹に残っている「{cue}」。どんなことだったっけ。' },
     { id:'starter_given', topic:'starter_given', text:'よくがんばったね。この卵を預けるよ。この卵だけ、10分の集中で1目盛り温まるんだ。' },
     { id:'first_hatch_farewell', topic:'first_hatch_farewell', text:'これからは、この子がきみと歩くよ。わたしは世界樹のそばにいるね。' },
     { id:'hatched_1', topic:'hatched', text:'{name}、はじめまして。ここはあたたかいよ。' },
@@ -3076,7 +3082,7 @@
   ];
 
   function composeLine(ctx) {
-    const { speaker, tierName, hour, warm, hatched, yesterday } = ctx;
+    const { speaker, tierName, hour, warm, hatched, yesterday, weekStart, recall } = ctx;
     const eggDef = O.EGG_MASTER.find(egg => egg.id === warm?.eggId);
     const pipsLeft = warm ? warm.goal - warm.after : 0;
     const event = [
@@ -3085,8 +3091,10 @@
       [hatched, 'hatched'],
       [warm?.full, 'warm_full'],
       [pipsLeft === 1, 'warm_near'],
-      [ctx.mins >= 50, 'long_focus'],
+      [weekStart, 'week_start'],
       [ctx.daysAway >= 2, 'return'],
+      [recall, 'recall'],
+      [ctx.mins >= 50, 'long_focus'],
       [ctx.firstToday, 'first_today'],
       [ctx.eggless, 'eggless'],
     ].find(([applies]) => applies)?.[1];
@@ -3115,12 +3123,21 @@
       mins: selected.topic === 'yesterday' ? yesterday.mins : ctx.mins,
       genre: yesterday?.genre,
       days: ctx.daysAway,
+      studyDays: weekStart?.studyDays,
+      time: weekStart?.time,
+      place: weekStart?.place,
+      cue: recall?.cue,
+      when: recall?.when,
       memory,
       buddy,
     };
     const text = selected.text;
     O.pushRecentLine(selected.id);
-    return { id: selected.id, text: text.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? '').replace(/[{}]/g, '') };
+    return {
+      id: selected.id,
+      text: text.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? '').replace(/[{}]/g, ''),
+      topic: selected.topic,
+    };
   }
   O.composeLine = composeLine;
 

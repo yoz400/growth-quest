@@ -7,6 +7,150 @@ let rvWeekKey = '';        // 現在開いている週
 let rvPeriod = 'week';     // 'day' | 'week' | 'month' | 'custom'
 let rvAnchor = new Date(); // 日次/月次の基準日
 
+// ── 思い出す焚き火（gq_recall） ──────────────────────────
+function recallLoad() {
+  const defaults = { notes: {}, shownDay: '', weekSaid: '', weekPos: {} };
+  try {
+    const state = JSON.parse(localStorage.getItem('gq_recall'));
+    const isRecord = value => value && typeof value === 'object' && !Array.isArray(value);
+    if (isRecord(state) && isRecord(state.notes) && isRecord(state.weekPos)
+        && typeof state.shownDay === 'string' && typeof state.weekSaid === 'string') {
+      return state;
+    }
+  } catch {}
+  return defaults;
+}
+
+function recallSave(state) {
+  safeSetItem('gq_recall', JSON.stringify(state));
+}
+
+function recallNoteId(skillKey, createdAt) {
+  return `${skillKey}|${createdAt}`;
+}
+
+function recallDaysBetween(fromKey, toKey) {
+  // 日付キーをUTCの真夜中として比較し、夏時間による23・25時間の日を避ける。
+  return (Date.parse(toKey) - Date.parse(fromKey)) / 86400000;
+}
+
+function recallAddDays(key, n) {
+  const date = new Date(key);
+  date.setUTCDate(date.getUTCDate() + n);
+  return date.toISOString().slice(0, 10);
+}
+
+function chooseRecall(todayKey, notesObj, state, genreList) {
+  const candidates = [];
+  for (const [skillKey, notes] of Object.entries(notesObj)) {
+    if (!Array.isArray(notes)) continue;
+    const separator = skillKey.lastIndexOf('_');
+    const genreId = separator < 0 ? '' : skillKey.slice(0, separator);
+    const genre = genreList.find(entry => entry.id === genreId)?.name || '学習';
+    for (const note of notes) {
+      if (typeof note?.text !== 'string' || !note.text.trim()) continue;
+      const written = new Date(note.createdAt);
+      if (!Number.isFinite(written.getTime())) continue;
+      const writtenKey = dkey(written);
+      const age = recallDaysBetween(writtenKey, todayKey);
+      const id = recallNoteId(skillKey, note.createdAt);
+      const record = state.notes[id];
+      if (age < 7 || record?.stage === 2 || record?.due > todayKey) continue;
+
+      const month = written.getMonth() + 1;
+      const date = `${month}/${written.getDate()}`;
+      const lines = note.text.split(/\r?\n/);
+      const first = lines.findIndex(line => line.trim());
+      const rest = lines.slice(first + 1);
+      const multiline = rest.some(line => line.trim());
+      const cue = multiline ? lines[first].trim() : `${genre}で${date}に書いたこと`;
+      const chars = Array.from(cue);
+      const when = age < 14 ? '先週' : age < 30 ? `${Math.floor(age / 7)}週間前` : `${month}月`;
+      const priority = record?.ans === 'shaky' ? 0 : !record && age < 14 ? 1 : 2;
+      candidates.push({
+        priority, writtenAt: written.getTime(), due: record?.due ?? recallAddDays(writtenKey, 7),
+        card: {
+          id, cue: chars.length > 20 ? chars.slice(0, 20).join('') + '…' : cue,
+          body: multiline ? rest.join('\n') : note.text, source: `${genre}・${date}`, when,
+        },
+      });
+    }
+  }
+  candidates.sort((a, b) => a.priority - b.priority || (a.priority === 1
+    ? b.writtenAt - a.writtenAt : a.due.localeCompare(b.due)));
+  return candidates[0]?.card ?? null;
+}
+
+function pickRecallForToday(todayKey) {
+  const state = recallLoad();
+  if (state.shownDay === todayKey) return null;
+  return chooseRecall(todayKey, skillNotes, state, genres);
+}
+
+function markRecallShown(todayKey) {
+  const state = recallLoad();
+  state.shownDay = todayKey;
+  recallSave(state);
+}
+
+function answerRecall(noteId, ans, todayKey) {
+  const state = recallLoad();
+  const previous = state.notes[noteId];
+  if (previous?.stage === 2) return;
+  const stage = (previous?.stage ?? 0) + (ans === 'ok' ? 1 : 0);
+  const due = stage === 2 ? todayKey : recallAddDays(todayKey, ans === 'ok' ? 30 : 7);
+  state.notes[noteId] = { stage, due, last: todayKey, ans };
+  recallSave(state);
+}
+
+function buildWeekStart(now) {
+  const weekKey = getWeekKey(now);
+  const state = recallLoad();
+  if (state.weekSaid === weekKey) return null;
+  const prev = getPrevWeekKey(weekKey);
+  const { studyDays, totalMins } = analyzeWeek(prev);
+  if (totalMins === 0) return null;
+
+  const from = state.weekPos[prev];
+  const to = state.weekPos[weekKey] ?? sugorokuData.pos;
+  let place = '';
+  if (from > 0 && to > 0) {
+    const areas = window.Areas;
+    const start = areas.continentForStage(sgGetStage(from));
+    const end = areas.continentForStage(sgGetStage(to));
+    if (start.id !== end.id) {
+      place = `${start.name}から${end.name}へ。`;
+    } else {
+      const startArea = areas.areaOf(sgGetCellNum(from), start.id);
+      const endArea = areas.areaOf(sgGetCellNum(to), end.id);
+      place = startArea.id === endArea.id
+        ? `${startArea.name}をゆっくり歩いた。`
+        : `${startArea.name}から${endArea.name}まで。`;
+    }
+  }
+  return { weekKey, studyDays, time: fmtHoursJa(totalMins), place };
+}
+
+function recordWeekPos(weekKey, pos) {
+  const state = recallLoad();
+  if (Object.hasOwn(state.weekPos, weekKey)) return;
+  state.weekPos[weekKey] = pos;
+  const weeks = Object.keys(state.weekPos).sort();
+  for (const oldWeek of weeks.slice(0, -8)) delete state.weekPos[oldWeek];
+  recallSave(state);
+}
+
+function markWeekStartSaid(weekKey) {
+  const state = recallLoad();
+  state.weekSaid = weekKey;
+  recallSave(state);
+}
+
+function fmtHoursJa(mins) {
+  if (mins < 60) return `${mins}分`;
+  return `${Math.floor(mins / 60)}時間${mins % 60 ? `${mins % 60}分` : ''}`;
+}
+
 (function () {
 let calYear  = new Date().getFullYear();
 let calMonth = new Date().getMonth(); // 0-based
@@ -851,11 +995,8 @@ function fmtMins(m) {
 // ── ストレージ ────────────────────────────────────────────
 function loadReviews()       { try { return JSON.parse(localStorage.getItem('gq_reviews') || '{}');  } catch { return {}; } }
 function saveReviews()       { safeSetItem('gq_reviews', JSON.stringify(weeklyReviews)); }
-function loadReviewStatus()  { try { return JSON.parse(localStorage.getItem('gq_rv_status') || '{"skips":0}'); } catch { return {skips:0}; } }
-function saveReviewStatus()  { safeSetItem('gq_rv_status', JSON.stringify(reviewStatus)); }
 
 weeklyReviews        = loadReviews();
-let reviewStatus     = loadReviewStatus();
 let rvGoalMins       = 0;
 let rvGoalBadge      = '';
 let rvViewMode       = 'current'; // 'current' | 'past'
@@ -1644,10 +1785,8 @@ function renderReviewFooter(isPast) {
   {
     const isExisting = !!weeklyReviews[rvWeekKey];
     footer.innerHTML = `
-      <button class="review-btn-secondary" id="review-skip-btn">後で見る</button>
       <button class="review-btn-primary"   id="review-save-btn">${isExisting ? '更新して閉じる' : '保存して完了'}</button>
     `;
-    document.getElementById('review-skip-btn').addEventListener('click', skipReview);
     document.getElementById('review-save-btn').addEventListener('click', saveAndCloseReview);
   }
 }
@@ -2207,20 +2346,10 @@ function saveAndCloseReview() {
     snapshot: { totalMins: an.totalMins, sessions: an.sessions, studyDays: an.studyDays },
   };
   saveReviews();
-  reviewStatus.skips = 0;
-  saveReviewStatus();
   Overlay.close('review-overlay');
   setReviewDot(false);
   // 自信ゲージ: 新規保存のときだけ +5
   if (_isFirstSaveForWeek) addConfidence(5, 'weekly_review');
-}
-
-function skipReview() {
-  reviewStatus.skips = (reviewStatus.skips || 0) + 1;
-  reviewStatus.lastSkipped = rvWeekKey;
-  saveReviewStatus();
-  Overlay.close('review-overlay');
-  setReviewDot(true);
 }
 
 // ── 過去レビュー一覧 ─────────────────────────────────────
@@ -2260,27 +2389,7 @@ function getReviewTarget() {
 }
 
 function checkWeeklyReviewTrigger() {
-  // レビュー機能が未解放（4セッション未満）の間は、ドットも自動プロンプトも出さない
-  // ※ featUnlocks(boot.js) はこの関数の初回呼び出し時点で未初期化のため、localStorage を直接見る
-  try {
-    const unlocked = JSON.parse(localStorage.getItem('gq_unlocks') || '[]');
-    if (!unlocked.includes('review')) return;
-  } catch (e) { return; }
-  if (localStorage.getItem('gq_summoned') !== '1') return;
-  // 通知ドット: 前の週がまだ未レビューなら表示
-  const prevD = new Date(); prevD.setDate(prevD.getDate()-7);
-  const prevWk = getWeekKey(prevD);
-  setReviewDot(hasReviewRecords(prevWk) && !weeklyReviews[prevWk]);
-
-  const target = getReviewTarget();
-  if (!target) return;
-  if (!hasReviewRecords(target)) return;
-  if (weeklyReviews[target]) { setReviewDot(false); return; }
-
-  const isForced = (reviewStatus.skips || 0) >= 4;
-  if (!isForced && reviewStatus.lastSkipped === target) return;
-
-  setTimeout(() => showReviewAutoPrompt(target), 2200);
+  setReviewDot(false);
 }
 
 // ⚠️ この帯は OverlayManager の外にいる浮きカード（body直下・position:fixed）。
@@ -2290,7 +2399,7 @@ function checkWeeklyReviewTrigger() {
 //    出す瞬間に1回 Overlay.topId() を見るだけでは足りない。
 //    **出したあとでモーダルが開く**向きの事故は防げないため（FAILURES 2026-08-23、
 //    #update-bar が同じ穴を踏んだ）、定期的に見張って出し入れする。
-const REVIEW_PROMPT_AUTO_HIDE_MS = 12000;  // 押されなければ静かに引っ込む（ドットは残る）
+const REVIEW_PROMPT_AUTO_HIDE_MS = 12000;  // 押されなければ静かに引っ込む
 const REVIEW_PROMPT_WATCH_MS     = 800;    // モーダルの開閉を見張る間隔
 let _reviewPromptHideTimer = null;
 let _reviewPromptKeeper    = null;
@@ -2325,11 +2434,7 @@ function _syncReviewPrompt() {
     prompt.classList.add('show');
     // 実際に見えている時間で数える（モーダルに隠された時間は数えない）
     clearTimeout(_reviewPromptHideTimer);
-    _reviewPromptHideTimer = setTimeout(() => {
-      // 見逃した扱い。skips は増やさず、ドットだけ残す
-      _endReviewPrompt();
-      setReviewDot(true);
-    }, REVIEW_PROMPT_AUTO_HIDE_MS);
+    _reviewPromptHideTimer = setTimeout(_endReviewPrompt, REVIEW_PROMPT_AUTO_HIDE_MS);
   } else {
     // モーダルに隠されただけ。_reviewPromptWk は残すので、閉じればまた出る
     clearTimeout(_reviewPromptHideTimer);
@@ -2361,13 +2466,7 @@ function showReviewAutoPrompt(wk) {
     // 「今週の学習を振り返りませんか？」と誘っておいて日タブを開かない
     openReviewModal(wk, 'week');
   };
-  document.getElementById('review-prompt-dismiss').onclick = () => {
-    _endReviewPrompt();
-    reviewStatus.lastSkipped = wk;
-    reviewStatus.skips = (reviewStatus.skips||0) + 1;
-    saveReviewStatus();
-    setReviewDot(true);
-  };
+  document.getElementById('review-prompt-dismiss').onclick = () => _endReviewPrompt();
 
   _reviewPromptWk = wk;
   if (!_reviewPromptKeeper) _reviewPromptKeeper = setInterval(_syncReviewPrompt, REVIEW_PROMPT_WATCH_MS);
@@ -2396,6 +2495,8 @@ window.testCloudNotify = testCloudNotify;
 window.addPlannerTask = addPlannerTask;
 window.renderCalendar = renderCalendar;
 window.getWeekKey = getWeekKey;
+window.getPrevWeekKey = getPrevWeekKey;
+window.analyzeWeek = analyzeWeek;
 window.getWeekDates = getWeekDates;
 window.dowIndex = dowIndex;
 window.analyzeDays = analyzeDays;

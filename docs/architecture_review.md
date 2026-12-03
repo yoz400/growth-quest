@@ -114,7 +114,7 @@
 | オトモン | gq_otomon（nushiGranted: ぬしの卵を渡し済みの大陸ID配列。卵・孵化記録の nushiOf も併用して二重配布を防ぐ／recentLines: 焚き火の一言の直近の型ID。同じ型を続けて出さない／starterGranted: はじまりの卵を渡し済み。2026-11-30）, gq_eggs（各卵に warming: 温め中の印（1個だけ）／warmMins: 次の目盛りまでの持ち越し分。眠り sleeping は廃止し起こした状態へ戻す。2026-11-30 焚き火と旅）, gq_wake_items, gq_hatch_quest（新しくは出ない。進行中の生活クエストを最後までやるためだけに残す）, gq_milestone_rewards（節目の特別報酬を配ったか。バッジは再発火しないので遡って1回だけ配るために要る） |
 | ギルド | gq_guild |
 | 手帳/タイムログ | gq_planner, gq_planner_fired, gq_day_log, gq_day_templates, gq_tl_punch, gq_tl_routine, gq_tl_routine_days |
-| レビュー | gq_reviews, gq_rv_status |
+| レビュー | gq_reviews, gq_rv_status（2026-12-04 から書かない。値は残す）, gq_recall（思い出す焚き火: notes{noteId:{stage,due,last,ans}}・shownDay・weekSaid・weekPos。設計書 2026-12-04-weekly-review-recall-design.md §5） |
 | ログイン演出 | gq_login_last, gq_login_streak, gq_loginbonus_seen |
 | その他 | gq_badges, gq_confidence_rewards, gq_cloud_url, gq_header_luxe, gq_home_tab |
 

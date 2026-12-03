@@ -340,41 +340,6 @@
       }
     });
 
-    addTest('レビュー通知は記録のある週だけ表示し、モーダル中は隠れる', async () => {
-      for (const hasRecords of [false, true]) {
-        localStorage.clear();
-        localStorage.setItem('gq_summoned', '1');
-        localStorage.setItem('gq_guide_tutorial_seen', '1');
-        localStorage.setItem('gq_unlocks', JSON.stringify(['review']));
-        localStorage.setItem('gq_data', JSON.stringify({
-          sessions: 4, history: hasRecords ? { '2026-10-18': 5 } : {}
-        }));
-        const review = await openAppFrame();
-        const w = review.contentWindow, d = review.contentDocument;
-        const RealDate = w.Date;
-        try {
-          w.Overlay.close('login-bonus-overlay');
-          w.Date = class extends RealDate {
-            constructor(...args) { super(...(args.length ? args : ['2026-10-18T21:00:00'])); }
-          };
-          w.checkWeeklyReviewTrigger();
-          await wait(2600);
-          const p = d.getElementById('review-prompt');
-          assertEq(p.classList.contains('show'), hasRecords, '対象週の記録と表示');
-          if (hasRecords) {
-            d.getElementById('settings-btn').click();
-            await wait(900);
-            assertEq(w.getComputedStyle(p).visibility, 'hidden', 'モーダル中の非表示');
-            d.getElementById('settings-close-btn').click();
-            await wait(900);
-            assertEq(w.getComputedStyle(p).visibility, 'visible', '閉じた後の再表示');
-            d.getElementById('review-prompt-open').click();
-            assert(d.getElementById('review-overlay').classList.contains('open'), '週次レビューへ移動');
-          }
-        } finally { w.Date = RealDate; review.remove(); }
-      }
-    });
-
     addTest('狭い画面・7ジャンルでも開始と終了ボタンが横にはみ出さない', async () => {
       localStorage.clear();
       localStorage.setItem('gq_summoned', '1');
@@ -689,7 +654,7 @@
 
     async function openCompletedCampfire({
       eggless = false, gauge = 0, eggs = eggless ? [] : [testEgg('a', { warming: true, gauge })],
-      withBuddy = true, items = {}, loginBonus = false, holdCampfire = false,
+      withBuddy = true, items = {}, loginBonus = false, holdCampfire = false, extraStorage = {},
     } = {}) {
       localStorage.clear();
       localStorage.setItem('gq_summoned', '1');
@@ -708,6 +673,7 @@
       ].join('-');
       localStorage.setItem('gq_loginbonus_seen', dayKey);
       if (loginBonus) localStorage.setItem('gq_login_last', dayKey);
+      Object.entries(extraStorage).forEach(([k, v]) => localStorage.setItem(k, v));
       savePausedCampfireTimer();
       const frame = await openAppFrame(390, 844);
       try {
@@ -1239,6 +1205,223 @@
           assert(node.clientWidth > 0 && node.scrollWidth <= node.clientWidth, `${node.id || node.className} が横にはみ出さない`);
         }
       } finally { frame.remove(); }
+    });
+
+    addTest('思い出す: 6日目は出ない・7日目から出る・空や卒業は出ない', async () => {
+      localStorage.clear();
+      const frame = await openAppFrame(); const w = frame.contentWindow;
+      try {
+        const notes = { g1_0: [
+          { text: '痙攣\n強直性\n間代性', createdAt: '2026-11-13T03:00:00.000Z' },
+          { text: '   ', createdAt: '2026-11-10T03:00:00.000Z' },
+        ] };
+        const genres = [{ id: 'g1', name: '救急' }];
+        const empty = w.recallLoad();
+        assertEq(w.chooseRecall('2026-11-19', notes, empty, genres), null, '6日目');
+        const c = w.chooseRecall('2026-11-20', notes, empty, genres);
+        assertEq([c.cue, c.body, c.source, c.when], ['痙攣', '強直性\n間代性', '救急・11/13', '先週'], '7日目');
+        const id = w.recallNoteId('g1_0', '2026-11-13T03:00:00.000Z');
+        const done = { ...empty, notes: { [id]: { stage: 2, due: '2026-11-01', last: '2026-11-01', ans: 'ok' } } };
+        assertEq(w.chooseRecall('2026-12-30', notes, done, genres), null, '卒業と空白は出ない');
+      } finally { frame.remove(); }
+    });
+
+    addTest('思い出す: 段階表（覚えてた→30日→卒業／あやしい→7日）', async () => {
+      localStorage.clear();
+      const frame = await openAppFrame(); const w = frame.contentWindow;
+      try {
+        w.answerRecall('k|t', 'shaky', '2026-12-01');
+        assertEq(w.recallLoad().notes['k|t'], { stage: 0, due: '2026-12-08', last: '2026-12-01', ans: 'shaky' }, 'あやしい');
+        w.answerRecall('k|t', 'ok', '2026-12-08');
+        assertEq(w.recallLoad().notes['k|t'], { stage: 1, due: '2027-01-07', last: '2026-12-08', ans: 'ok' }, '覚えてた1回目');
+        w.answerRecall('k|t', 'ok', '2027-01-07');
+        assertEq(w.recallLoad().notes['k|t'].stage, 2, '覚えてた2回目で卒業');
+      } finally { frame.remove(); }
+    });
+
+    addTest('思い出す: 選ぶ順番（あやしい→先週→在庫）と when', async () => {
+      localStorage.clear();
+      const frame = await openAppFrame(); const w = frame.contentWindow;
+      try {
+        const n = (d) => ({ text: '題' + d + '\n中身', createdAt: d + 'T03:00:00.000Z' });
+        const notes = { g1_0: [n('2026-09-01'), n('2026-11-20'), n('2026-11-22'), n('2026-11-01')] };
+        const g = [{ id: 'g1', name: '救急' }];
+        let st = w.recallLoad();
+        assertEq(w.chooseRecall('2026-11-30', notes, st, g).cue, '題2026-11-22', '先週の新しい順');
+        st = { ...st, notes: { [w.recallNoteId('g1_0', '2026-11-01T03:00:00.000Z')]: { stage: 0, due: '2026-11-29', last: '2026-11-22', ans: 'shaky' } } };
+        assertEq(w.chooseRecall('2026-11-30', notes, st, g).cue, '題2026-11-01', 'あやしいが最優先');
+        const only = { g1_0: [n('2026-09-01'), n('2026-11-10')] };
+        const c = w.chooseRecall('2026-11-30', only, w.recallLoad(), g);
+        assertEq([c.cue, c.when], ['題2026-09-01', '9月'], '在庫は古い順・30日以上は月');
+        assertEq(w.chooseRecall('2026-11-30', { g1_0: [n('2026-11-10')] }, w.recallLoad(), g).when, '2週間前', '14〜29日');
+      } finally { frame.remove(); }
+    });
+
+    addTest('思い出す: 1行だけ・先頭が空行・ジャンル削除・長い手がかり・ローカル日付', async () => {
+      localStorage.clear();
+      const frame = await openAppFrame(); const w = frame.contentWindow;
+      try {
+        const st = w.recallLoad();
+        const one = w.chooseRecall('2026-11-30', { gx_1: [{ text: 'ステロイドはバイタル変化を鈍らせる', createdAt: '2026-11-17T07:10:57.236Z' }] }, st, []);
+        assertEq([one.cue, one.body, one.source], ['学習で11/17に書いたこと', 'ステロイドはバイタル変化を鈍らせる', '学習・11/17'], '1行だけ・ジャンル無し');
+        const blank = w.chooseRecall('2026-11-30', { g1_0: [{ text: '\n  \n痙攣\n強直性', createdAt: '2026-11-17T07:00:00.000Z' }] }, st, [{ id: 'g1', name: '救急' }]);
+        assertEq([blank.cue, blank.body], ['痙攣', '強直性'], '先頭の空行を飛ばす');
+        const long = w.chooseRecall('2026-11-30', { g1_0: [{ text: 'あいうえおかきくけこさしすせそたちつてとなにぬねの\n中身', createdAt: '2026-11-17T07:00:00.000Z' }] }, st, []);
+        assertEq(long.cue, 'あいうえおかきくけこさしすせそたちつてと…', '20字で切る');
+        // 端末の日付で数える：ローカル 11/23 0:30 に書いたもの → 11/30 で7日目
+        const local = new Date(2026, 10, 23, 0, 30).toISOString();
+        assert(w.chooseRecall('2026-11-30', { g1_0: [{ text: 'a\nb', createdAt: local }] }, st, []), 'ローカル日付で7日目');
+      } finally { frame.remove(); }
+    });
+
+    addTest('思い出す: 1日1回・週の位置は8週まで・時間の書き方', async () => {
+      localStorage.clear();
+      const frame = await openAppFrame(); const w = frame.contentWindow;
+      try {
+        w.markRecallShown('2026-11-30');
+        assertEq(w.pickRecallForToday('2026-11-30'), null, '同じ日は出さない');
+        for (let i = 0; i < 10; i++) w.recordWeekPos(w.recallAddDays('2026-09-07', i * 7), 100 + i);
+        w.recordWeekPos('2026-09-07', 999);
+        w.recordWeekPos('2026-11-09', 1);
+        assertEq(Object.keys(w.recallLoad().weekPos).length, 8, '直近8週だけ');
+        assertEq(w.recallLoad().weekPos['2026-11-09'], 109, '既にある週は上書きしない');
+        assertEq([w.fmtHoursJa(500), w.fmtHoursJa(45), w.fmtHoursJa(120)], ['8時間20分', '45分', '2時間'], '時間');
+      } finally { frame.remove(); }
+    });
+
+    addTest('週はじめ: 先週の記録があれば1回だけ・大陸をまたぐ place', async () => {
+      localStorage.clear();
+      const frame = await openAppFrame(); const w = frame.contentWindow;
+      try {
+        const now = new Date(); const wk = w.getWeekKey(now); const prev = w.getPrevWeekKey(wk);
+        assertEq(w.buildWeekStart(now), null, '先週0分なら出ない');
+        // data・sugorokuData はトップレベルの let なので window から見えない → eval で触る
+        w.eval(`data.history['${prev}'] = 500; sugorokuData.pos = 806;`);
+        w.recordWeekPos(prev, 791);
+        const ws = w.buildWeekStart(now);
+        assertEq([ws.time, ws.place], ['8時間20分', '結びの大陸から習慣の大陸へ。'], '大陸をまたぐ');
+        w.markWeekStartSaid(wk);
+        assertEq(w.buildWeekStart(now), null, '同じ週は1回だけ');
+      } finally { frame.remove(); }
+    });
+
+    addTest('一言: 問いかけと週はじめの優先順位', async () => {
+      const frame = await openEggFrame([]);
+      try {
+        const O = frame.contentWindow.Otomon;
+        const recall = { id: 'k|t', cue: '痙攣', body: '強直性', source: '救急・11/13', when: '先週' };
+        const weekStart = { studyDays: 6, time: '8時間20分', place: '竜の渓谷から大ギルドの塔まで。' };
+        assertEq(O.composeLine({ ...lineContext, recall, firstToday: true, mins: 60 }).topic, 'recall', '今日はじめて・50分以上より問いかけ');
+        assertEq(O.composeLine({ ...lineContext, recall, daysAway: 3 }).topic, 'return', '久しぶりは問いかけより上');
+        assertEq(O.composeLine({ ...lineContext, recall, weekStart }).topic, 'week_start', '週はじめは問いかけより上');
+        assertEq(O.composeLine({ ...lineContext, recall, weekStart, warm: { full: true } }).topic, 'warm_full', '卵満タンが最上位側');
+        const r = O.composeLine({ ...lineContext, recall });
+        assert(r.text.includes('痙攣') && !r.text.includes('{'), '手がかりを差し込む');
+        const ws = O.composeLine({ ...lineContext, weekStart: { ...weekStart, place: '' } });
+        assert(!ws.text.includes('{') && !ws.text.includes('。。'), 'place が空でも文が崩れない');
+      } finally { frame.remove(); }
+    });
+
+    const oldNote = (days, text = '痙攣\n強直性\n間代性') => {
+      const d = new Date(); d.setDate(d.getDate() - days);
+      return JSON.stringify({ test_0: [{ text, createdAt: d.toISOString() }] });
+    };
+
+    addTest('思い出す焚き火: 問いかけ→めくる→覚えてた', async () => {
+      const frame = await openCompletedCampfire({ eggless: true, extraStorage: { gq_skill_notes: oldNote(8) } });
+      try {
+        const doc = frame.contentDocument;
+        const box = doc.querySelector('#koku-content .campfire-recall');
+        assert(!box.hidden, '問いかけが出る');
+        assert(doc.querySelector('#koku-content .campfire-line').textContent.includes('痙攣'), '手がかり');
+        doc.querySelector('.recall-flip').click();
+        assertEq(doc.querySelector('.recall-body').textContent, '強直性\n間代性', '本文が開く');
+        doc.querySelector('.recall-ok').click();
+        const rec = JSON.parse(localStorage.getItem('gq_recall'));
+        assertEq(Object.values(rec.notes)[0].stage, 1, '覚えてたを記録');
+        assert(doc.querySelector('.recall-answers').hidden, '答えたらボタンが消える');
+      } finally { frame.remove(); }
+    });
+
+    addTest('思い出す焚き火: めくらずに閉じても予定は変わらない', async () => {
+      const frame = await openCompletedCampfire({ eggless: true, extraStorage: { gq_skill_notes: oldNote(8) } });
+      try {
+        frame.contentDocument.getElementById('koku-close-btn').click();
+        const rec = JSON.parse(localStorage.getItem('gq_recall'));
+        assertEq(rec.notes, {}, '記録を作らない');
+        assert(rec.shownDay, '今日は出した扱い');
+      } finally { frame.remove(); }
+    });
+
+    addTest('思い出す焚き火: 長い学びでも閉じるボタンが画面内（390×844）', async () => {
+      const long = Array.from({ length: 14 }, (_, i) => `${i + 1}行目 ここに長めの学びの文がつづいていく`).join('\n');
+      const frame = await openCompletedCampfire({ eggless: true, extraStorage: { gq_skill_notes: oldNote(8, '題\n' + long) } });
+      try {
+        const doc = frame.contentDocument;
+        doc.querySelector('.recall-flip').click();
+        const r = doc.getElementById('koku-close-btn').getBoundingClientRect();
+        assert(r.bottom <= 844 && r.top >= 0, '閉じるボタンが見える');
+      } finally { frame.remove(); }
+    });
+
+    addTest('思い出す焚き火: 孵化した焚き火の描き直しでは出ない', async () => {
+      const prev = new Date();
+      prev.setDate(prev.getDate() - ((prev.getDay() + 6) % 7) - 7);
+      const prevKey = [prev.getFullYear(), String(prev.getMonth() + 1).padStart(2, '0'),
+        String(prev.getDate()).padStart(2, '0')].join('-');
+      const frame = await openCompletedCampfire({
+        gauge: 2,
+        extraStorage: {
+          gq_skill_notes: oldNote(8),
+          gq_data: JSON.stringify({ history: { [prevKey]: 25 } }),
+        },
+      });
+      try {
+        await wait(4500);
+        const doc = frame.contentDocument;
+        const card = doc.querySelector('.hatch-card');
+        assert(!card.hidden, '孵化の名前カードが出る');
+        card.querySelector('.hatch-next').click();
+        assert(doc.querySelector('.campfire-recall').hidden, '描き直しでは問いかけを出さない');
+        const rec = JSON.parse(localStorage.getItem('gq_recall'));
+        assertEq([rec.shownDay, rec.weekSaid], ['', ''], '問いかけも週はじめも消費しない');
+      } finally { frame.remove(); }
+    });
+
+    addTest('週次レビュー: 帯も赤い点も出ない', async () => {
+      for (const date of ['2026-10-18T21:00:00', '2026-10-19T10:00:00']) {
+        localStorage.clear();
+        localStorage.setItem('gq_summoned', '1');
+        localStorage.setItem('gq_guide_tutorial_seen', '1');
+        localStorage.setItem('gq_unlocks', JSON.stringify(['review']));
+        localStorage.setItem('gq_data', JSON.stringify({
+          sessions: 4, history: { '2026-10-18': 5 },
+        }));
+        const frame = await openAppFrame(390, 844);
+        const w = frame.contentWindow, doc = frame.contentDocument;
+        const RealDate = w.Date;
+        try {
+          w.Overlay.close('login-bonus-overlay');
+          w.Date = class extends RealDate {
+            constructor(...args) { super(...(args.length ? args : [date])); }
+          };
+          w.checkWeeklyReviewTrigger();
+          await wait(2600);
+          assert(!doc.getElementById('review-prompt').classList.contains('show'), date + ' 帯が出ない');
+          assert(!doc.querySelector('#review-btn .review-notif-dot'), date + ' 赤い点が出ない');
+          assertEq(localStorage.getItem('gq_rv_status'), null, date + ' スキップ記録を書かない');
+          doc.getElementById('review-btn').click();
+          doc.querySelector('.rv-period-tab[data-period="week"]').click();
+          assert(!doc.getElementById('review-skip-btn'), 'スキップボタンが無い');
+          const save = doc.getElementById('review-save-btn');
+          assert(save, '保存ボタンは残る');
+          save.click();
+          assertEq(localStorage.getItem('gq_rv_status'), null, 'レビューを保存してもスキップ記録を書かない');
+        } finally {
+          w.Date = RealDate;
+          frame.remove();
+        }
+      }
     });
 
     for (const test of tests) {
