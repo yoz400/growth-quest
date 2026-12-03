@@ -69,7 +69,7 @@
 - `state.weekSaid === weekKey` → null／`analyzeWeek(先週).totalMins === 0` → null
 - `place`: `state.weekPos[先週]` と `state.weekPos[weekKey]`（無ければ `sugorokuData.pos`）から設計書 §4.4 の4パターン。大陸は `window.Areas.continentForStage(sgGetStage(pos))`、エリアは `window.Areas.areaOf(sgGetCellNum(pos), 大陸.id)` の `name`。先週の値が無い・pos が 0 以下 → `''`
 
-- [ ] **Step 1: 失敗するテストを書く（tests.html の既存 `addTest` の並びの末尾に）**
+- [x] **Step 1: 失敗するテストを書く（tests.html の既存 `addTest` の並びの末尾に）**
 
 ```js
 addTest('思い出す: 6日目は出ない・7日目から出る・空や卒業は出ない', async () => {
@@ -171,15 +171,15 @@ addTest('週はじめ: 先週の記録があれば1回だけ・大陸をまた�
 });
 ```
 
-- [ ] **Step 2: テストが失敗することを確かめる** — クロがブラウザで `http://localhost:8123/tests.html` を開く（Codex は実行できないので、この Step は飛ばしてよい。代わりに「書いたテスト名」を報告に含める）
+- [x] **Step 2: テストが失敗することを確かめる** — クロがブラウザで `http://localhost:8123/tests.html` を開く（Codex は実行できないので、この Step は飛ばしてよい。代わりに「書いたテスト名」を報告に含める）
 
-- [ ] **Step 3: Interfaces の関数を calendar-review.js に実装する**
+- [x] **Step 3: Interfaces の関数を calendar-review.js に実装する**
 
   `buildWeekStart` の `time` は `fmtHoursJa(analyzeWeek(先週).totalMins)`、`studyDays` は `analyzeWeek(先週).studyDays`。
 
-- [ ] **Step 4: 台帳を更新する** — `docs/architecture_review.md` §6「レビュー」行を `gq_reviews, gq_rv_status（2026-12-04 から書かない。値は残す）, gq_recall（思い出す焚き火: notes{noteId:{stage,due,last,ans}}・shownDay・weekSaid・weekPos。設計書 2026-12-04-weekly-review-recall-design.md §5）` にする
+- [x] **Step 4: 台帳を更新する** — `docs/architecture_review.md` §6「レビュー」行を `gq_reviews, gq_rv_status（2026-12-04 から書かない。値は残す）, gq_recall（思い出す焚き火: notes{noteId:{stage,due,last,ans}}・shownDay・weekSaid・weekPos。設計書 2026-12-04-weekly-review-recall-design.md §5）` にする
 
-- [ ] **Step 5: `python3 tools/check_load_order.py` が「✅ 問題なし」**
+- [x] **Step 5: `python3 tools/check_load_order.py` が「✅ 問題なし」**
 
 ---
 
@@ -195,7 +195,7 @@ addTest('週はじめ: 先週の記録があれば1回だけ・大陸をまた�
   - `composeLine(ctx)` の ctx に任意の2つを追加: `weekStart: { studyDays, time, place } | null`、`recall: RecallCard | null`
   - 戻り値に `topic` を追加: `{ id, text, topic }`
 
-- [ ] **Step 1: 失敗するテストを書く**（既存の `lineContext` を使う）
+- [x] **Step 1: 失敗するテストを書く**（既存の `lineContext` を使う）
 
 ```js
 addTest('一言: 問いかけと週はじめの優先順位', async () => {
@@ -216,9 +216,9 @@ addTest('一言: 問いかけと週はじめの優先順位', async () => {
 });
 ```
 
-- [ ] **Step 2: 失敗を確かめる**（クロがブラウザで。Codex は飛ばしてよい）
+- [x] **Step 2: 失敗を確かめる**（クロがブラウザで。Codex は飛ばしてよい）
 
-- [ ] **Step 3: LINE_TEMPLATES に6本を足す**（文言は設計書どおり。id はこの通り）
+- [x] **Step 3: LINE_TEMPLATES に6本を足す**（文言は設計書どおり。id はこの通り）
 
 ```js
 { id:'week_start_1', topic:'week_start', text:'先週は{studyDays}日、{time}歩いたね。{place}' },
@@ -229,11 +229,11 @@ addTest('一言: 問いかけと週はじめの優先順位', async () => {
 { id:'recall_3', topic:'recall', text:'世界樹に残っている「{cue}」。どんなことだったっけ。' },
 ```
 
-- [ ] **Step 4: composeLine の出来事の並びを設計書 §4.1 の順にする**
+- [x] **Step 4: composeLine の出来事の並びを設計書 §4.1 の順にする**
 
   `first_hatch_farewell → starter_given → hatched → warm_full → warm_near → week_start（ctx.weekStart） → return → recall（ctx.recall） → long_focus → first_today → eggless`。`values` に `studyDays, time, place`（weekStart から）と `cue, when`（recall から）を足す。戻り値に `topic: selected.topic`。
 
-- [ ] **Step 5: 既存の「一言:」テスト4本が壊れていないこと**（ctx に weekStart/recall が無いときの動きは今と同じ）
+- [x] **Step 5: 既存の「一言:」テスト4本が壊れていないこと**（ctx に weekStart/recall が無いときの動きは今と同じ）
 
 ---
 
@@ -269,7 +269,7 @@ addTest('一言: 問いかけと週はじめの優先順位', async () => {
 - 覚えてた: `ちゃんと残ってるね。`／`覚えてたね。火が少し明るくなった。`
 - あやしい: `また今度、いっしょに思い出そう。`／`あやしいくらいが、思い出しどきだよ。`
 
-- [ ] **Step 1: 失敗するテストを書く**（既存の `openCompletedCampfire` を使う。学びと `gq_recall` は `localStorage.clear()` の後・フレームを開く前に入れる必要があるので、`openCompletedCampfire` に `extraStorage = {}` 引数を足し、`savePausedCampfireTimer()` の直前で `Object.entries(extraStorage).forEach(([k, v]) => localStorage.setItem(k, v))` する）
+- [x] **Step 1: 失敗するテストを書く**（既存の `openCompletedCampfire` を使う。学びと `gq_recall` は `localStorage.clear()` の後・フレームを開く前に入れる必要があるので、`openCompletedCampfire` に `extraStorage = {}` 引数を足し、`savePausedCampfireTimer()` の直前で `Object.entries(extraStorage).forEach(([k, v]) => localStorage.setItem(k, v))` する）
 
 ```js
 const oldNote = (days, text = '痙攣\n強直性\n間代性') => {
@@ -322,9 +322,9 @@ addTest('思い出す焚き火: 孵化した焚き火の描き直しでは出な
 
 最後のテストは、`tests.html` 内の既存の孵化テスト（`.hatch-next` をクリックしているもの）の準備をそのまま流用して完成させること（`extraStorage` に `gq_skill_notes: oldNote(8)` を足すだけ）。
 
-- [ ] **Step 2: 失敗を確かめる**（クロがブラウザで。Codex は飛ばしてよい）
+- [x] **Step 2: 失敗を確かめる**（クロがブラウザで。Codex は飛ばしてよい）
 
-- [ ] **Step 3: renderCampfire をつなぐ**
+- [x] **Step 3: renderCampfire をつなぐ**
 
   - `renderArgs.lineDone` が無いとき（＝その焚き火の最初の描画）だけ、下を行い、最後に `renderArgs.lineDone = true`。2回目以降（孵化のあとの描き直し）は `weekStart`・`recall` とも null を渡す
     1. `const wk = getWeekKey(new Date()); recordWeekPos(wk, sugorokuData.pos);`
@@ -334,11 +334,11 @@ addTest('思い出す焚き火: 孵化した焚き火の描き直しでは出な
   - 答え: `answerRecall(recall.id, 'ok'|'shaky', todayKey())` → `.recall-answers` を hidden → `.campfire-line` を返事の文に替える
   - `resetCampfireStage` で `.campfire-recall` を hidden、`.recall-flip` を表示、`.recall-open` を hidden に戻す
 
-- [ ] **Step 4: CSS**
+- [x] **Step 4: CSS**
 
   `.recall-body` は `white-space: pre-wrap; max-height: 9.5em; overflow-y: auto;`。ボタンは焚き火の既存ボタンの色に合わせる（見た目は任せる）。吹き出しの外へはみ出さないこと。
 
-- [ ] **Step 5: `python3 tools/check_load_order.py` が「✅ 問題なし」**（バージョン上げは Task 4 の最後でまとめて）
+- [x] **Step 5: `python3 tools/check_load_order.py` が「✅ 問題なし」**（バージョン上げは Task 4 の最後でまとめて）
 
 ---
 
@@ -352,7 +352,7 @@ addTest('思い出す焚き火: 孵化した焚き火の描き直しでは出な
 - Consumes: なし
 - Produces: `checkWeeklyReviewTrigger()` は `setReviewDot(false)` だけを行う（呼び出し元 `boot.js:86` と `window.checkWeeklyReviewTrigger` はそのまま残す）
 
-- [ ] **Step 1: 失敗するテストを書く**
+- [x] **Step 1: 失敗するテストを書く**
 
 ```js
 addTest('週次レビュー: 帯も赤い点も出ない', async () => {
@@ -378,22 +378,22 @@ addTest('週次レビュー: 帯も赤い点も出ない', async () => {
 **既存テストの置き換え**: `tests.html` の既存テスト「レビュー通知は記録のある週だけ表示し、モーダル中は隠れる」（帯が自動で出ることを確かめている）は、この Task で **削除** する。
 代わりに上の新テストを、そのテストと同じやり方（`gq_data` に `history: { '2026-10-18': 5 }`、`w.Date` を差し替え）で **日曜 `2026-10-18T21:00:00` と月曜 `2026-10-19T10:00:00` の2回** 回し、どちらも「帯が出ない」「ヘッダーの赤い点が出ない（`setReviewDot` が付ける表示が無い）」「`gq_rv_status` が書かれない」を確かめる形にする（`finally` で `w.Date` を戻す）。
 
-- [ ] **Step 2: 失敗を確かめる**（クロがブラウザで。Codex は飛ばしてよい）
+- [x] **Step 2: 失敗を確かめる**（クロがブラウザで。Codex は飛ばしてよい）
 
-- [ ] **Step 3: 実装** — `checkWeeklyReviewTrigger` の中身を `setReviewDot(false)` だけにする。`renderReviewFooter` の週モードから「後で見る」ボタンを外す。`skipReview` を削除し、ほかに参照が残っていないことを `grep -n skipReview scripts/*.js` で確かめる。`gq_rv_status` への書き込み（`saveReviewStatus()` の呼び出し）は **すべて外す**（`saveAndCloseReview` のスキップ回数リセット、帯を閉じる処理を含む）。読み込み（`loadReviewStatus`）は残してよい。`showReviewAutoPrompt` などの帯の関数と `#review-prompt` の要素は **消さない**（`otomon.js:2256` が参照しているため。呼ばれなくなるだけ）
+- [x] **Step 3: 実装** — `checkWeeklyReviewTrigger` の中身を `setReviewDot(false)` だけにする。`renderReviewFooter` の週モードから「後で見る」ボタンを外す。`skipReview` を削除し、ほかに参照が残っていないことを `grep -n skipReview scripts/*.js` で確かめる。`gq_rv_status` への書き込み（`saveReviewStatus()` の呼び出し）は **すべて外す**（`saveAndCloseReview` のスキップ回数リセット、帯を閉じる処理を含む）。読み込み（`loadReviewStatus`）は残してよい。`showReviewAutoPrompt` などの帯の関数と `#review-prompt` の要素は **消さない**（`otomon.js:2256` が参照しているため。呼ばれなくなるだけ）
 
-- [ ] **Step 4: `bash tools/bump_version.sh` を1回、`python3 tools/check_load_order.py` が「✅ 問題なし」**
+- [x] **Step 4: `bash tools/bump_version.sh` を1回、`python3 tools/check_load_order.py` が「✅ 問題なし」**
 
 ---
 
 ## 受け入れ基準（クロのレビューで確かめる）
 
-- [ ] tests.html が全部 PASS（新しいテスト 12本＋既存）
-- [ ] ヨージの 11/22 のデータで: 焚き火に問いかけが出る／めくると学びが読める／390幅で閉じるボタンが見える
-- [ ] 孵化・卵満タン・久しぶり・週はじめの焚き火では問いかけが出ない
-- [ ] 日曜20時以降・月曜にアプリを開いても、金色の帯と赤い点が出ない
-- [ ] `python3 tools/check_load_order.py` が ✅、`version.json` と `?v=guild-N` がそろって上がっている
-- [ ] 新しいファイル・新しい `<script>` が無い。localStorage の新キーは `gq_recall` だけ
+- [x] tests.html が全部 PASS（新しいテスト 12本＋既存）
+- [x] ヨージの 11/22 のデータで: 焚き火に問いかけが出る／めくると学びが読める／390幅で閉じるボタンが見える
+- [x] 孵化・卵満タン・久しぶり・週はじめの焚き火では問いかけが出ない
+- [x] 日曜20時以降・月曜にアプリを開いても、金色の帯と赤い点が出ない
+- [x] `python3 tools/check_load_order.py` が ✅、`version.json` と `?v=guild-N` がそろって上がっている
+- [x] 新しいファイル・新しい `<script>` が無い。localStorage の新キーは `gq_recall` だけ
 
 ## Codex への依頼文
 
@@ -408,3 +408,12 @@ docs/superpowers/plans/2026-12-04-weekly-review-recall.md の Task 1〜4 を順�
 - git commit / push はしないでください
 - 終わったら、変更したファイルの一覧、Task ごとに何をしたか、書いたテスト名、受け入れ基準のうち自分で確かめられたものとその根拠を報告してください
 ```
+
+## レビュー記録（クロ・2026-12-04）
+
+- Codex が Task 1〜4 を実装（着手前に計画の食い違いを2回報告して停止 → 計画を直して再開）
+- 差分レビュー: 計画どおり。Codex の判断「卵選びが先に開く焚き火では問いかけ・週はじめを出さず、出したとも数えない」を採用
+- tests.html 1回目: 64/65。「長い学びでも閉じるボタンが画面内（390×844）」が失敗（閉じるが 805〜865 に押し出された）→ クロが `.recall-body` の max-height を 9.5em→6em（749〜809 に収まる）
+- tests.html 2回目: **65/65**。check_load_order ✅
+- ヨージの 11/22 データ: 12日ぶり→「おかえり」が優先／1回目は卵選び・2回目は「あと1目盛り」が優先（いずれも設計どおり）／卵が無い状態で問いかけ「7月のきみが…」→めくる→あやしい→12/11 に再登場予定、390幅で収まる
+- 合格。guild-248 で本番（01466c1）
