@@ -1336,9 +1336,13 @@ function doSugorokuRoll(modeKey, mins, partial) {
     const A = window.Areas;
     const done = A ? A.continentForStage(k) : null;
     const next = A ? A.continentForStage(k + 1) : null;
+    // 最後のエリア（100マス目）を抜けたときの言葉を、踏破の文の前に添える。
+    // 100マス目はチェックポイントではなくゴールなので、ここで出さないと一生出ない
+    const lastClear = done && A.lineFor ? A.lineFor(100, 'clear', done.id) : null;
     message = done && next
       ? `🎊 ${done.name}を踏破！ 次は ${next.name} へ ＋${bonusXP} XP`
       : `🎊 ゴール！ステージ${k}クリア！ ボーナス +${bonusXP} XP`;
+    if (lastClear) message = `${lastClear} ${message}`;
     const nushi = window.Otomon && window.Otomon.grantNushiEgg && window.Otomon.grantNushiEgg(k);
     if (nushi) _sgPendingReward = nushi;
     sugorokuData.stage = newStage;
