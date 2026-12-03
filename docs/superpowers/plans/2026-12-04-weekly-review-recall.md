@@ -17,7 +17,7 @@
 - 掟2: ファイルをまたぐ関数は **呼ぶ時点（実行時）** にだけ使う。読み込み時に後のファイルの関数を裸で呼ばない。`timer.js` は `calendar-review.js` より先に読まれるので、`timer.js` から呼ぶのは焚き火を描くとき（実行時）だけにする
 - 掟2: `otomon.js` の UI層からデータ層の関数は `O.` 経由でしか見えない
 - 掟3: モーダルは増やさない（吹き出しの中に出す）
-- JS/CSS を変えたら最後に `bash tools/bump_version.sh` を1回、`python3 tools/check_load_order.py` が「✅ 問題なし」
+- `bash tools/bump_version.sh` は **Task 4 の最後に1回だけ**。`python3 tools/check_load_order.py` は各 Task の最後に実行し「✅ 問題なし」
 - 文言は設計書 §4 とこの計画に書いたものをそのまま使う（絵文字・顔文字を足さない）
 - **git commit / push はしない**（レビュー後にクロが行う）
 - 迷ったら、推測で進めず止まって報告する
@@ -338,7 +338,7 @@ addTest('思い出す焚き火: 孵化した焚き火の描き直しでは出な
 
   `.recall-body` は `white-space: pre-wrap; max-height: 9.5em; overflow-y: auto;`。ボタンは焚き火の既存ボタンの色に合わせる（見た目は任せる）。吹き出しの外へはみ出さないこと。
 
-- [ ] **Step 5: `bash tools/bump_version.sh` を1回、`python3 tools/check_load_order.py` が「✅ 問題なし」**
+- [ ] **Step 5: `python3 tools/check_load_order.py` が「✅ 問題なし」**（バージョン上げは Task 4 の最後でまとめて）
 
 ---
 
@@ -377,9 +377,9 @@ addTest('週次レビュー: 帯も赤い点も出ない', async () => {
 
 - [ ] **Step 2: 失敗を確かめる**（クロがブラウザで。Codex は飛ばしてよい）
 
-- [ ] **Step 3: 実装** — `checkWeeklyReviewTrigger` の中身を `setReviewDot(false)` だけにする。`renderReviewFooter` の週モードから「後で見る」ボタンを外す。`skipReview` を削除し、ほかに参照が残っていないことを `grep -n skipReview scripts/*.js` で確かめる。`showReviewAutoPrompt` などの帯の関数と `#review-prompt` の要素は **消さない**（`otomon.js:2256` が参照しているため。呼ばれなくなるだけ）
+- [ ] **Step 3: 実装** — `checkWeeklyReviewTrigger` の中身を `setReviewDot(false)` だけにする。`renderReviewFooter` の週モードから「後で見る」ボタンを外す。`skipReview` を削除し、ほかに参照が残っていないことを `grep -n skipReview scripts/*.js` で確かめる。`gq_rv_status` への書き込み（`saveReviewStatus()` の呼び出し）は **すべて外す**（`saveAndCloseReview` のスキップ回数リセット、帯を閉じる処理を含む）。読み込み（`loadReviewStatus`）は残してよい。`showReviewAutoPrompt` などの帯の関数と `#review-prompt` の要素は **消さない**（`otomon.js:2256` が参照しているため。呼ばれなくなるだけ）
 
-- [ ] **Step 4: `bash tools/bump_version.sh`（Task 3 で済んでいればもう一度でよい）、`python3 tools/check_load_order.py` が「✅ 問題なし」**
+- [ ] **Step 4: `bash tools/bump_version.sh` を1回、`python3 tools/check_load_order.py` が「✅ 問題なし」**
 
 ---
 
