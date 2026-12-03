@@ -107,6 +107,20 @@ const Overlay = (() => {
     syncPageInert(topEl);
   }
 
+  // 最前面（最後に積んだ画面）だけが押せるので、見た目も必ず一番手前にする。
+  // CSS の重なり順は固定なので、焚き火(100)の上に図鑑(94)を開くと「後ろに隠れて開き、
+  // 見えている焚き火は押せない」状態になっていた（2026-12-03 孵化後のボタンが無反応）。
+  function raiseAboveStack(overlay) {
+    overlay.style.zIndex = '';
+    const below = stack.slice(0, -1).map(id => el(id)).filter(Boolean)
+      .map(node => parseInt(getComputedStyle(node).zIndex, 10) || 0);
+    if (!below.length) return;
+    const highest = Math.max(...below);
+    if ((parseInt(getComputedStyle(overlay).zIndex, 10) || 0) <= highest) {
+      overlay.style.zIndex = String(highest + 1);
+    }
+  }
+
   function getFocusable(overlay) {
     return Array.from(overlay.querySelectorAll(FOCUSABLE))
       .filter(node => node.offsetParent !== null || node === document.activeElement);
@@ -125,6 +139,7 @@ const Overlay = (() => {
     lastFocus.set(id, document.activeElement);
     if (onClose) closeHooks.set(id, onClose);
     stack.push(id);
+    raiseAboveStack(overlay);
     overlay.classList.add(def(id).openClass);
     overlay.setAttribute('aria-hidden', 'false');
     syncInert();
@@ -149,6 +164,7 @@ const Overlay = (() => {
       overlay.classList.remove(def(targetId).openClass);
       overlay.setAttribute('aria-hidden', 'true');
       overlay.inert = false;
+      overlay.style.zIndex = '';
     }
     syncInert();
     const back = lastFocus.get(targetId);

@@ -829,7 +829,10 @@
         assert(!card.hidden && card.querySelector('#hatch-name').textContent.includes(child.name), '生まれた子の名前カード');
         card.querySelector('.hatch-dex').click();
         assertEq(w.Overlay.topId(), 'otomon-overlay', '既存の図鑑を開く');
+        const zOf = id => Number(w.getComputedStyle(doc.getElementById(id)).zIndex);
+        assert(zOf('otomon-overlay') > zOf('koku-overlay'), '図鑑が焚き火の後ろに隠れず手前に見える');
         O.closePanel();
+        assertEq(doc.getElementById('otomon-overlay').style.zIndex, '', '閉じたら引き上げを戻す');
         card.querySelector('.hatch-next').click();
         assert(card.hidden && !doc.querySelector('.campfire-body').hidden, '通常の焚き火に戻る');
         assertEq(doc.querySelector('.campfire-body .campfire-speaker').textContent, child.name, '焚き火の話し手が新しいお供になる');
