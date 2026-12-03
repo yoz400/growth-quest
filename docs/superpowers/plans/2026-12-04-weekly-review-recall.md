@@ -375,6 +375,9 @@ addTest('週次レビュー: 帯も赤い点も出ない', async () => {
 
 （`#review-prompt` の「出ている」状態のクラス名が `show` でなければ、`showReviewAutoPrompt` が付けるクラスに合わせて直す）
 
+**既存テストの置き換え**: `tests.html` の既存テスト「レビュー通知は記録のある週だけ表示し、モーダル中は隠れる」（帯が自動で出ることを確かめている）は、この Task で **削除** する。
+代わりに上の新テストを、そのテストと同じやり方（`gq_data` に `history: { '2026-10-18': 5 }`、`w.Date` を差し替え）で **日曜 `2026-10-18T21:00:00` と月曜 `2026-10-19T10:00:00` の2回** 回し、どちらも「帯が出ない」「ヘッダーの赤い点が出ない（`setReviewDot` が付ける表示が無い）」「`gq_rv_status` が書かれない」を確かめる形にする（`finally` で `w.Date` を戻す）。
+
 - [ ] **Step 2: 失敗を確かめる**（クロがブラウザで。Codex は飛ばしてよい）
 
 - [ ] **Step 3: 実装** — `checkWeeklyReviewTrigger` の中身を `setReviewDot(false)` だけにする。`renderReviewFooter` の週モードから「後で見る」ボタンを外す。`skipReview` を削除し、ほかに参照が残っていないことを `grep -n skipReview scripts/*.js` で確かめる。`gq_rv_status` への書き込み（`saveReviewStatus()` の呼び出し）は **すべて外す**（`saveAndCloseReview` のスキップ回数リセット、帯を閉じる処理を含む）。読み込み（`loadReviewStatus`）は残してよい。`showReviewAutoPrompt` などの帯の関数と `#review-prompt` の要素は **消さない**（`otomon.js:2256` が参照しているため。呼ばれなくなるだけ）
