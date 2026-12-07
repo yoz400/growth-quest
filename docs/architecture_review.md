@@ -111,7 +111,7 @@
 | ジャンル/スキル | gq_genres, gq_current_genre（選択中ジャンル・リロードで「学習」に戻る事故の対策）, gq_skills, gq_skill_notes, gq_tree_drops（💧世界樹の雫の数 0〜4。セッション直後に「いま振る」を押さず報告すると+1、5つで目覚めアイテムに換えて減らす） |
 | 褒め/妖精/名言 | growthPraiseLogs（⚠️唯一の命名違反・既存データのため改名不可）, gq_words, gq_words_favs, gq_words_hist |
 | すごろく/装備 | gq_sugoroku, gq_inventory, gq_equipped, gq_item_buffs, gq_active_buffs, gq_item_dex, gq_item_memories, gq_streak_shield_protected, gq_world_seen_cell（大陸図を最後に開いたときの累計位置＝gq_sugoroku.pos。旧値の移行なし）, gq_urgent_quest（⚠緊急依頼。受注中の1件だけ。無いときはキーごと削除） |
-| オトモン | gq_otomon（nushiGranted: ぬしの卵を渡し済みの大陸ID配列。卵・孵化記録の nushiOf も併用して二重配布を防ぐ／recentLines: 焚き火の一言の直近の型ID。同じ型を続けて出さない／starterGranted: はじまりの卵を渡し済み。2026-11-30）, gq_eggs（各卵に warming: 温め中の印（1個だけ）／warmMins: 次の目盛りまでの持ち越し分。眠り sleeping は廃止し起こした状態へ戻す。2026-11-30 焚き火と旅）, gq_wake_items, gq_hatch_quest（新しくは出ない。進行中の生活クエストを最後までやるためだけに残す）, gq_milestone_rewards（節目の特別報酬を配ったか。バッジは再発火しないので遡って1回だけ配るために要る） |
+| オトモン | gq_otomon（nushiGranted: ぬしの卵を渡し済みの大陸ID配列。卵・孵化記録の nushiOf も併用して二重配布を防ぐ／recentLines: 焚き火の一言の直近の型ID。同じ型を続けて出さない／starterGranted: はじまりの卵を渡し済み。2026-11-30／homeTurn: 挨拶の話題ごとの次の型番号／homeLastTopic: 前回のふだんの一言の話題／homePush: { day, count, at }（後押しの日・回数・最後の表示時刻））, gq_eggs（各卵に warming: 温め中の印（1個だけ）／warmMins: 次の目盛りまでの持ち越し分。眠り sleeping は廃止し起こした状態へ戻す。2026-11-30 焚き火と旅）, gq_wake_items, gq_hatch_quest（新しくは出ない。進行中の生活クエストを最後までやるためだけに残す）, gq_milestone_rewards（節目の特別報酬を配ったか。バッジは再発火しないので遡って1回だけ配るために要る） |
 | ギルド | gq_guild |
 | 手帳/タイムログ | gq_planner, gq_planner_fired, gq_day_log, gq_day_templates, gq_tl_punch, gq_tl_routine, gq_tl_routine_days |
 | レビュー | gq_reviews, gq_rv_status（2026-12-04 から書かない。値は残す）, gq_recall（思い出す焚き火: notes{noteId:{stage,due,last,ans}}・shownDay・weekSaid・weekPos。設計書 2026-12-04-weekly-review-recall-design.md §5） |

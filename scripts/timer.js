@@ -1676,6 +1676,7 @@ document.querySelectorAll('.mode-tab').forEach(tab => {
 startBtn.addEventListener('click', startTimer);
 
 // 妖精の「5分」案内も、表示だけでなく実際の5分タイマーにつなぐ。
+window.isTimerIdle = () => timerState === 'idle';
 window.startFiveMinuteSession = () => {
   if (timerState === 'idle') {
     currentMode = 'quick';

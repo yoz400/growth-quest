@@ -585,6 +585,21 @@
     saveOtomon();
   }
 
+  function getHomeLineState() {
+    return {
+      homeTurn: { ...otomonState.homeTurn },
+      homeLastTopic: otomonState.homeLastTopic ?? '',
+      homePush: otomonState.homePush ? { ...otomonState.homePush } : null,
+    };
+  }
+
+  function saveHomeLineState({ homeTurn, homeLastTopic, homePush }) {
+    otomonState.homeTurn = { ...homeTurn };
+    otomonState.homeLastTopic = homeLastTopic;
+    otomonState.homePush = homePush ? { ...homePush } : null;
+    saveOtomon();
+  }
+
   // ── 目覚めアイテムの在庫（消費型）── localStorage: gq_wake_items = { id: 個数 }
   //  初回のみスターターセットを配布。使うと1個ずつ減る。補充は grantWakeItem。
   const STARTER_WAKE = {
@@ -1283,7 +1298,7 @@
     // 集中時間で卵を温める
     WARM_MINS_PER_PIP, getWarmingEgg, setWarming, warmEgg, getLastWarm,
     pickShortcutItem, applyShortcut, hatchWarming, candidateEggs, grantStarterEggIfNeeded,
-    getRecentLines, pushRecentLine,
+    getRecentLines, pushRecentLine, getHomeLineState, saveHomeLineState,
     // ②③ アイテム使用→クエスト
     useWakeItem, getActiveQuest,
     // 目覚めアイテムの在庫
@@ -1529,7 +1544,12 @@
         display:flex; align-items:center; justify-content:center;
         background:rgba(255,255,255,.05); border-radius:14px; }
       #otomon-nudge .ong-emoji .otomon-face-img { width:56px; height:56px; }
+      #otomon-nudge .ong-body { min-width:0; overflow-wrap:anywhere; }
       #otomon-nudge .ong-text { font-size:.9rem; color:var(--text); line-height:1.5; }
+      #otomon-nudge .ong-action { display:block; max-width:100%; margin-top:8px; padding:6px 10px;
+        border:1px solid rgba(6,182,212,.65); border-radius:10px; background:#173341;
+        color:var(--text); font:inherit; font-size:.85rem; cursor:pointer; }
+      #otomon-nudge:not(.show) .ong-action { visibility:hidden; }
       @media (prefers-reduced-motion: reduce) {
         #otomon-nudge { transition:opacity .2s; transform:translate(-50%, 0) scale(1); }
       }
@@ -2069,8 +2089,8 @@
         '<div class="otomon-buddy-meta">一緒に過ごした日数：' + met + '日</div>' +
         streakBadge(rec);
     } else {
-      // 個体別セリフ優先 → 無ければ共通トーンの固定一言（先頭要素）
-      const line = getBuddyLine(o.id, t.name) || (BOND_TONE[t.name] || [''])[0] || '';
+      const line = O.homeBuddyLine(unlockedBuddyLines(o.id, rec.bond || 0), todayKey())
+        ?? BOND_TONE[t.name]?.[0] ?? '';
       inner = nameLine +
         '<div class="ohb-line">' + line + '</div>' +
         streakBadge(rec) +
@@ -2235,7 +2255,7 @@
     const el = document.createElement('div');
     el.id = 'otomon-nudge';
     el.innerHTML = '<span class="ong-emoji" id="otomon-nudge-emoji"></span>' +
-                   '<span class="ong-text" id="otomon-nudge-text"></span>';
+                   '<div class="ong-body"><span class="ong-text" id="otomon-nudge-text"></span></div>';
     el.addEventListener('click', () => el.classList.remove('show'));   // 押せば早く消せる
     document.body.appendChild(el);
   }
@@ -2264,45 +2284,82 @@
   }
   let _nudgeTimer = null;
   const _lastNudge = {};   // trigger → 最後に出した時刻（連発防止）
-  let _nudgePending = null;   // モーダルが閉じるのを待っている挨拶
+  let _nudgePending = null;
+  let _homeGreetingPending = null;
   let _nudgeWatch   = null;
 
   //  第3引数にオトモンを渡すと、絵文字ではなく**その子の絵**で出す。
   //  渡さない呼び出し（節目の報酬・連続ふれあいの祝福など）は従来どおり絵文字。
-  function showNudge(emoji, text, otomon) {
+  function showNudge(emoji, text, otomon, opts) {
     injectNudge();
     if (!document.getElementById('otomon-nudge')) return;
+    const pending = opts?.build ? { build: opts.build } : { emoji, text, otomon, opts };
     if (_anyOverlayOpen()) {
       // 閉じたら出す。90秒待っても閉じなければあきらめる（延々と残さない）
-      _nudgePending = { emoji, text, otomon, until: Date.now() + 90000 };
+      const waiting = { ...pending, until: Date.now() + 90000 };
+      // 待機中にタイマーを始めても、開始の応援でログインの挨拶を上書きしない。
+      if (waiting.build) _homeGreetingPending = waiting;
+      else _nudgePending = waiting;
       if (!_nudgeWatch) _nudgeWatch = setInterval(_flushNudge, 600);
       return;
     }
-    _renderNudge(emoji, text, otomon);
+    _renderNudge(pending);
   }
 
   function _flushNudge() {
-    const stop = () => { clearInterval(_nudgeWatch); _nudgeWatch = null; };
-    if (!_nudgePending) { stop(); return; }
-    if (Date.now() > _nudgePending.until) { _nudgePending = null; stop(); return; }
-    if (_anyOverlayOpen()) return;
-    const p = _nudgePending; _nudgePending = null; stop();
-    _renderNudge(p.emoji, p.text, p.otomon);
+    const now = Date.now();
+    if (_homeGreetingPending && now > _homeGreetingPending.until) _homeGreetingPending = null;
+    if (_nudgePending && now > _nudgePending.until) _nudgePending = null;
+    if (!_anyOverlayOpen()) {
+      if (_homeGreetingPending) {
+        const greeting = _homeGreetingPending;
+        _homeGreetingPending = null;
+        if (_nudgePending) _nudgePending.waitForGreeting = true;
+        _renderNudge(greeting);
+      } else if (_nudgePending && !(_nudgePending.waitForGreeting && document.querySelector('#otomon-nudge.show'))) {
+        const pending = _nudgePending;
+        _nudgePending = null;
+        _renderNudge(pending);
+      }
+    }
+    if (!_homeGreetingPending && !_nudgePending) {
+      clearInterval(_nudgeWatch);
+      _nudgeWatch = null;
+    }
   }
 
-  function _renderNudge(emoji, text, otomon) {
+  function _renderNudge(pending) {
     const el = document.getElementById('otomon-nudge');
     if (!el) return;
+    const message = pending.build ? pending.build() : pending;
+    if (!message) return;
+    const { emoji, text, otomon, opts, onShown } = message;
     const face = document.getElementById('otomon-nudge-emoji');
     if (otomon) face.innerHTML = otomonFace(otomon, 'medium');   // その子の絵で出す
     else        face.textContent = emoji || '🥚';
-    document.getElementById('otomon-nudge-text').textContent = text || '';
+    const textEl = document.getElementById('otomon-nudge-text');
+    textEl.textContent = text || '';
+    el.querySelector('.ong-action')?.remove();
+    if (opts?.action) {
+      const { label, onClick } = opts.action;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'ong-action';
+      button.textContent = label;
+      button.addEventListener('click', event => {
+        event.stopPropagation();
+        el.classList.remove('show');
+        onClick();
+      });
+      textEl.after(button);
+    }
     el.style.top = _nudgeTop() + 'px';
     el.classList.add('show');
     if (_nudgeTimer) clearTimeout(_nudgeTimer);
-    _nudgeTimer = setTimeout(() => el.classList.remove('show'), 5600);
+    _nudgeTimer = setTimeout(() => el.classList.remove('show'), opts?.duration ?? 5600);
+    onShown?.();
   }
-  // ── bond段階別の共通応援トーン（home_open の汎用挨拶に使う）──
+  // ── bond段階別の共通応援トーン ──
   //  案1：個体固有の nudge が優先。nudge を持たない/汎用挨拶に落ちる体だけ、
   //  bond段階に応じたトーンで声をかける。候補からランダムで単調さを避ける。
   const BOND_TONE = {
@@ -3032,6 +3089,148 @@
     return (m && m[tierName]) || null;   // 無ければ null（呼び出し側で共通トーンにフォールバック）
   }
 
+  const HOME_LINE_TEMPLATES = [
+    { id:'home_return_1', topic:'return', push:true, text:"ひと休みできた？ 今日は5分から始めてみよう。" },
+    { id:'home_return_2', topic:'return', push:true, text:"{days}日ぶりの旅だね。今日は小さく始めよう。" },
+    { id:'home_return_3', topic:'return', push:true, text:"また歩き出す日、待ってたよ。5分だけ、いっしょにどう？" },
+    { id:'home_fresh_1', topic:'fresh', push:true, text:"{fresh}のはじまり。最初の一歩は5分でいいよ。" },
+    { id:'home_fresh_2', topic:'fresh', push:true, text:"{fresh}の地図は真っ白。どこから歩こうか。" },
+    { id:'home_fresh_3', topic:'fresh', push:true, text:"{fresh}だね。きみの最初の足あと、楽しみにしてる。" },
+    { id:'home_egg_near_1', topic:'egg_near', push:true, text:"{egg}、あとひと目盛りで孵りそうだよ。" },
+    { id:'home_egg_near_2', topic:'egg_near', push:true, text:"{egg}が、もうすぐ動き出しそう。きみの集中を待ってる。" },
+    { id:'home_egg_near_3', topic:'egg_near', push:true, text:"{egg}の中で、何かがことこと鳴ってる。あと少し。" },
+    { id:'home_usual_1', topic:'usual', push:true, text:"いつもの時間だね。席、あたためておいたよ。" },
+    { id:'home_usual_2', topic:'usual', push:true, text:"この時間のきみは、よく集中してるよね。" },
+    { id:'home_usual_3', topic:'usual', push:true, text:"そろそろ、いつもの旅の時間かな。" },
+    { id:'home_continue_1', topic:'continue', push:true, text:"昨日の{genre}、続きを5分だけのぞいてみる？" },
+    { id:'home_continue_2', topic:'continue', push:true, text:"昨日は{mins}分歩いたね。今日も少しだけ、いっしょに。" },
+    { id:'home_continue_3', topic:'continue', push:true, text:"昨日の足あとが、ほんのりあたたかいよ。" },
+    { id:'home_start_1', topic:'start', push:true, text:"今日の最初の一歩、5分からどう？" },
+    { id:'home_start_2', topic:'start', push:true, text:"小さく始めても、ちゃんと旅は進むよ。" },
+    { id:'home_start_3', topic:'start', push:true, text:"まずは5分。合わなければ、そこでやめていいよ。" },
+    { id:'home_done_today_1', topic:'done_today', push:false, text:"今日はもう{todayMins}分歩いたね。いい日だ。" },
+    { id:'home_done_today_2', topic:'done_today', push:false, text:"今日のきみ、ちゃんと進んでるよ。" },
+    { id:'home_done_today_3', topic:'done_today', push:false, text:"今日の足あと、ちゃんと残ってるよ。" },
+    { id:'home_morning_1', topic:'morning', push:false, text:"おはよう。今日もよろしくね。" },
+    { id:'home_morning_2', topic:'morning', push:false, text:"朝の光、気持ちいいね。" },
+    { id:'home_morning_3', topic:'morning', push:false, text:"おはよう。顔を見られてうれしいよ。" },
+    { id:'home_day_1', topic:'day', push:false, text:"こんにちは。ひと息ついてる？" },
+    { id:'home_day_2', topic:'day', push:false, text:"昼の風が気持ちいいね。" },
+    { id:'home_day_3', topic:'day', push:false, text:"やあ。今日はどんな日？" },
+    { id:'home_night_1', topic:'night', push:false, text:"こんばんは。今日もおつかれさま。" },
+    { id:'home_night_2', topic:'night', push:false, text:"夜は静かだね。ゆっくりしていこう。" },
+    { id:'home_night_3', topic:'night', push:false, text:"来てくれてうれしいな。夜もよろしくね。" },
+    { id:'home_memory_1', topic:'memory', push:false, text:"「{memory}」のこと、ときどき思い出すんだ。" },
+    { id:'home_memory_2', topic:'memory', push:false, text:"「{memory}」、覚えてる？" },
+    { id:'home_memory_3', topic:'memory', push:false, text:"きみと過ごした「{memory}」、大切にしてるよ。" },
+    { id:'home_buddy_1', topic:'buddy', push:false, text:"{buddy}" },
+  ];
+
+  const HOME_DAY_MS = 86400000;
+  function homeDayNumber(day) {
+    const [year, month, date] = day.split('-').map(Number);
+    return Date.UTC(year, month - 1, date) / HOME_DAY_MS;
+  }
+
+  function homeBuddyLine(lines, day, offset = 0) {
+    if (!lines.length) return null;
+    const index = (homeDayNumber(day) + offset) % lines.length;
+    return lines[(index + lines.length) % lines.length];
+  }
+
+  function unlockedBuddyLines(id, bond) {
+    return O.BOND_TIERS.filter(tier => bond >= tier.min)
+      .map(tier => getBuddyLine(id, tier.name)).filter(Boolean);
+  }
+
+  function unlockedMemoryTitles(id, bond) {
+    return O.BOND_TIERS.filter(tier => bond >= tier.min)
+      .map(tier => getBondMemory(id, tier.min)?.title).filter(Boolean);
+  }
+
+  function composeHomeLine(ctx) {
+    const { now, today, history, historyDetails, genres, warmEgg, timerIdle, memories, buddyLines, state } = ctx;
+    const hour = now.getHours();
+    const todayMins = history[today] ?? 0;
+    const nowMs = now.getTime();
+    const pushCount = state.homePush?.day === today ? state.homePush.count : 0;
+    const lastPushAt = state.homePush?.at;
+    const push = todayMins === 0 && timerIdle === true && pushCount < 2
+      && (lastPushAt == null || nowMs - lastPushAt >= 3 * 3600000);
+    const values = { todayMins };
+    let topic;
+    let earlyUsual = false;
+
+    if (push) {
+      const previousDay = Object.keys(history).filter(day => day < today && history[day] > 0).sort().pop();
+      const daysAway = previousDay ? homeDayNumber(today) - homeDayNumber(previousDay) : 0;
+      const fresh = now.getDate() === 1 ? '新しい月' : now.getDay() === 1 ? '新しい週' : null;
+      if (daysAway >= 2) {
+        topic = 'return';
+        values.days = daysAway;
+      } else if (fresh) {
+        topic = 'fresh';
+        values.fresh = fresh;
+      } else if (warmEgg?.left === 1) {
+        topic = 'egg_near';
+        values.egg = warmEgg.name;
+      } else {
+        const nextHour = (hour + 1) % 24;
+        let usualDays = 0;
+        let nextHourDays = 0;
+        for (const [day, detail] of Object.entries(historyDetails || {})) {
+          const daysAgo = homeDayNumber(today) - homeDayNumber(day);
+          if (!(daysAgo >= 1 && daysAgo <= 14)) continue;
+          if (detail?.hourMins?.[hour] > 0) usualDays++;
+          if (detail?.hourMins?.[nextHour] > 0) nextHourDays++;
+        }
+        if (usualDays >= 3 || nextHourDays >= 3) {
+          topic = 'usual';
+          earlyUsual = usualDays < 3;
+        } else if (daysAway === 1) {
+          topic = 'continue';
+          values.mins = history[previousDay];
+          const [longestGenre] = Object.entries(historyDetails?.[previousDay]?.genres || {})
+            .sort((a, b) => b[1] - a[1]);
+          if (longestGenre) values.genre = genres.find(genre => genre.id === longestGenre[0])?.name || '学習';
+        } else {
+          topic = 'start';
+        }
+      }
+    } else {
+      const time = hour < 5 || hour >= 18 ? 'night' : hour < 11 ? 'morning' : 'day';
+      values.memory = homeBuddyLine(memories, today);
+      values.buddy = buddyLines.length >= 2 ? homeBuddyLine(buddyLines, today, 1) : null;
+      const topics = [todayMins > 0 && 'done_today', time, values.memory && 'memory', values.buddy && 'buddy'].filter(Boolean);
+      topic = topics[(topics.indexOf(state.homeLastTopic) + 1) % topics.length];
+    }
+
+    const lines = HOME_LINE_TEMPLATES.filter(line => line.topic === topic);
+    const turn = state.homeTurn[topic];
+    const first = earlyUsual ? 2 : Number.isInteger(turn) && turn >= 1 && turn <= lines.length ? turn - 1 : 0;
+    for (let offset = 0; offset < (earlyUsual ? 1 : lines.length); offset++) {
+      const index = (first + offset) % lines.length;
+      const template = lines[index];
+      const keys = [...template.text.matchAll(/\{(\w+)\}/g)].map(match => match[1]);
+      if (keys.some(key => values[key] == null || values[key] === '')) continue;
+      return {
+        id: template.id,
+        text: template.text.replace(/\{(\w+)\}/g, (_, key) => values[key]),
+        topic,
+        push,
+        state: {
+          homeTurn: earlyUsual ? { ...state.homeTurn } : { ...state.homeTurn, [topic]: (index + 1) % lines.length + 1 },
+          homeLastTopic: push ? '' : topic,
+          homePush: push ? { day: today, count: pushCount + 1, at: nowMs } : state.homePush,
+        },
+      };
+    }
+    return null;
+  }
+  O.HOME_LINE_TEMPLATES = HOME_LINE_TEMPLATES;
+  O.composeHomeLine = composeHomeLine;
+  O.homeBuddyLine = homeBuddyLine;
+
   const LINE_TEMPLATES = [
     { id:'week_start_1', topic:'week_start', text:'先週は{studyDays}日、{time}歩いたね。{place}' },
     { id:'week_start_2', topic:'week_start', text:'先週の旅は{time}。{place}' },
@@ -3555,7 +3754,34 @@
     return (m && m[trigger] && m[trigger][level]) || null;   // 無ければ null（呼び出し側でfallback）
   }
 
-  // 今のお供オトモンの nudge.trigger が一致したら応援を出す（home_open は挨拶も兼ねる）
+  function buildHomeGreeting() {
+    const { otomon: st } = O.getState();
+    const otomon = O.getActiveOtomon();
+    if (!otomon || st.nudgeOn === false) return null;
+    const bond = st.discovered?.[otomon.id]?.bond || 0;
+    const egg = O.getWarmingEgg();
+    const eggDef = egg && O.EGG_MASTER.find(entry => entry.id === egg.eggId);
+    const line = O.composeHomeLine({
+      now: new Date(),
+      today: todayKey(),
+      history: data.history,
+      historyDetails: data.historyDetails,
+      genres,
+      warmEgg: eggDef ? { name: eggDef.name, left: egg.goal - egg.gauge } : null,
+      timerIdle: window.isTimerIdle?.() === true,
+      memories: unlockedMemoryTitles(otomon.id, bond),
+      buddyLines: unlockedBuddyLines(otomon.id, bond),
+      state: O.getHomeLineState(),
+    });
+    if (!line) return null;
+    const opts = line.push ? {
+      action: { label: '▶ 5分だけ始める', onClick: () => window.startFiveMinuteSession?.() },
+      duration: 10000,
+    } : undefined;
+    return { emoji: otomon.emoji, text: line.text, otomon, opts, onShown: () => O.saveHomeLineState(line.state) };
+  }
+
+  // 今のお供オトモンの nudge.trigger が一致したら応援を出す（home_open は状況に応じた挨拶）
   function fireNudge(trigger) {
     let st; try { st = O.getState().otomon; } catch (e) { return; }
     if (!st || st.nudgeOn === false) return;
@@ -3563,19 +3789,15 @@
     if (!a) return;
     const now = Date.now();
     if (_lastNudge[trigger] && now - _lastNudge[trigger] < 25000) return;   // 連発防止
+    if (trigger === 'home_open') {
+      _lastNudge[trigger] = now;
+      showNudge(null, null, null, { build: buildHomeGreeting });
+      return;
+    }
     let text = null;
     const bond = (st.discovered && st.discovered[a.id] || {}).bond || 0;
     const tier = O.bondTier(bond);
-    if (trigger === 'home_open') {
-      const h = new Date().getHours();
-      if ((h >= 21 || h < 5) && a.nudge && a.nudge.trigger === 'night') {
-        text = a.nudge.text;                                  // 夜間特別は維持
-      } else {
-        text = getBuddyLine(a.id, tier.name)                  // ① 個体別bond段階セリフ（優先）
-            || (a.nudge && a.nudge.trigger === 'home_open' ? a.nudge.text : null)  // ② 個体home_open固有
-            || pickTone(tier.name);                           // ③ 共通bond段階トーン
-      }
-    } else if (trigger === 'timer_start' || trigger === 'session_complete') {
+    if (trigger === 'timer_start' || trigger === 'session_complete') {
       // 学習開始/完了：① 個体別triggerセリフ（段階別）→ ② 個体固有nudge → ③ 共通トーン
       text = getTriggerLine(a.id, trigger, tier.level)
           || (a.nudge && a.nudge.trigger === trigger ? a.nudge.text : null)

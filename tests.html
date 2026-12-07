@@ -413,6 +413,221 @@
       return openAppFrame(width, height);
     }
 
+    const homeCtx = (over = {}) => ({
+      now: new Date(2026, 11, 8, 12, 0),
+      today: '2026-12-08', history: {}, historyDetails: {}, genres: [{ id: 'g1', name: '救急' }],
+      warmEgg: null, timerIdle: true, memories: [], buddyLines: ['a', 'b'],
+      state: { homeTurn: {}, homeLastTopic: '', homePush: null }, ...over,
+    });
+
+    function homeLineTest(name, check) {
+      addTest(name, async () => {
+        const frame = await openEggFrame([]);
+        try { check(frame.contentWindow.Otomon); }
+        finally { frame.remove(); }
+      });
+    }
+
+    homeLineTest('ログインの一言: 後押しを出す条件', O => {
+      const base = homeCtx();
+      const { today, now } = base;
+      const hour = 3600000;
+      assertEq(O.composeHomeLine(base).push, true, '未集中・停止中は後押し');
+      assertEq(O.composeHomeLine(homeCtx({ history: { [today]: 25 } })).push, false, '今日集中済み');
+      assertEq(O.composeHomeLine(homeCtx({ timerIdle: false })).push, false, '稼働・一時停止中');
+      const withPush = (day, count, at, time = now) =>
+        O.composeHomeLine(homeCtx({ now: time, state: { ...base.state, homePush: { day, count, at } } }));
+      assertEq(withPush(today, 2, 0).push, false, '今日の上限は2回');
+      assertEq(withPush(today, 1, now - 2 * hour).push, false, '2時間後は表示しない');
+      assertEq(withPush(today, 1, now - 3 * hour - 60000).push, true, '3時間1分後は表示する');
+      const afterMidnight = new Date(2026, 11, 8, 0, 30);
+      const nextDay = withPush('2026-12-07', 2, afterMidnight - 4 * hour, afterMidnight);
+      assertEq(nextDay.push, true, '前日の回数は数えない');
+      assertEq(nextDay.state.homePush.count, 1, '当日の1回目として記録');
+      assertEq(withPush('2026-12-07', 1, afterMidnight - hour, afterMidnight).push, false, '日をまたいでも3時間空ける');
+    });
+
+    homeLineTest('ログインの一言: 後押しの話題の順番', O => {
+      const base = homeCtx();
+      const select = over => O.composeHomeLine(homeCtx(over));
+      const monday = { now: new Date(2026, 11, 7, 12), today: '2026-12-07' };
+      const returning = select({
+        ...monday, history: { '2026-12-04': 25 }, state: { ...base.state, homeTurn: { return: 2 } },
+      });
+      assertEq(returning.topic, 'return', '月曜でも久しぶりを優先');
+      assert(returning.text.includes('3日ぶり'), '集中していない日数を入れる');
+      const weekly = select({ ...monday, history: { '2026-12-06': 25 } });
+      assertEq(weekly.topic, 'fresh', '昨日の続きより週の始まりを優先');
+      assert(weekly.text.includes('新しい週'), '月曜の文');
+      assert(select({ now: new Date(2027, 2, 1, 12), today: '2027-03-01' }).text.includes('新しい月'), '1日と月曜なら月を優先');
+      const history = { '2026-12-07': 25 };
+      assertEq(select({ history, warmEgg: { name: '砂の卵', left: 1 } }).topic, 'egg_near', '昨日の続きより卵を優先');
+      const usualDetails = hour => Object.fromEntries(
+        ['2026-12-01', '2026-12-02', '2026-12-03'].map(day => [day, { hourMins: { [hour]: 25 } }])
+      );
+      assertEq(select({ historyDetails: usualDetails(12) }).topic, 'usual', 'いつもの時');
+      const early = select({ historyDetails: usualDetails(13) });
+      assertEq(early.id, 'home_usual_3', 'いつもの時の1時間前');
+      assertEq(early.state.homeTurn, {}, '1時間前の文は型の順番を進めない');
+      assertEq(select({ now: new Date(2026, 11, 8, 23), historyDetails: usualDetails(0) }).id, 'home_usual_3', '23時の次は0時');
+      assertEq(select({ history }).topic, 'continue', '昨日集中した');
+      assertEq(select({}).topic, 'start', '他の話題がない');
+    });
+
+    homeLineTest('ログインの一言: 同じ話題は型を出し切るまで重複しない', O => {
+      let { state } = homeCtx();
+      const ids = [];
+      for (let i = 0; i < 4; i++) {
+        const line = O.composeHomeLine(homeCtx({ state }));
+        ids.push(line.id);
+        // 回数・間隔の制限は別テストで確認し、ここでは型の履歴だけ引き継ぐ。
+        state = { ...line.state, homePush: null };
+      }
+      assertEq(ids, ['home_start_1', 'home_start_2', 'home_start_3', 'home_start_1'], '型を順番に巡回');
+    });
+
+    homeLineTest('ログインの一言: ふだんの一言は前回の次の話題から', O => {
+      const base = homeCtx();
+      const history = { [base.today]: 25 };
+      const afterDone = { ...base.state, homeLastTopic: 'done_today' };
+      assertEq(O.composeHomeLine(homeCtx({ history, state: afterDone })).topic, 'day', '集中済みの次は時間帯');
+      const withMemory = { history, memories: ['針に残した一分'], state: { ...base.state, homeLastTopic: 'memory' } };
+      assertEq(O.composeHomeLine(homeCtx(withMemory)).topic, 'buddy', '思い出の次は段階セリフ');
+      assertEq(O.composeHomeLine(homeCtx({ ...withMemory, buddyLines: ['a'] })).topic, 'done_today', '1本だけなら先頭に戻る');
+      const push = O.composeHomeLine(homeCtx({ state: afterDone }));
+      assertEq(push.state.homeLastTopic, '', '後押しで前の話題をリセット');
+      assertEq(O.composeHomeLine(homeCtx({ history, state: push.state })).topic, 'done_today', '後押しの次は先頭');
+    });
+
+    homeLineTest('ログインの一言: 差し込みが無い型は飛ばす', O => {
+      let { state } = homeCtx();
+      const ids = [];
+      for (let i = 0; i < 3; i++) {
+        const line = O.composeHomeLine(homeCtx({ history: { '2026-12-07': 25 }, state }));
+        ids.push(line.id);
+        assert(!line.text.includes('{'), '差し込みの記号が残らない');
+        state = { ...line.state, homePush: null };
+      }
+      assertEq(ids, ['home_continue_2', 'home_continue_3', 'home_continue_2'], 'ジャンル記録の無い日は1番を飛ばす');
+    });
+
+    homeLineTest('ログインの一言: 型は34本で責める言葉を含まない', O => {
+      const templates = O.HOME_LINE_TEMPLATES;
+      assertEq(templates.length, 34, '型の本数');
+      assertEq(new Set(templates.map(line => line.id)).size, 34, '型IDの重複なし');
+      assert(templates.every(line => !/サボ|まだ|なのに|途切れ|しないと/.test(line.text)), '禁止語を含まない');
+    });
+
+    homeLineTest('ログインの一言: 古いデータでは起動で書き込まない', O => {
+      assertEq(O.getHomeLineState(), { homeTurn: {}, homeLastTopic: '', homePush: null }, '無い項目を読める');
+      const saved = JSON.parse(localStorage.getItem('gq_otomon'));
+      for (const key of ['homeTurn', 'homeLastTopic', 'homePush']) {
+        assert(!Object.hasOwn(saved, key), key + ' を起動時や読み出し時に保存しない');
+      }
+    });
+
+    function openHomeGreetingFrame({ active = 'echo_slime', studied = false, loginBonus = false } = {}) {
+      localStorage.clear();
+      localStorage.setItem('gq_summoned', '1');
+      localStorage.setItem('gq_guide_tutorial_seen', '1');
+      const now = new Date();
+      const today = [
+        now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0'),
+      ].join('-');
+      if (!loginBonus) localStorage.setItem('gq_loginbonus_seen', today);
+      if (studied) localStorage.setItem('gq_data', JSON.stringify({ history: { [today]: 25 } }));
+      localStorage.setItem('gq_otomon', JSON.stringify({
+        discovered: { echo_slime: { bond: 120 } }, active, nudgeOn: true,
+      }));
+      return openAppFrame(390, 844);
+    }
+
+    async function waitForHomeGreeting(frame) {
+      const deadline = Date.now() + 4000;
+      let greeting;
+      do {
+        greeting = frame.contentDocument.querySelector('#otomon-nudge.show');
+        if (greeting) return greeting;
+        await wait(50);
+      } while (Date.now() < deadline);
+      return null;
+    }
+
+    addTest('ログインの一言: ボタンで5分集中が始まる', async () => {
+      const frame = await openHomeGreetingFrame();
+      try {
+        const greeting = await waitForHomeGreeting(frame);
+        const button = greeting?.querySelector('.ong-action');
+        assert(button, '未集中ならボタン付きの一言');
+        assertEq(button.textContent, '▶ 5分だけ始める', 'ボタンの文言');
+        const saved = JSON.parse(localStorage.getItem('gq_otomon'));
+        assertEq(saved.homePush.count, 1, '押す前に表示の1回を記録する');
+        button.click();
+        assert(!greeting.classList.contains('show'), '吹き出しが閉じる');
+        assertEq(frame.contentWindow.isTimerIdle(), false, '集中が始まる');
+        assertEq(JSON.parse(localStorage.getItem('gq_timer_session')).mode, 'quick', '5分モード');
+      } finally { frame.remove(); }
+    });
+
+    addTest('ログインの一言: 今日集中済みならボタンなし', async () => {
+      const frame = await openHomeGreetingFrame({ studied: true });
+      try {
+        const greeting = await waitForHomeGreeting(frame);
+        assert(greeting, 'ふだんの一言は表示する');
+        assert(!greeting.querySelector('.ong-action'), '集中済みならボタンを表示しない');
+      } finally { frame.remove(); }
+    });
+
+    addTest('ログインの一言: 390幅でボタン付きの吹き出しが収まる', async () => {
+      const frame = await openHomeGreetingFrame();
+      try {
+        const greeting = await waitForHomeGreeting(frame);
+        assert(greeting?.querySelector('.ong-action'), 'ボタン付きの吹き出しを表示する');
+        await wait(450); // 表示アニメーション後の座標を測る。
+        const rect = greeting.getBoundingClientRect();
+        assert(rect.left >= 0 && rect.right <= 390 && rect.bottom <= 844, '吹き出しが390×844に収まる');
+      } finally { frame.remove(); }
+    });
+
+    addTest('ログインの一言: 待っている間にタイマーを始めたらボタンなし', async () => {
+      const frame = await openHomeGreetingFrame({ loginBonus: true });
+      try {
+        const { contentWindow: win, contentDocument: doc } = frame;
+        assertEq(win.Overlay.topId(), 'login-bonus-overlay', 'ログインボーナスが開いている');
+        assert(!doc.querySelector('#otomon-nudge.show'), '挨拶は表示待ち');
+        assert(!Object.hasOwn(JSON.parse(localStorage.getItem('gq_otomon')), 'homeTurn'), '表示待ちでは型を記録しない');
+        // 別のモーダルが続けて開くと挨拶は待機を続けるため、このテストでは集中画面の自動表示を外す。
+        doc.getElementById('focus-session-overlay').remove();
+        // 旅以外ではタイマー開始の応援も待機に入り、ログインの挨拶と競合する。
+        win.eval("settings.anim = 'fire'");
+        win.startFiveMinuteSession();
+        assertEq(win.isTimerIdle(), false, 'タイマーを始めた');
+        doc.getElementById('lb-claim-btn').click();
+        const greeting = await waitForHomeGreeting(frame);
+        assert(greeting, 'ボーナスを閉じたら挨拶を表示する');
+        assert(!greeting.querySelector('.ong-action'), '表示直前のタイマーの状態を使う');
+        const saved = JSON.parse(localStorage.getItem('gq_otomon'));
+        assert(saved.homeLastTopic, 'ふだんの一言を表示したことを記録する');
+        assertEq(saved.homePush, null, 'ふだんの一言は後押しに数えない');
+      } finally { frame.remove(); }
+    });
+
+    homeLineTest('ホームのお供カード: 日替わりで、ポップのbuddyと別の文', O => {
+      const lines = ['a', 'b', 'c'];
+      const day = '2026-12-07';
+      const card = O.homeBuddyLine(lines, day);
+      assert(card !== O.homeBuddyLine(lines, '2026-12-08'), '日替わりになる');
+      assertEq(O.homeBuddyLine(lines, day), card, '同じ日は同じ文');
+      assert(O.homeBuddyLine(lines, day, 1) !== card, 'ポップにはカードの次の文');
+    });
+
+    addTest('ログインの一言: お供がいなければ出ない', async () => {
+      const frame = await openHomeGreetingFrame({ active: '' });
+      try {
+        assertEq(await waitForHomeGreeting(frame), null, '4秒待っても吹き出しは出ない');
+      } finally { frame.remove(); }
+    });
+
     addTest('図鑑: アイテム使用ボタンが無く、温めるに替わる', async () => {
       const frame = await openEggFrame([
         testEgg('sand', { warming: true, gauge: 1, warmMins: 7 }),

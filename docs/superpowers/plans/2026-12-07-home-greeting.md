@@ -76,7 +76,7 @@
 - `memory` は `memories` から `homeBuddyLine` と同じ日付の決め方（offset 0）、`buddy` は `homeBuddyLine(buddyLines, today, 1)`
 - 差し込み: `{days}` 数字だけ、`{mins}` = `history[昨日]` の合計、`{genre}` = 昨日の `genres` で最長のジャンル名（ジャンルが見つからなければ「学習」、`genres` 自体が無ければ型を飛ばす）、`{todayMins}` = `history[today]`
 
-- [ ] **Step 1: 失敗するテストを書く**（tests.html。`openEggFrame([])` で開いた frame の `Otomon` を使う。下の `homeCtx` を共通の土台にする）
+- [x] **Step 1: 失敗するテストを書く**（tests.html。`openEggFrame([])` で開いた frame の `Otomon` を使う。下の `homeCtx` を共通の土台にする）
 
 ```js
 const homeCtx = (over = {}) => ({
@@ -96,15 +96,15 @@ const homeCtx = (over = {}) => ({
   - `ログインの一言: 型は34本で責める言葉を含まない` — `O.HOME_LINE_TEMPLATES.length === 34`、どの text も `サボ / まだ / なのに / 途切れ / しないと` を含まない、id が重複しない
   - `ログインの一言: 古いデータでは起動で書き込まない` — `gq_otomon` に新3項目が無い状態で frame を開き、開いた後も `JSON.parse(localStorage.gq_otomon)` に `homeTurn` が無い（`nudgeOn:false` なので挨拶は出ない）
 
-- [ ] **Step 2: 失敗を確かめる**（クロがブラウザで。Codex は飛ばしてよい）
+- [x] **Step 2: 失敗を確かめる**（クロがブラウザで。Codex は飛ばしてよい）
 
-- [ ] **Step 3: データ層に `getHomeLineState / saveHomeLineState` を足し、`O.` に生やす**
+- [x] **Step 3: データ層に `getHomeLineState / saveHomeLineState` を足し、`O.` に生やす**
 
-- [ ] **Step 4: UI層に `HOME_LINE_TEMPLATES`（設計書 §6 の34本。`push` は後押しの表の18本が true）・`homeBuddyLine`・`unlockedBuddyLines`・`unlockedMemoryTitles`・`composeHomeLine` を足し、`O.HOME_LINE_TEMPLATES / O.composeHomeLine / O.homeBuddyLine` を生やす**
+- [x] **Step 4: UI層に `HOME_LINE_TEMPLATES`（設計書 §6 の34本。`push` は後押しの表の18本が true）・`homeBuddyLine`・`unlockedBuddyLines`・`unlockedMemoryTitles`・`composeHomeLine` を足し、`O.HOME_LINE_TEMPLATES / O.composeHomeLine / O.homeBuddyLine` を生やす**
 
-- [ ] **Step 5: 台帳（architecture_review.md §6）に3項目を追記**
+- [x] **Step 5: 台帳（architecture_review.md §6）に3項目を追記**
 
-- [ ] **Step 6: `python3 tools/check_load_order.py` が ✅**
+- [x] **Step 6: `python3 tools/check_load_order.py` が ✅**
 
 ---
 
@@ -131,7 +131,7 @@ const homeCtx = (over = {}) => ({
 - 吹き出しのボタンの見た目は既存の吹き出しに合わせる（390px 幅で吹き出し全体が画面内）
 - 最後に `bash tools/bump_version.sh` を1回
 
-- [ ] **Step 1: 失敗するテストを書く**（tests.html。お供ありで開く: `gq_summoned='1'`・`gq_guide_tutorial_seen='1'`・`gq_loginbonus_seen=今日`・`gq_otomon={discovered:{echo_slime:{bond:120}}, active:'echo_slime', nudgeOn:true}`。挨拶は起動1.2秒後なので、`#otomon-nudge.show` を最大4秒待つ。テストの最後は `finally` で frame を消す）
+- [x] **Step 1: 失敗するテストを書く**（tests.html。お供ありで開く: `gq_summoned='1'`・`gq_guide_tutorial_seen='1'`・`gq_loginbonus_seen=今日`・`gq_otomon={discovered:{echo_slime:{bond:120}}, active:'echo_slime', nudgeOn:true}`。挨拶は起動1.2秒後なので、`#otomon-nudge.show` を最大4秒待つ。テストの最後は `finally` で frame を消す）
 
   テスト名と確かめること:
   - `ログインの一言: ボタンで5分集中が始まる` — 今日の記録なし → `#otomon-nudge .ong-action` があり文字が `▶ 5分だけ始める`／押す → 吹き出しの `show` が外れ、`frame.contentWindow.isTimerIdle() === false`／`gq_otomon` の `homePush.count === 1`
@@ -141,29 +141,29 @@ const homeCtx = (over = {}) => ({
   - `ホームのお供カード: 日替わりで、ポップのbuddyと別の文` — `O.homeBuddyLine(['a','b','c'], '2026-12-07')` と `'2026-12-08'` が違う／同じ日なら同じ／`offset 1` は offset 0 と違う
   - `ログインの一言: お供がいなければ出ない` — `active:''` で開き、4秒待っても `#otomon-nudge.show` が無い
 
-- [ ] **Step 2: 失敗を確かめる**（クロがブラウザで。Codex は飛ばしてよい）
+- [x] **Step 2: 失敗を確かめる**（クロがブラウザで。Codex は飛ばしてよい）
 
-- [ ] **Step 3: timer.js に `window.isTimerIdle` を足す**
+- [x] **Step 3: timer.js に `window.isTimerIdle` を足す**
 
-- [ ] **Step 4: `showNudge` / `_flushNudge` / `_renderNudge` / `injectNudge` / CSS をボタンと `build` に対応させる**
+- [x] **Step 4: `showNudge` / `_flushNudge` / `_renderNudge` / `injectNudge` / CSS をボタンと `build` に対応させる**
 
-- [ ] **Step 5: `fireNudge('home_open')` を `composeHomeLine` につなぐ**
+- [x] **Step 5: `fireNudge('home_open')` を `composeHomeLine` につなぐ**
 
-- [ ] **Step 6: `renderHomeBuddyCard` の一言を日替わりにする**
+- [x] **Step 6: `renderHomeBuddyCard` の一言を日替わりにする**
 
-- [ ] **Step 7: 既存テスト（図鑑・なつき・焚き火の一言）を壊していないことをコードで確かめる**（実行はクロ）
+- [x] **Step 7: 既存テスト（図鑑・なつき・焚き火の一言）を壊していないことをコードで確かめる**（実行はクロ）
 
-- [ ] **Step 8: `bash tools/bump_version.sh` を1回、`python3 tools/check_load_order.py` が ✅**
+- [x] **Step 8: `bash tools/bump_version.sh` を1回、`python3 tools/check_load_order.py` が ✅**
 
 ---
 
 ## 受け入れ基準（クロのレビューで確かめる）
 
-- [ ] tests.html が全部 PASS（新しいテスト 13本＋既存）
-- [ ] ヨージの 11/22 のデータで: 開くと状況に合った一言が出る／今日まだ集中していなければボタン付き／ボタンで5分集中が始まる／390幅で収まる
-- [ ] ホームのお供カードの一言が、ポップと同じ文になっていない
-- [ ] `python3 tools/check_load_order.py` が ✅、`version.json` と `?v=guild-N` がそろって上がっている
-- [ ] 新しいファイル・新しい `<script>`・新しい localStorage キーが無い
+- [x] tests.html が全部 PASS（新しいテスト 13本＋既存）
+- [x] ヨージの 11/22 のデータで: 開くと状況に合った一言が出る／今日まだ集中していなければボタン付き／ボタンで5分集中が始まる／390幅で収まる
+- [x] ホームのお供カードの一言が、ポップと同じ文になっていない
+- [x] `python3 tools/check_load_order.py` が ✅、`version.json` と `?v=guild-N` がそろって上がっている
+- [x] 新しいファイル・新しい `<script>`・新しい localStorage キーが無い
 
 ## Codex への依頼文
 
@@ -179,3 +179,11 @@ docs/superpowers/plans/2026-12-07-home-greeting.md の Task 1〜2 を順に実�
 - git commit / push はしないでください
 - 終わったら、変更したファイルの一覧、Task ごとに何をしたか、書いたテスト名、受け入れ基準のうち自分で確かめられたものとその根拠を報告してください
 ```
+
+## レビュー記録（クロ・2026-12-07）
+
+- Codex は着手前に確認2点で停止（日をまたぐ3時間・後押し直後のふだんの話題）→ 計画に反映（d558106）して再開。どちらも計画の書き写し漏れ・テストの例の誤り
+- 差分レビュー: 設計書どおり。いつもの時の1時間前は `home_usual_3` 固定で番号を進めない／表示直前に `build` で選び直す／状態は `onShown` で表示後に保存／ボタンは `stopPropagation`。Codex の判断「ログインの挨拶とタイマー開始の応援が両方待機したら挨拶を先に」も妥当
+- tests.html: 78 passed, 0 failed（新13本＋既存65本）。check_load_order ✅。guild-249
+- ヨージの 11/22 のデータ（390×844）: 「17日ぶりの旅だね。今日は小さく始めよう。」＋［▶ 5分だけ始める］→ 押すと5分の旅が始まった。吹き出しは画面内（16〜374px）
+- 気づき: 吹き出しは10秒で消えるので、読んで迷っているうちに消えることがある。実機で短すぎたら延ばす
