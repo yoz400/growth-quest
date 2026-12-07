@@ -65,7 +65,7 @@
   state: O.getHomeLineState() の戻り値 }
 ```
 
-戻り値の `state` は「この一言を表示したら保存する次の状態」（`homeTurn` の該当話題を1つ進める、ふだんの一言なら `homeLastTopic`、後押しなら `homePush` を `{ day: today, count: 今日の回数+1, at: now.getTime() }`）。`homePush.day !== today` なら今日の回数は0。
+戻り値の `state` は「この一言を表示したら保存する次の状態」（`homeTurn` の該当話題を1つ進める、ふだんの一言なら `homeLastTopic` にその話題、後押しなら `homePush` を `{ day: today, count: 今日の回数+1, at: now.getTime() }` にし **`homeLastTopic` を `''` にする**＝次のふだんの一言は候補の先頭から）。`homePush.day !== today` なら今日の回数は0。**3時間の判定は日付に関係なく `at` で行う**（23時に後押し→翌0時はボタンなし。12-07 Codex の確認で決定）。
 
 決まり（設計書 §5.3〜§5.7。ここに無いことは設計書が正）:
 - 後押し = `history[today]` が0か無い ＆ `timerIdle === true` ＆ 今日の回数 < 2 ＆ （`homePush.at` が無い or 3時間以上前）
@@ -88,7 +88,7 @@ const homeCtx = (over = {}) => ({
 ```
 
   テスト名と確かめること:
-  - `ログインの一言: 後押しを出す条件` — 既定 → `push === true`／`history: {'2026-12-08': 25}` → false／`timerIdle: false` → false／`homePush: {day:'2026-12-08', count:2, at:0}` → false／`{day:'2026-12-08', count:1, at: now-2時間}` → false／`{day:'2026-12-08', count:1, at: now-3時間-1分}` → true／`{day:'2026-12-07', count:2, at: now-1時間}` → true（日が変わったら0回）
+  - `ログインの一言: 後押しを出す条件` — 既定 → `push === true`／`history: {'2026-12-08': 25}` → false／`timerIdle: false` → false／`homePush: {day:'2026-12-08', count:2, at:0}` → false／`{day:'2026-12-08', count:1, at: now-2時間}` → false／`{day:'2026-12-08', count:1, at: now-3時間-1分}` → true／`{day:'2026-12-07', count:2, at: now-4時間}` → true（日が変わったら0回）／`{day:'2026-12-07', count:1, at: now-1時間}` → false（日をまたいでも3時間は空ける）
   - `ログインの一言: 後押しの話題の順番` — `history: {'2026-12-05':25}` → topic `return` かつ text に `3日ぶり`（12-08の型1番目は return_1 なので `homeTurn:{return:2}` を渡す）／月曜 `now: 2026-12-07 12:00`・`today:'2026-12-07'`・昨日集中 → `fresh`（「新しい週」）／`now: 2027-03-01`（月曜・1日）→ text に「新しい月」／`warmEgg:{name:'砂の卵', left:1}`・昨日集中 → `egg_near`／直近14日のうち3日（12-01〜12-03）の `historyDetails` に `hourMins:{'12':25}`（`history` は空のまま＝return にしない）→ `usual`／同じで `hourMins:{'13':25}` → id `home_usual_3`／`now` 2026-12-08 23時・3日 `hourMins:{'0':25}` → id `home_usual_3`／昨日集中のみ → `continue`／何も無し → `start`
   - `ログインの一言: 同じ話題は型を出し切るまで重複しない` — `start` 話題で、戻り値の `state` を次の ctx に渡して4回 → id が `start_1, start_2, start_3, start_1` の順
   - `ログインの一言: ふだんの一言は前回の次の話題から` — 今日集中済み・`homeLastTopic:'done_today'` → topic `day`（12時）／`homeLastTopic:'memory'`・`memories:['針に残した一分']` → `buddy`／同じで `buddyLines:['a']`（1本）→ `done_today`（buddy は候補外）
