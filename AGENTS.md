@@ -26,6 +26,10 @@ claude-practice/
   リストにして報告して止まる**（この方針で過去に大きな事故を2回防いだ）
 - コミットは仕様書の指示どおりに分割。メッセージは英語でも日本語でも可
 - 期待どおり動かない場合: 作り変えずに、エラー全文・該当ファイル・行番号を報告
+- ヨージとAIみんなの共有の前提は
+  `/Users/hapiyopi/Library/CloudStorage/GoogleDrive-25nico400@gmail.com/マイドライブ/MyVault/AI共有/00_README_AIへ.md`
+  （必要なときに読む。Googleドライブが止まっていて読めなくても、開発は止めない）
+- ただし GQ の main への push は、CLAUDE.md の「Git運用ルール」に従う（AI共有の README の例外）
 
 ## 開発の掟（違反すると実際に事故る）
 

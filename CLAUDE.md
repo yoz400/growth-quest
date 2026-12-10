@@ -72,6 +72,10 @@ claude-practice/
 - ユーザーの名前は**ヨージ**。Claude / Codex のことは「クロ」と呼んでいる
 - 説明はすべて**初心者向け**に。専門用語は**必ず意味を説明**する
 - 重要な概念は**図解（テキスト図・ASCII図）**で視覚的に伝える
+- ヨージとAIみんなの共有の前提は
+  `/Users/hapiyopi/Library/CloudStorage/GoogleDrive-25nico400@gmail.com/マイドライブ/MyVault/AI共有/00_README_AIへ.md`
+  （必要なときに読む。Googleドライブが止まっていて読めなくても、開発は止めない）
+- ただし GQ の main への push は、このファイルの「Git運用ルール」に従う（AI共有の README の例外）
 
 ## Git運用ルール
 
