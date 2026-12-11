@@ -1657,7 +1657,7 @@ async function startWalkAnimation(fromPos, toPos) {
   // エリアビュー（常に見えている横一列）も、同じ歩調で1マスずつ進める。
   // #sg-walker は「マス目を見る」の折りたたみの中にいて普段は見えないので、
   // 見えている側でも動かさないと「移動アニメが無い」ことになる。
-  sgAnimCell = prevN;
+  sgAnimCell = fromPos > 0 ? prevN : 0;   // 0から歩くときは「出発」の地点から
   buildAreaView();
 
   for (let si = 0; si < totalSteps; si++) {
@@ -2269,26 +2269,22 @@ function buildAreaView() {
     if (!row) return;
   }
 
-  if (cur === 0) {
-    row.innerHTML = `<div class="rp-prompt">
-      <div class="rp-prompt-dice">🎲</div>
-      <div>サイコロを振って冒険を始めよう！</div>
-    </div>`;
-    return;
-  }
-
+  // まだ一度も振っていない（cur===0）ときも、0マス目＝「出発」の地点にコマを立てる。
+  // 以前はサイコロの案内だけで、最初の1投までアバターが一度も見えなかった（guild-235 の再実装）。
   const BADGE = { item:'宝　箱', event:'イベント', rare:'★ レア', checkpoint:'キャンプ', goal:'GOAL' };
-  const start  = Math.max(1, cur - 2);
+  // 最初の周の0〜2マス目では「出発」も帯に残す（1歩目で出発が消えると、コマが歩かず帯だけずれて見える）
+  const start  = (cur === 0 || sgShownPos() <= 2) ? 0 : Math.max(1, cur - 2);
   const end    = Math.min(100, cur + 6);
   const avatar = buildKomaSVG(50, 50);
 
   let html = '';
   for (let n = start; n <= end; n++) {
-    const type  = BOARD_CELL_TYPES[n] || 'normal';
+    const isStart = n === 0;   // 出発地点（マス目ではない。1マス目のエリアの色で描く）
+    const type  = isStart ? 'normal' : (BOARD_CELL_TYPES[n] || 'normal');
     const isCur = n === cur;
     const isPast = n < cur;
     const isNxt  = n === cur + 1;
-    const czi    = Math.floor((n - 1) / 10);
+    const czi    = Math.max(0, Math.floor((n - 1) / 10));
     const czone  = sgZones()[czi];
     const sicons = SPOT_ICONS[czone.terrain] || SPOT_ICONS.grassland;
     const icon   = sicons[type] || sicons.normal;
@@ -2315,7 +2311,7 @@ function buildAreaView() {
 
     const cls = `rp-spot${isCur ? ' is-cur' : isPast ? ' is-past' : isNxt ? ' is-nxt' : ''}`;
 
-    let inner = `<span class="rp-n">${n}</span>`;
+    let inner = `<span class="rp-n">${isStart ? '出発' : n}</span>`;
 
     // 歩行中もコマを出す。以前は `!sgAnimating` で隠していたが、
     // 実際に歩いて見えるコマ（#sg-walker）は折りたたまれた「マス目を見る」の
@@ -2333,7 +2329,7 @@ function buildAreaView() {
     }
 
     if (isCur) {
-      inner += `<div class="rp-cl" style="color:${czone.accent}">▲ 現在地</div>`;
+      inner += `<div class="rp-cl" style="color:${czone.accent}">${isStart ? '🎲 サイコロで出発！' : '▲ 現在地'}</div>`;
     }
 
     html += `<div class="${cls}" style="${spotStyle}">${inner}</div>`;
@@ -2663,7 +2659,7 @@ function renderBoard() {
       // 歩き出す前に、まず出発点を描いておく。これが無いと、この直後の
       // buildAreaView() が実際の位置（＝到着点）を描いてしまい、
       // 「一瞬ゴールに着いてから、戻って歩き直す」ように見える。
-      sgAnimCell = fromPos > 0 ? sgGetCellNum(fromPos) : 1;
+      sgAnimCell = fromPos > 0 ? sgGetCellNum(fromPos) : 0;
     }
     sgPendingWalk = null;
   }
