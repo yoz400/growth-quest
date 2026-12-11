@@ -2242,6 +2242,10 @@ body.has-break-banner { padding-bottom: calc(100px + env(safe-area-inset-bottom,
 #ba-path-row {
   display: flex; align-items: center;
   width: max-content; padding: 10px 24px;
+  /* 現在地の中央寄せ（buildAreaView の offsetLeft）の基準をこの帯に固定する。
+     無いと基準が「開くアニメ中＝パネル／アニメ後＝画面全体」と入れ替わり、
+     振った後の描き直しでパネルの左余白ぶん行き過ぎて現在地が左外へ消える（PC幅） */
+  position: relative;
 }
 
 /* ── スポット（RPG地形マス）── */
