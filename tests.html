@@ -1048,7 +1048,7 @@
       } finally { restored.remove(); }
     });
 
-    async function openNextEggPicker(eggs, items = {}) {
+    async function openNextEggPicker(eggs, items = {}, { stayOnHatch = false } = {}) {
       const frame = await openCompletedCampfire({
         eggs: [testEgg('hatch', { warming: true, gauge: 2 }), ...eggs], items,
       });
@@ -1056,7 +1056,7 @@
         await wait(4500);
         const card = frame.contentDocument.querySelector('.hatch-card');
         assert(!card.hidden, '孵化の名前カードが出る');
-        card.querySelector('.hatch-next').click();
+        if (!stayOnHatch) card.querySelector('.hatch-next').click();
         return frame;
       } catch (err) {
         frame.remove();
@@ -1085,7 +1085,7 @@
         const starter = picker.querySelector('[data-egg-uid="starter"]');
         assert(starter.textContent.includes('2目盛り ・ 約20分'), '卵ごとの1目盛りの時間を使う');
         const candidate = picker.querySelector('[data-egg-uid="bubble"]');
-        assert(candidate.textContent.includes('3目盛り ・ 約75分') && candidate.textContent.includes('手持ち 2個'), '候補の目盛り・分・手持ち数');
+        assert(candidate.textContent.includes('3目盛り ・ 約75分') && candidate.textContent.includes('この種類 2個'), '候補の目盛り・分・その種類の数');
         candidate.click();
         assert(doc.querySelector('.campfire-pick-slot').hidden && !doc.querySelector('.campfire-egg-art').hidden, '火のそばに卵が出る');
         assert(picker.querySelector('.campfire-pick-hint').textContent.includes('水辺'), '生まれやすい子の説明');
@@ -1101,6 +1101,64 @@
         assertEq(w.Otomon.getWarmingEgg().uid, 'bubble', '選んだ卵を温める');
         assertEq(JSON.parse(localStorage.getItem('gq_eggs')).find(egg => egg.warming).uid, 'bubble', '選んだ卵を保存');
         assert(picker.hidden && !doc.querySelector('.campfire-body').hidden, '通常の焚き火に戻る');
+      } finally { frame.remove(); }
+    });
+
+    const manyEggs = () => [
+      testEgg('sand'), testEgg('bubble', { eggId: 'bubble_egg', gotAt: 2 }),
+      testEgg('bubble2', { eggId: 'bubble_egg', gotAt: 3 }),
+      testEgg('leaf', { eggId: 'leaf_egg', gotAt: 4 }), testEgg('ice', { eggId: 'ice_egg', gotAt: 5 }),
+      testEgg('rune', { eggId: 'rune_egg', goal: 4, gotAt: 6 }),
+    ];
+
+    addTest('次の卵: カードは種類ごとの数・一覧ボタンは全部の数で、一覧の数と合う', async () => {
+      const frame = await openNextEggPicker(manyEggs());
+      try {
+        const w = frame.contentWindow, doc = frame.contentDocument;
+        const picker = doc.querySelector('.campfire-pick');
+        assert(![...picker.querySelectorAll('.campfire-pick-card')].some(c => c.textContent.includes('手持ち')), '種類の数を「手持ち」と呼ばない');
+        const all = picker.querySelector('.campfire-pick-all');
+        assertEq(all.textContent, 'ほかの卵も見る（全部で6個）', '合計');
+        const row = all.parentElement;
+        assert(row.scrollWidth <= row.clientWidth, '390幅で横にはみ出さない');
+        all.click();
+        assert(doc.getElementById('otomon-panel-body').textContent.includes('手持ちの卵（6）'), '一覧の見出しと同じ数');
+        assertEq(doc.querySelectorAll('.otomon-egg-row').length, 6, '一覧の行数');
+      } finally { frame.remove(); }
+    });
+
+    addTest('次の卵: 全部の一覧から選ぶと、閉じたとき焚き火に反映される', async () => {
+      const frame = await openNextEggPicker(manyEggs());
+      try {
+        const w = frame.contentWindow, doc = frame.contentDocument;
+        const picker = doc.querySelector('.campfire-pick');
+        picker.querySelector('.campfire-pick-all').click();
+        w.Overlay.close('otomon-overlay');
+        assert(!picker.hidden, '選ばずに閉じたら卵選びのまま');
+        assertEq(w.Otomon.getWarmingEgg(), null, '勝手に決めない');
+        picker.querySelector('.campfire-pick-all').click();
+        doc.querySelector('.otomon-warm-btn[data-egg="rune"]').click();
+        w.Overlay.close('otomon-overlay');
+        assertEq(w.Overlay.topId(), 'koku-overlay', '焚き火に戻る');
+        assertEq(w.Otomon.getWarmingEgg().uid, 'rune', '選んだ卵を温める');
+        assert(picker.hidden && !doc.querySelector('.campfire-body').hidden, '卵選びを終えて焚き火を出す');
+        assertEq(doc.querySelector('.campfire-egg-name').textContent, 'ルーンの卵', '焚き火の卵の名前');
+        assertEq(doc.querySelectorAll('.campfire-pip').length, 4, '焚き火の目盛り');
+        assert(!doc.querySelector('.campfire-egg-art').hidden && doc.querySelector('.campfire-pick-slot').hidden, '火のそばに卵が出る');
+      } finally { frame.remove(); }
+    });
+
+    addTest('次の卵: 「図鑑で紹介を見る」から一覧で選んでも焚き火に反映される', async () => {
+      const frame = await openNextEggPicker(manyEggs(), {}, { stayOnHatch: true });
+      try {
+        const w = frame.contentWindow, doc = frame.contentDocument;
+        doc.querySelector('.hatch-dex').click();
+        doc.getElementById('otomon-detail-back').click();
+        doc.querySelector('.otomon-warm-btn[data-egg="rune"]').click();
+        w.Overlay.close('otomon-overlay');
+        doc.querySelector('.hatch-next').click();
+        assert(doc.querySelector('.campfire-pick').hidden, 'もう選んであるので聞き直さない');
+        assertEq(doc.querySelector('.campfire-egg-name').textContent, 'ルーンの卵', '焚き火の卵の名前');
       } finally { frame.remove(); }
     });
 

@@ -2232,7 +2232,10 @@
   }
   function closeBondUp() { Overlay.close('otomon-bondup-overlay'); }
 
-  function openPanel()  { injectAll(); _detailId = null; renderPanel(); Overlay.open('otomon-overlay'); }
+  function openPanel({ onClose } = {}) {
+    injectAll(); _detailId = null;
+    renderPanel(); Overlay.open('otomon-overlay', { onClose });
+  }
   // 特定の子の詳細をいきなり開く（カレンダーを走っているオトモンをタップしたとき用）。
   // idが図鑑に無ければ renderDetailView 側で一覧に戻るので、ここでは検査しない。
   function openPanelAt(id) {

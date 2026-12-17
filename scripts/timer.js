@@ -690,7 +690,7 @@ function showCampfireEggPicker(renderArgs, current = null) {
     const time = document.createElement('span');
     time.textContent = `${egg.goal}目盛り ・ 約${egg.goal * (def?.pipMins ?? O.WARM_MINS_PER_PIP)}分`;
     const count = document.createElement('span');
-    count.textContent = `手持ち ${eggs.filter(entry => entry.eggId === egg.eggId).length}個`;
+    count.textContent = `この種類 ${eggs.filter(entry => entry.eggId === egg.eggId).length}個`;
     button.append(rarity, art, title, time, count);
     if (egg.uid === current?.uid) {
       const warming = document.createElement('strong');
@@ -723,22 +723,30 @@ function showCampfireEggPicker(renderArgs, current = null) {
     return button;
   }));
 
-  confirm.onclick = () => {
-    if (!selected) return;
-    if (O.getWarmingEgg()?.uid !== selected.uid && !O.setWarming(selected.uid)) return;
+  const backToCampfire = () => {
     resetCampfireStage(panel);
     renderCampfire(renderArgs);
     document.getElementById('koku-overlay').scrollTop = 0;
     document.getElementById('koku-close-btn').focus({ preventScroll: true });
   };
-  picker.querySelector('.campfire-pick-all').onclick = () => O.openPanel();
+  confirm.onclick = () => {
+    if (!selected) return;
+    if (O.getWarmingEgg()?.uid !== selected.uid && !O.setWarming(selected.uid)) return;
+    backToCampfire();
+  };
+  const all = picker.querySelector('.campfire-pick-all');
+  all.textContent = `ほかの卵も見る（全部で${eggs.length}個）`;
+  // 一覧で温める卵を決めて閉じたら、ここで選んだのと同じ扱いで焚き火に映す
+  all.onclick = () => {
+    const before = O.getWarmingEgg()?.uid;
+    O.openPanel({ onClose: () => {
+      if (O.getWarmingEgg()?.uid !== before) backToCampfire();
+    } });
+  };
   // 「あとで」は卵選びをやめて焚き火に戻る（焚き火ごと閉じると、一言・卵の進み・報告を見ないまま終わる）
   picker.querySelector('.campfire-pick-later').onclick = () => {
     keepOldestCampfireEgg();
-    resetCampfireStage(panel);
-    renderCampfire(renderArgs);
-    document.getElementById('koku-overlay').scrollTop = 0;
-    document.getElementById('koku-close-btn').focus({ preventScroll: true });
+    backToCampfire();
   };
   picker.querySelector('.campfire-pick-close').onclick = () => closeKoku();
   body.hidden = body.inert = true;
@@ -866,7 +874,8 @@ function hatchFullCampfire(renderArgs) {
   panel.querySelector('.hatch-next').onclick = () => {
     resetCampfireStage(panel);
     renderCampfire(renderArgs);
-    if (O.listEggs().length) showCampfireEggPicker(renderArgs);
+    // 図鑑の一覧で先に温める卵を決めていたら、聞き直さない
+    if (O.listEggs().length && !O.getWarmingEgg()) showCampfireEggPicker(renderArgs);
     else document.getElementById('koku-close-btn').focus({ preventScroll: true });
   };
   panel.querySelector('.hatch-dex').onclick = () => O.openPanelAt(otomon.id);
