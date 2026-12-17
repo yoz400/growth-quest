@@ -407,6 +407,7 @@ const DEFAULT_SETTINGS = {
   sound: true,
   reminderSound: true,
   notif: true,
+  focusSupport: false,   // 集中サポート: 集中の開始時に、端末の通知を静かにする手順を見せる
 };
 
 function loadData() {

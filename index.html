@@ -40,8 +40,8 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;700;900&amp;family=DotGothic16&amp;family=Zen+Maru+Gothic:wght@500;700;900&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles/app.css?v=guild-252">
-<link rel="stylesheet" href="styles/avatar-status.css?v=guild-252">
+<link rel="stylesheet" href="styles/app.css?v=guild-255">
+<link rel="stylesheet" href="styles/avatar-status.css?v=guild-255">
 </head>
 <body>
 
@@ -134,6 +134,14 @@
       <button id="start-btn" data-guide="start-timer">集中を始める</button>
       <button id="stop-btn" style="display:none">終了して記録</button>
     </div>
+    <!-- 集中サポート（任意・初期OFF）。端末の設定は変えられないので「手順を表示」と書く -->
+    <label class="focus-support-row">
+      <span class="focus-support-label">🌙 集中サポート<small>開始のとき、通知を静かにする手順を表示</small></span>
+      <span class="toggle">
+        <input type="checkbox" role="switch" id="focus-support-switch">
+        <span class="toggle-track"></span>
+      </span>
+    </label>
     <p id="timer-selection" aria-live="polite"></p>
     <p class="timer-help">途中でも「終了して記録」で残せます。1分未満は記録されません。</p>
     <button id="pip-btn" title="小窓で表示 (PiP)" style="display:none">⧉ PiP</button>
@@ -289,6 +297,17 @@
       <span id="focus-floating-label">残り時間</span>
     </div>
     <div id="focus-active-content"></div>
+    <!-- 集中サポートの案内。モーダルにはせず、景色の上に重ねるだけ（時間とボタンはそのまま使える） -->
+    <div id="focus-support-note" role="note" aria-labelledby="focus-support-title" hidden>
+      <p id="focus-support-title">🌙 通知を静かにしたいときは</p>
+      <ul>
+        <li><b>Android</b>：画面の上から下へスワイプ →「おやすみモード」や「サイレント モード」</li>
+        <li><b>iPhone</b>：コントロールセンター →「集中モード」</li>
+      </ul>
+      <p>GQからは自動では切りかわりません。終わったら自分で戻してください。</p>
+      <p>そのモード中や画面を閉じている間は、終了の音や通知が届かないことがあります。GQを開くと終了がわかります。</p>
+      <button type="button" id="focus-support-close">閉じる</button>
+    </div>
   </div>
 </div>
 
@@ -1293,18 +1312,18 @@
 })();
 </script>
 
-<script src="scripts/areas.js?v=guild-252"></script>
-<script src="scripts/core.js?v=guild-252"></script>
-<script src="scripts/home-layers.js?v=guild-252"></script>
-<script src="scripts/progression.js?v=guild-252"></script>
-<script src="scripts/quests.js?v=guild-252"></script>
-<script src="scripts/timer.js?v=guild-252"></script>
-<script src="scripts/settings-genre.js?v=guild-252"></script>
-<script src="scripts/calendar-review.js?v=guild-252"></script>
-<script src="scripts/features.js?v=guild-252"></script>
-<script src="scripts/growth-radar.js?v=guild-252"></script>
-<script src="scripts/boot.js?v=guild-252"></script>
-<script src="scripts/otomon.js?v=guild-252"></script>
+<script src="scripts/areas.js?v=guild-255"></script>
+<script src="scripts/core.js?v=guild-255"></script>
+<script src="scripts/home-layers.js?v=guild-255"></script>
+<script src="scripts/progression.js?v=guild-255"></script>
+<script src="scripts/quests.js?v=guild-255"></script>
+<script src="scripts/timer.js?v=guild-255"></script>
+<script src="scripts/settings-genre.js?v=guild-255"></script>
+<script src="scripts/calendar-review.js?v=guild-255"></script>
+<script src="scripts/features.js?v=guild-255"></script>
+<script src="scripts/growth-radar.js?v=guild-255"></script>
+<script src="scripts/boot.js?v=guild-255"></script>
+<script src="scripts/otomon.js?v=guild-255"></script>
 
 <script>
 // ── Service Worker 登録 ────────────────────────────────

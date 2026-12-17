@@ -50,6 +50,21 @@ function getBreakRemainSec() {
   return Math.max(0, breakStartRemain - Math.floor((Date.now() - breakStartWall) / 1000));
 }
 
+// ── 集中サポート（任意・初期OFF） ─────────────────────────
+// Webページからは端末のおやすみモードを切りかえられない。手順を見せるだけで、
+// 時間の計算・記録・終了音・通知には一切触らない。
+const focusSupportSwitch = document.getElementById('focus-support-switch');
+const focusSupportNote = document.getElementById('focus-support-note');
+focusSupportSwitch.checked = settings.focusSupport;
+focusSupportSwitch.addEventListener('change', () => {
+  settings.focusSupport = focusSupportSwitch.checked;
+  saveSettings(settings);
+});
+document.getElementById('focus-support-close').addEventListener('click', () => {
+  focusSupportNote.hidden = true;
+  startBtn.focus({ preventScroll: true });
+});
+
 // 実物のアニメーション・時間・ボタンを移す。複製しないので計測や操作は1つのまま。
 const focusHomeSlots = [];
 function syncFloatingTimer() {
@@ -58,6 +73,7 @@ function syncFloatingTimer() {
   if (!overlay || !content) return;
   const active = timerState !== 'idle';
   if (!active) {
+    focusSupportNote.hidden = true;
     focusHomeSlots.forEach(({ node, home }) => {
       if (node.parentNode === content) home.parentNode.insertBefore(node, home);
     });
@@ -117,10 +133,15 @@ async function requestNotifPermission() {
   if (!('Notification' in window) || Notification.permission !== 'default') return;
   await Notification.requestPermission();
 }
-function showTimerNotif(title, body) {
+async function showTimerNotif(title, body) {
   if (!settings.notif) return;
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
-  try { new Notification(title, { body }); } catch(e) {}
+  try { new Notification(title, { body }); return; } catch(e) {}
+  // Android の Chrome は new Notification が必ず例外になる。Service Worker から出す
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    await reg?.showNotification(title, { body, icon: 'assets/icons/icon-192.png' });
+  } catch(e) {}
 }
 
 // ── Picture-in-Picture ────────────────────────────────────
@@ -267,6 +288,7 @@ function startTimer() {
     // デイリークエスト: STARTを押した時点で1日1回達成
     completeQuest('start_5min');
     if (guideWasOpen) setTimeout(showGuideStartToast, 180);
+    focusSupportNote.hidden = !settings.focusSupport;   // 出すのは開始のここだけ（再開・復元・休憩では出さない）
     saveTimerSession();
 
   } else if (timerState === 'running') {
@@ -278,6 +300,7 @@ function startTimer() {
     timerState = 'paused';
     startBtn.textContent = '▶ 再開';
     startBtn.classList.remove('running');
+    focusSupportNote.hidden = true;
     pauseAnim();
     saveTimerSession();
 

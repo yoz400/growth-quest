@@ -127,6 +127,19 @@ self.addEventListener('activate', event => {
   self.clients.claim();
 });
 
+// ── notificationclick: 終了通知を押したらGQへ戻る ──────
+// Service Worker から出した通知（Android）は、これが無いと押しても何も起きない。
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const scope = self.registration.scope;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(pages => {
+      const open = pages.find(page => page.url.startsWith(scope));
+      return open ? open.focus() : self.clients.openWindow(scope);
+    })
+  );
+});
+
 // ── fetch: リクエスト横取り戦略 ──────────────────────
 self.addEventListener('fetch', event => {
   const { request } = event;

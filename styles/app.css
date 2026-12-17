@@ -391,6 +391,16 @@ header {
   display: flex; gap: 10px; align-items: center; justify-content: center;
 }
 .timer-btns #start-btn { min-width: 0; flex-shrink: 1; }
+/* 集中サポートのスイッチ（開始ボタンのすぐ下） */
+.focus-support-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: min(100%, 280px); min-height: 44px; margin: 8px auto 0;
+  cursor: pointer;
+}
+.focus-support-label { min-width: 0; color: var(--text); font-size: .8rem; line-height: 1.4; }
+.focus-support-label small { display: block; color: var(--text-dim); font-size: .7rem; }
+.focus-support-row .toggle { flex-shrink: 0; }
+.focus-support-row input:focus-visible + .toggle-track { outline: 2px solid var(--cyan); outline-offset: 2px; }
 #timer-selection {
   min-height: 1.4em;
   margin: 6px 0 0;
@@ -1070,6 +1080,27 @@ body.focus-session-open > #review-prompt { visibility: hidden; pointer-events: n
   #focus-session-panel { padding: 14px; }
   #focus-active-content { gap: 10px; }
   #focus-active-content #timer-display { font-size: 2.7rem; }
+}
+
+/* 集中サポートの案内。景色の上だけに重ね、時間とボタンの位置は動かさない */
+#focus-session-panel { position: relative; }
+#focus-support-note {
+  position: absolute; z-index: 2; top: 12px; left: 12px; right: 12px;
+  padding: 12px 14px; border: 1px solid rgba(255,184,74,.5); border-radius: 14px;
+  background: #1b1730; color: #f6ead8; font-size: .75rem; line-height: 1.55;
+}
+#focus-support-note[hidden] { display: none; }
+#focus-support-note p { margin: 0 0 4px; }
+#focus-support-note ul { margin: 0 0 4px; padding-left: 1.2em; }
+#focus-support-title { color: #ffcf8a; font-size: .85rem; font-weight: 700; }
+#focus-support-close {
+  display: block; width: 100%; min-height: 44px; margin-top: 8px;
+  border: 1px solid rgba(255,184,74,.5); border-radius: 12px;
+  background: transparent; color: #ffcf8a; font: inherit; font-weight: 700; cursor: pointer;
+}
+@media (max-height: 600px) {
+  #focus-support-note { padding: 8px 12px; font-size: .7rem; line-height: 1.45; }
+  #focus-support-close { margin-top: 4px; }
 }
 
 /* 集中中の旅 */

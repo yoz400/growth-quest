@@ -104,7 +104,7 @@
 
 | 分類 | キー |
 |------|------|
-| 本体データ | gq_data（レベル/XP/履歴/連続日数）, gq_settings（anim の既定は 'journey'。animJourneyMigrated: 旧既定 'random' の人を1回だけ旅へ移した印。2026-11-30）, gq_unlocks |
+| 本体データ | gq_data（レベル/XP/履歴/連続日数）, gq_settings（anim の既定は 'journey'。animJourneyMigrated: 旧既定 'random' の人を1回だけ旅へ移した印。2026-11-30／focusSupport: 集中サポートのスイッチ。既定 false。2026-12-17）, gq_unlocks |
 | プロフィール | gq_player_name, gq_av_type, gq_avatar, gq_summoned, gq_onboard_done, gq_tutorial_seen, gq_guide_tutorial_seen |
 | タイマー | gq_timer_session（誤操作リロード復元用・完了時必ず削除） |
 | クエスト/使命 | gq_daily_quests, gq_mission（各使命に log: やった日・pastDays・habit: 妖精の4問。spec_mission_nudge.md）, gq_mission_reset, gq_nudge_course, gq_nudge_done, gq_vows |

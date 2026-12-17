@@ -1639,6 +1639,226 @@
       }
     });
 
+    // ── 集中サポート（開始時の手動の案内。初期OFF） ──
+    async function openSupportFrame({ on, extra = {}, width = 390, height = 844 } = {}) {
+      localStorage.clear();
+      localStorage.setItem('gq_summoned', '1');
+      localStorage.setItem('gq_onboard_done', '1');
+      localStorage.setItem('gq_guide_tutorial_seen', '1');
+      localStorage.setItem('gq_loginbonus_seen', win.todayKey());
+      if (on !== undefined) {
+        localStorage.setItem('gq_settings', JSON.stringify({ defaultMode: 'pomodoro', focusSupport: on }));
+      }
+      localStorage.setItem('gq_eggs', JSON.stringify([testEgg('a', { warming: true })]));
+      localStorage.setItem('gq_otomon', JSON.stringify({
+        discovered: { echo_slime: { bond: 0, firstMetAt: 1 } }, active: 'echo_slime', nudgeOn: false,
+      }));
+      Object.entries(extra).forEach(([k, v]) => localStorage.setItem(k, v));
+      const frame = await openAppFrame(width, height);
+      const w = frame.contentWindow;
+      // 終了音と通知は本物を鳴らさず、呼ばれた回数だけ数える
+      w.gqHeard = { chime: 0, notif: [] };
+      w.AudioContext = w.webkitAudioContext = class { constructor() { w.gqHeard.chime++; throw new Error('test'); } };
+      w.Notification = class { constructor(title) { w.gqHeard.notif.push(title); } };
+      w.Notification.permission = 'granted';
+      return frame;
+    }
+    const supportNote = frame => frame.contentDocument.getElementById('focus-support-note');
+    const supportShown = frame => supportNote(frame).getClientRects().length > 0;
+
+    addTest('集中サポート: 初期OFFで、OFFなら開始しても案内が出ない', async () => {
+      const frame = await openSupportFrame();
+      try {
+        const doc = frame.contentDocument;
+        assertEq(frame.contentWindow.loadSettings().focusSupport, false, '初期値');
+        assert(!doc.getElementById('focus-support-switch').checked, 'スイッチは初期OFF');
+        doc.getElementById('start-btn').click();
+        await wait(900);
+        assertEq(frame.contentWindow.Overlay.topId(), 'focus-session-overlay', '集中は今までどおり始まる');
+        assert(!supportShown(frame), 'OFFなら案内なし');
+      } finally { frame.remove(); }
+    });
+
+    addTest('集中サポート: 選択が端末に残り、他の設定を消さない', async () => {
+      const frame = await openSupportFrame({ on: false });
+      try {
+        frame.contentDocument.getElementById('focus-support-switch').click();
+        const saved = JSON.parse(localStorage.getItem('gq_settings'));
+        assertEq([saved.focusSupport, saved.defaultMode], [true, 'pomodoro'], '保存内容');
+      } finally { frame.remove(); }
+      const again = await openAppFrame(390, 844);
+      try {
+        const sw = again.contentDocument.getElementById('focus-support-switch');
+        assert(sw.checked, '再読み込みしてもON');
+        sw.click();
+        assertEq(JSON.parse(localStorage.getItem('gq_settings')).focusSupport, false, 'OFFに戻せる');
+      } finally { again.remove(); }
+    });
+
+    addTest('集中サポート: 開始時だけ案内。開いたままでも閉じてもタイマーが使え、再開では出ない', async () => {
+      const frame = await openSupportFrame({ on: true });
+      try {
+        const w = frame.contentWindow, doc = frame.contentDocument;
+        const start = doc.getElementById('start-btn');
+        const state = () => JSON.parse(localStorage.getItem('gq_timer_session'))?.state;
+        assert(!supportShown(frame), '開始前は出ない');
+        start.click();
+        await wait(1200);
+        assert(supportShown(frame), '開始で出る');
+        assertEq(w.Overlay.topId(), 'focus-session-overlay', '別の画面を重ねない');
+        assert(!doc.getElementById('focus-session-overlay').inert, 'タイマーが押せる');
+        assert(doc.getElementById('timer-display').textContent !== '25:00', '案内中も時間が進む');
+        const text = supportNote(frame).textContent;
+        assert(/Android/.test(text) && /iPhone/.test(text), '両方の手順');
+        assert(/自動では切りかわりません/.test(text), '自動でないと伝える');
+        assert(!/機内/.test(text), '機内モードに触れない');
+        doc.getElementById('focus-support-close').click();
+        assert(!supportShown(frame), '閉じる');
+        assertEq(state(), 'running', '閉じても走り続ける');
+        start.click();
+        assertEq(state(), 'paused', '一時停止');
+        start.click();
+        assertEq(state(), 'running', '再開');
+        await wait(900);
+        assert(!supportShown(frame), '再開では出ない');
+        doc.getElementById('stop-btn').click();
+        start.click();
+        assert(supportShown(frame), '次の開始ではまた出る');
+        start.click();
+        assert(!supportShown(frame), '閉じずに一時停止したら引っこむ');
+        start.click();
+        assert(!supportShown(frame), 'その再開でも出ない');
+      } finally { frame.remove(); }
+    });
+
+    addTest('集中サポート: 途中の集中を復元しても案内は出ない', async () => {
+      const frame = await openSupportFrame({
+        on: true,
+        extra: { gq_timer_session: JSON.stringify({
+          state: 'running', mode: 'pomodoro', pausedSec: 60, startWall: Date.now(),
+          genreId: 'default', sessionStartHour: 12,
+        }) },
+      });
+      try {
+        await wait(900);
+        assertEq(frame.contentWindow.Overlay.topId(), 'focus-session-overlay', '集中が復元される');
+        assert(!supportShown(frame), '復元では出ない');
+      } finally { frame.remove(); }
+    });
+
+    addTest('集中サポート: ONでもOFFでも、終了音・表示・XP・卵・すごろく券が同じ。休憩では出ない', async () => {
+      const results = [];
+      for (const on of [false, true]) {
+        const frame = await openSupportFrame({ on });
+        try {
+          const w = frame.contentWindow, doc = frame.contentDocument;
+          const realNow = w.Date.now.bind(w.Date);
+          doc.getElementById('start-btn').click();
+          assertEq(supportShown(frame), on, '開始時の案内');
+          // 画面を閉じている間にタイマーが止まり、25分後に開き直した場合を再現する
+          w.Date.now = () => realNow() + 25 * 60 * 1000;
+          doc.dispatchEvent(new w.Event('visibilitychange'));
+          await wait(900);
+          assertEq(w.Overlay.topId(), 'koku-overlay', '終了の画面');
+          assert(!supportShown(frame), '終了後は案内が残らない');
+          const d = JSON.parse(localStorage.getItem('gq_data'));
+          const egg = JSON.parse(localStorage.getItem('gq_eggs'))[0];
+          results.push({
+            xp: d.xp, level: d.level, minutes: d.totalMinutes, sessions: d.sessions, streak: d.streak,
+            confidence: d.confidence, history: d.history, gauge: egg.gauge, warm: egg.warmMins || 0,
+            tickets: JSON.parse(localStorage.getItem('gq_sugoroku')).tickets.map(t => [t.mode, t.mins, t.partial]),
+            koku: doc.getElementById('koku-xp').textContent, heard: w.gqHeard,
+          });
+          doc.getElementById('koku-break-btn').click();
+          await wait(1300);
+          assert(doc.body.classList.contains('has-break-banner'), '休憩が始まる');
+          assert(!supportShown(frame), '休憩では出ない');
+        } finally { frame.remove(); }
+      }
+      assertEq(results[1], results[0], 'ONとOFFの結果');
+      assertEq([results[1].minutes, results[1].sessions, results[1].gauge], [25, 1, 1], '25分・1回・1目盛り');
+      assertEq(results[1].heard, { chime: 1, notif: ['セッション完了！'] }, '終了音と通知の呼び出しは1回ずつ');
+    });
+
+    addTest('集中サポート: 小さい画面でも案内と操作ボタンが画面内で、時間を隠さない', async () => {
+      for (const [width, height, anim] of [[320, 568, 'journey'], [320, 568, 'fire'], [375, 667, 'fire'], [390, 844, 'journey']]) {
+        const frame = await openSupportFrame({ width, height, extra: {
+          gq_settings: JSON.stringify({ focusSupport: true, anim }),
+        } });
+        try {
+          const doc = frame.contentDocument, size = `${width}x${height} ${anim} `;
+          const start = doc.getElementById('start-btn');
+          assert(start.getBoundingClientRect().bottom <= height, size + '開始ボタンが最初の画面内');
+          const sw = doc.querySelector('.focus-support-row').getBoundingClientRect();
+          assert(sw.height >= 44 && sw.left >= 0 && sw.right <= width, size + 'スイッチの大きさ');
+          start.click();
+          await wait(1500);
+          // 画面の外にあるテスト枠では、パネルが開く動き（95%→100%）が進まない。終わらせてから測る
+          const panel = doc.getElementById('focus-session-panel');
+          panel.getAnimations().forEach(a => a.finish());
+          assertEq(panel.getBoundingClientRect().width, panel.offsetWidth, size + 'パネルが等倍');
+          assert(supportNote(frame).getBoundingClientRect().bottom <= doc.getElementById('timer-display').getBoundingClientRect().top,
+            size + '案内が時間に重なっています');
+          for (const id of ['start-btn', 'focus-support-note', 'focus-support-close']) {
+            const r = doc.getElementById(id).getBoundingClientRect();
+            assert(r.top >= 0 && r.bottom <= height && r.left >= 0 && r.right <= width,
+              `${size}${id} が画面外: ${Math.round(r.top)}〜${Math.round(r.bottom)}`);
+          }
+          assert(doc.getElementById('focus-support-close').offsetHeight >= 44, size + '閉じるの大きさ');
+        } finally { frame.remove(); }
+      }
+    });
+
+    addTest('終了通知: new Notification が使えない端末（Android）でも1回だけ出る', async () => {
+      for (const registered of [true, false]) {
+        const frame = await openSupportFrame({ on: false });
+        try {
+          const w = frame.contentWindow, doc = frame.contentDocument;
+          const shown = [];
+          // Android の Chrome と同じく、コンストラクタは例外を投げる
+          w.Notification = class { constructor() { throw new TypeError('Illegal constructor'); } };
+          w.Notification.permission = 'granted';
+          Object.defineProperty(w.navigator, 'serviceWorker', { configurable: true, value: {
+            getRegistration: async () => registered
+              ? { showNotification: async (title, opts) => { shown.push([title, opts.body]); } } : undefined,
+          } });
+          const realNow = w.Date.now.bind(w.Date);
+          doc.getElementById('start-btn').click();
+          w.Date.now = () => realNow() + 25 * 60 * 1000;
+          doc.dispatchEvent(new w.Event('visibilitychange'));
+          await wait(900);
+          assertEq(shown, registered ? [['セッション完了！', '25分間、集中できました！']] : [], '通知');
+          assertEq(w.Overlay.topId(), 'koku-overlay', '通知の成否に関係なく終了の画面が出る');
+          assertEq(JSON.parse(localStorage.getItem('gq_data')).sessions, 1, '記録は1回');
+        } finally { frame.remove(); }
+      }
+    });
+
+    addTest('終了通知: 押すと開いているGQへ戻り、無ければ開く', async () => {
+      const code = await (await fetch('sw.js?vcheck=' + Date.now())).text();
+      const scope = 'https://example.test/growth-quest/';
+      for (const opened of [true, false]) {
+        const handlers = {}, log = [];
+        const page = url => ({ url, focus: async () => log.push('focus ' + url) });
+        const fakeSelf = {
+          addEventListener: (type, fn) => { handlers[type] = fn; },
+          registration: { scope },
+          clients: {
+            matchAll: async () => [page('https://example.test/other/'), ...(opened ? [page(scope + 'index.html')] : [])],
+            openWindow: async url => log.push('open ' + url),
+          },
+        };
+        new Function('self', 'caches', code)(fakeSelf, {});
+        assert(handlers.notificationclick, '押したときの処理がある');
+        let done;
+        handlers.notificationclick({
+          notification: { close: () => log.push('close') }, waitUntil: p => { done = p; },
+        });
+        await done;
+        assertEq(log, ['close', opened ? `focus ${scope}index.html` : `open ${scope}`], '移動先');
+      }
+    });
+
     for (const test of tests) {
       try {
         await test.fn();
