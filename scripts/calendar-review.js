@@ -266,7 +266,7 @@ function togglePlannerRemind(taskId) {
   const t = plannerTasks.find(x => x.id === taskId); if (!t || !t.time) return;
   t.remind = !t.remind;
   savePlanner();
-  if (t.remind && typeof requestNotifPermission === 'function') requestNotifPermission();
+  if (t.remind) requestNotifPermission();
 }
 
 // 日モーダル内の予定リストを描画
@@ -424,7 +424,7 @@ function _plannerAddFromForm() {
   const repeat = document.getElementById('cdp-task-repeat').value || 'none';
   const remind = !!document.getElementById('cdp-task-remind')?.checked;
   const kind   = document.querySelector('.cdp-kind-btn.active')?.dataset.kind || 'task';
-  if (remind && time && typeof requestNotifPermission === 'function') requestNotifPermission();
+  if (remind && time) requestNotifPermission();
   if (_plannerEditingId) updatePlannerTask(_plannerEditingId, text, time, repeat, remind, kind);
   else addPlannerTask(dk, text, time, repeat, remind, kind);
   resetPlannerForm(kind);
@@ -474,9 +474,7 @@ function showReminderToast(task, dateKey) {
   el._t = setTimeout(() => el.classList.remove('show'), 8000);
 }
 function fireReminder(task, dateKey = todayKey()) {
-  if (('Notification' in window) && Notification.permission === 'granted') {
-    try { new Notification(`🔔 ${task.time} の予定`, { body: task.text }); } catch (e) {}
-  }
+  showNotif(`🔔 ${task.time} の予定`, task.text);
   if (settings.reminderSound && typeof playChime === 'function') playChime();
   showReminderToast(task, dateKey);   // アプリ内バナーは常に出す
 }

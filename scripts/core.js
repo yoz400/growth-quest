@@ -3060,6 +3060,24 @@ function showSugorokuInKoku(result) {
   }
 }
 
+/* ===== 端末の通知の共通口（タイマーの終了・手帳の予定） =====
+   Android の Chrome は new Notification が必ず例外になるので、そのときだけ Service Worker から出す。
+   押したときの動きは sw.js の notificationclick。 */
+async function showNotif(title, body) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  try { new Notification(title, { body }); return; } catch (e) {}
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    await reg?.showNotification(title, { body, icon: 'assets/icons/icon-192.png' });
+  } catch (e) {}
+}
+async function requestNotifPermission() {
+  if (!('Notification' in window) || Notification.permission !== 'default') return;
+  await Notification.requestPermission();
+}
+
+window.showNotif = showNotif;
+window.requestNotifPermission = requestNotifPermission;
 window.Overlay = Overlay;
 window.Toast = Toast;
 window.safeSetItem = safeSetItem;

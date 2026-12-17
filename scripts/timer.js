@@ -129,19 +129,8 @@ function playChime() {
 }
 
 // ── デスクトップ通知 ─────────────────────────────────────
-async function requestNotifPermission() {
-  if (!('Notification' in window) || Notification.permission !== 'default') return;
-  await Notification.requestPermission();
-}
-async function showTimerNotif(title, body) {
-  if (!settings.notif) return;
-  if (!('Notification' in window) || Notification.permission !== 'granted') return;
-  try { new Notification(title, { body }); return; } catch(e) {}
-  // Android の Chrome は new Notification が必ず例外になる。Service Worker から出す
-  try {
-    const reg = await navigator.serviceWorker?.getRegistration();
-    await reg?.showNotification(title, { body, icon: 'assets/icons/icon-192.png' });
-  } catch(e) {}
+function showTimerNotif(title, body) {
+  if (settings.notif) showNotif(title, body);
 }
 
 // ── Picture-in-Picture ────────────────────────────────────

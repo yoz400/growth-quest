@@ -1892,6 +1892,51 @@
       }
     });
 
+    addTest('予定の通知: Androidでも1回だけ出て、アプリ内のお知らせと音も残る', async () => {
+      const frame = await openSupportFrame({ on: false });
+      try {
+        const w = frame.contentWindow, doc = frame.contentDocument;
+        const shown = [];
+        w.Notification = class { constructor() { throw new TypeError('Illegal constructor'); } };
+        w.Notification.permission = 'granted';
+        Object.defineProperty(w.navigator, 'serviceWorker', { configurable: true, value: {
+          getRegistration: async () => ({ showNotification: async (title, opts) => { shown.push([title, opts.body]); } }),
+        } });
+        const now = new Date();
+        const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        w.addPlannerTask(w.todayKey(), '歯医者', time, 'none', true, 'event');
+        for (let i = 0; i < 33 && !shown.length; i++) await wait(1000);   // 予定の確認は30秒ごと
+        assertEq(shown, [[`🔔 ${time} の予定`, '歯医者']], '通知');
+        assert(doc.getElementById('reminder-toast').textContent.includes('歯医者'), 'アプリ内のお知らせ');
+        assertEq(w.gqHeard.chime, 1, 'お知らせ音');
+      } finally { frame.remove(); }
+    });
+
+    addTest('予定の通知: 🔔付きの予定を足したとき・設定でONにしたとき、許可を聞く', async () => {
+      const frame = await openSupportFrame({ on: false });
+      try {
+        const w = frame.contentWindow, doc = frame.contentDocument;
+        let asked = 0;
+        w.Notification.permission = 'default';
+        w.Notification.requestPermission = async () => { asked++; return 'default'; };
+        doc.getElementById('cal-day-popup').dataset.date = w.todayKey();
+        const add = remind => {
+          doc.getElementById('cdp-task-text').value = '予定';
+          doc.getElementById('cdp-task-time').value = '23:59';
+          doc.getElementById('cdp-task-remind').checked = remind;
+          doc.getElementById('cdp-task-add').click();
+        };
+        add(false);
+        assertEq(asked, 0, '🔔なしなら聞かない');
+        add(true);
+        assertEq(asked, 1, '🔔付きの予定を足したとき');
+        const toggle = doc.getElementById('set-notif');
+        toggle.checked = true;
+        toggle.dispatchEvent(new w.Event('change'));
+        assertEq(asked, 2, '設定でONにしたとき');
+      } finally { frame.remove(); }
+    });
+
     addTest('終了通知: 押すと開いているGQへ戻り、無ければ開く', async () => {
       const code = await (await fetch('sw.js?vcheck=' + Date.now())).text();
       const scope = 'https://example.test/growth-quest/';

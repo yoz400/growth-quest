@@ -9,6 +9,21 @@
 
 ---
 
+## 2026-12-17 — 手帳の予定通知がAndroidで出ず、🔔を付けても許可を聞いていなかった（guild-257 で修正）
+
+### 事象
+🔔付きの予定の時刻になっても、Android では端末の通知が出ない（アプリ内のお知らせと音だけ）。
+
+### 原因
+- Android の Chrome は `new Notification` が必ず例外になり、try/catch で黙って消えていた（終了通知と同じ）
+- 許可を聞く `requestNotifPermission` は timer.js の IIFE の中にしか無く、手帳側の `typeof … === 'function'` が常に false。
+  **エラーも出ずに、聞かないだけ**になっていた。設定画面の通知スイッチは素で呼んでいて ReferenceError だった
+
+### 再発防止
+- 端末の通知は core.js の `showNotif` / `requestNotifPermission` だけを使う。`new Notification` を直接書かない
+- 他ファイルの関数を `typeof` で守ると、見えていないことに気づけない。**必ずあるはずの関数は素で呼ぶ**
+- アプリ内ブラウザは Service Worker を登録できない。sw.js が動くかは本物の Chrome の localhost で確かめる
+
 ## 2026-12-17 — 次の卵選びで「手持ち」の数が一覧と合わず、一覧で選んだ卵が焚き火に出なかった（guild-256 で修正）
 
 ### 事象
