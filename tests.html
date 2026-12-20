@@ -2053,7 +2053,71 @@
       } finally { frame.remove(); }
     });
 
-    for (const test of tests) {
+    function openNextMoveFrame({ genreCount = 1, width = 390, height = 844, otomon = {}, extra = {} } = {}) {
+      const now = new Date();
+      return (async () => {
+        localStorage.clear();
+        const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        Object.entries({
+          gq_summoned: '1', gq_guide_tutorial_seen: '1', gq_tutorial_done: '1', gq_loginbonus_seen: day,
+          gq_mission: { build: [{ id: 'mb1', text: '読書', done: false }], quit: [] },
+          gq_otomon: { discovered: { echo_slime: { bond: 120 } }, active: 'echo_slime', nudgeOn: true, ...otomon },
+          gq_genres: Array.from({ length: genreCount }, (_, i) =>
+            ({ id: 'g' + i, name: 'ジャンル' + i, emoji: '📖', color: '#06b6d4', xp: 0, minutes: 0 })),
+          ...extra,
+        }).forEach(([k, v]) => localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)));
+        return openAppFrame(width, height);
+      })();
+    }
+
+    addTest('今の一手: 挨拶は吹き出しでなくカードに入り、問いとボタンが隠れない', async () => {
+      const frame = await openNextMoveFrame();
+      try {
+        const doc = frame.contentDocument, card = doc.getElementById('next-move');
+        assert(card.querySelector('.next-move-greeting')?.textContent, 'カードに挨拶');
+        assert(!/5分/.test(card.querySelector('.next-move-greeting').textContent), '問いを2つにしない');
+        assertEq(await waitForHomeGreeting(frame), null, '吹き出しは出ない');
+        const saved = JSON.parse(localStorage.getItem('gq_otomon'));
+        assert(saved.homeLastTopic, '同じ挨拶が続かないよう記録する');
+        assertEq(saved.homePush, null, '後押しの回数に数えない');
+        // 節目のお知らせなど、ほかの吹き出しもカードの下に出る
+        frame.contentWindow.Otomon.fireNudge('session_complete');
+        await wait(500);
+        const nudge = doc.querySelector('#otomon-nudge.show').getBoundingClientRect();
+        assert(nudge.top >= card.getBoundingClientRect().bottom, 'カードに重ならない');
+        frame.contentWindow.Otomon.onSessionComplete(25);
+        assert(!card.querySelector('.next-move-greeting') && card.querySelector('.next-move-line'), '集中が終わったら挨拶だけ下げる');
+        card.querySelector('[data-next-move="full"]').click();
+        assert(card.hidden, '全部できたら閉じる');
+      } finally { frame.remove(); }
+    });
+
+    addTest('今の一手: お供の声を切った人・お供がいない人には挨拶なしで問いだけ', async () => {
+      for (const otomon of [{ nudgeOn: false }, { active: '' }]) {
+        const frame = await openNextMoveFrame({ otomon });
+        try {
+          const card = frame.contentDocument.getElementById('next-move');
+          assert(!card.hidden && card.querySelector('.next-move-line').textContent, '問いは出る');
+          assert(!card.querySelector('.next-move-greeting'), '挨拶は出ない');
+        } finally { frame.remove(); }
+      }
+    });
+
+    addTest('今の一手: 習慣があっても「集中を始める」が最初の画面に収まる', async () => {
+      for (const [width, height, genreCount] of [[320, 667, 1], [375, 667, 1], [390, 780, 8]]) {
+        const frame = await openNextMoveFrame({ width, height, genreCount });
+        try {
+          const r = frame.contentDocument.getElementById('start-btn').getBoundingClientRect();
+          assert(r.bottom <= height, `${width}×${height}: 下端 ${r.bottom}`);
+          assert(r.width >= 240 && r.right <= width, `${width}: 幅 ${r.width}`);
+        } finally { frame.remove(); }
+      }
+    });
+
+    // ?shard=2/4 で4つに分けた2番目だけを流す。保存領域を共有しないよう、番号ごとに別のポートで開くこと
+    const [part, parts] = (new URLSearchParams(location.search).get('shard') || '1/1').split('/').map(Number);
+    const from = Math.floor(tests.length * (part - 1) / parts), to = Math.floor(tests.length * part / parts);
+    for (const test of tests.slice(from, to)) {
       try {
         await test.fn();
         pass++;
@@ -2076,6 +2140,7 @@
       restoreStorage();
       summary.textContent = `${pass} passed, ${fail} failed`;
       summary.className = fail ? 'fail' : 'pass';
+      if (parent !== window) parent.postMessage({ gqTests: location.search, text: document.body.innerText }, '*');
     });
 })();
 </script>

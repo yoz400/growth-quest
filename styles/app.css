@@ -2881,6 +2881,9 @@ body.has-break-banner { padding-bottom: calc(100px + env(safe-area-inset-bottom,
   color: var(--cyan); font-size: .8rem; font-weight: 700;
 }
 .next-move-speaker img { width: 28px; height: 28px; object-fit: contain; }
+.next-move-speaker > span { flex: 0 0 auto; }
+.next-move-speaker > .next-move-name { flex: 0 1 auto; max-width: 45%; }
+.next-move-speaker > .next-move-greeting { flex: 1 1 0; min-width: 0; color: var(--text); font-weight: 400; line-height: 1.4; overflow-wrap: anywhere; }
 .next-move-line { margin: 4px 0 8px; font-size: .9rem; overflow-wrap: anywhere; }
 .next-move-actions { display: flex; gap: 6px; }
 .next-move-actions button {
@@ -4709,6 +4712,10 @@ header.glass { flex-wrap: wrap; row-gap: 8px; }
 
 /* タイマーカード統合：モード選択を下部に */
 #timer-card .time-wrapper { margin-bottom: 6px; }
+#timer-card .timer-btns { width: 100%; }
+/* 開始ボタンを最初の画面に入れるため、ボタンより上の余白だけ詰める */
+#timer-card { padding-top: 14px; gap: 12px; }
+#timer-card .anim-wrap { min-height: 160px; gap: 8px; }
 #timer-card .mode-label {
   margin-top: 20px; padding-top: 14px;
   border-top: 1px solid rgba(255,255,255,.08);

@@ -92,7 +92,7 @@ function renderXP() {
   const lvEl = document.getElementById('level-label'); if (lvEl) lvEl.textContent = `Lv ${data.level}`;
   const xnEl = document.getElementById('xp-numbers');  if (xnEl) xnEl.textContent = `${data.xp} / ${needed} XP`;
   const xbEl = document.getElementById('xp-bar');      if (xbEl) xbEl.style.width = pct + '%';
-  const ttEl = document.getElementById('total-time-label'); if (ttEl) ttEl.textContent = `累計学習 ${data.totalMinutes}分`;
+  const ttEl = document.getElementById('total-time-label'); if (ttEl) ttEl.textContent = `積み重ねた時間 ${data.totalMinutes}分`;
   // ヘッダー内のコンパクトXPゲージ
   const hLv = document.getElementById('hx-lv');   if (hLv) hLv.textContent = `Lv ${data.level}`;
   const hNm = document.getElementById('hx-num');  if (hNm) hNm.textContent = `${data.xp} / ${needed} XP`;

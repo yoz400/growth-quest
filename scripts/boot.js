@@ -2175,6 +2175,7 @@ const nextMoveCard = document.getElementById('next-move');
 let nextMoveItem = null;
 let nextMoveLine = '';
 let nextMoveLoaded = false;
+let nextMoveGreeting = '';   // お供の挨拶。開いた直後だけ、問いの前に添える
 
 function selectNextMove() {
   const today = todayKey();
@@ -2204,7 +2205,7 @@ function nextMoveSpeaker() {
   if (nextMoveLoaded) {
     try {
       const active = window.Otomon && window.Otomon.getActiveOtomon();
-      if (active) return `<span aria-hidden="true">${escHtml(active.emoji)}</span> ${escHtml(active.name)}`;
+      if (active) return `<span class="next-move-face" aria-hidden="true">${window.Otomon.faceHTML(active, 'small')}</span> <span class="next-move-name">${escHtml(active.name)}</span>`;
     } catch (e) {
       // お供を取得できなくても妖精で表示する。
     }
@@ -2239,7 +2240,7 @@ function renderNextMove() {
     nextMoveLine = line.replace(tokens, (_, key) => fields[key]);
   }
   nextMoveCard.innerHTML = `
-    <div class="next-move-speaker">${nextMoveSpeaker()}</div>
+    <div class="next-move-speaker">${nextMoveSpeaker()}${nextMoveGreeting ? `<span class="next-move-greeting">${escHtml(nextMoveGreeting)}</span>` : ''}</div>
     <p class="next-move-line">${escHtml(nextMoveLine)}</p>
     <div class="next-move-actions">
       <button type="button" data-next-move="min">${min ? `🌱 最小版：${escHtml(min)}` : '🌱 ちょっとだけやる'}</button>
@@ -2260,15 +2261,28 @@ function setMissionCheck(item, kind, amount) {
   renderMissionCard();
 }
 
+// 集中が終わったら挨拶は下げる（「今日は◯分」が古いまま残らないように）
+function clearNextMoveGreeting() {
+  if (!nextMoveGreeting) return;
+  nextMoveGreeting = '';
+  renderNextMove();
+}
+window.clearNextMoveGreeting = clearNextMoveGreeting;   // boot.js は IIFE。otomon.js から呼ぶ
+
 nextMoveCard.addEventListener('click', e => {
   const button = e.target.closest('[data-next-move]');
   if (!button || !nextMoveItem) return;
+  nextMoveGreeting = '';
   resetDailyMissionChecks();
   setMissionCheck(nextMoveItem, 'build', button.dataset.nextMove);
 });
 
 window.addEventListener('load', () => {
   nextMoveLoaded = true;
+  // 起動画面の裏で決めておく（あとから足すと、下の開始ボタンが動いて押し間違える）
+  if (selectNextMove()) {
+    try { nextMoveGreeting = window.Otomon.takeHomeGreeting(); } catch (e) { /* 挨拶なしで続ける */ }
+  }
   renderNextMove();
 });
 
@@ -3305,7 +3319,7 @@ function renderComebackWelcome(away, reward) {
     <div class="lb-divider"><span>ぜんぶ残っています</span></div>
     <div class="cb-kept">
       <div class="cb-kept-item"><b>Lv ${data.level}</b><span>レベル</span></div>
-      <div class="cb-kept-item"><b>${totalText}</b><span>これまでの学び</span></div>
+      <div class="cb-kept-item"><b>${totalText}</b><span>これまでの歩み</span></div>
       ${buddy ? `<div class="cb-kept-item"><b>${buddy.emoji || '🐾'}</b><span>${escHtml(buddy.name)}</span></div>` : ''}
     </div>
     <div class="lb-divider"><span>おかえりボーナス</span></div>

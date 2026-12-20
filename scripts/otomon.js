@@ -2271,6 +2271,12 @@
     catch (e) { return false; }
   }
 
+  // 「今の一手」の位置。出ていなければ null
+  function nextMoveRect() {
+    const card = document.getElementById('next-move');
+    return card && !card.hidden ? card.getBoundingClientRect() : null;
+  }
+
   // 置く高さ。ヘッダーは端末で高さが変わるので core.js の topBelowHeader で実測する。
   //  週次レビューの帯が出ているときは、その下にずらす（同じ場所を取り合わない）。
   function _nudgeTop() {
@@ -2283,7 +2289,10 @@
     }
     // ⚠️ レビューの帯は .45s かけて降りてくる。その途中の座標（画面外のマイナス）を
     //    そのまま使うと、挨拶がヘッダーの上や画面外に出る。base より上には行かせない。
-    return Math.min(Math.max(t, base), 300);
+    t = Math.min(Math.max(t, base), 300);
+    // 「今の一手」に重なるなら、その下へ（問いが隠れてボタンだけ残るのを防ぐ）
+    const move = nextMoveRect();
+    return move && move.top < t + 120 && move.bottom > t ? Math.round(move.bottom) + 10 : t;
   }
   let _nudgeTimer = null;
   const _lastNudge = {};   // trigger → 最後に出した時刻（連発防止）
@@ -3757,7 +3766,8 @@
     return (m && m[trigger] && m[trigger][level]) || null;   // 無ければ null（呼び出し側でfallback）
   }
 
-  function buildHomeGreeting() {
+  // quiet: 「今の一手」の中に添えるとき。そこにはもう問いがあるので、5分の後押しは出さない
+  function buildHomeGreeting({ quiet = false } = {}) {
     const { otomon: st } = O.getState();
     const otomon = O.getActiveOtomon();
     if (!otomon || st.nudgeOn === false) return null;
@@ -3771,7 +3781,7 @@
       historyDetails: data.historyDetails,
       genres,
       warmEgg: eggDef ? { name: eggDef.name, left: egg.goal - egg.gauge } : null,
-      timerIdle: window.isTimerIdle?.() === true,
+      timerIdle: !quiet && window.isTimerIdle?.() === true,
       memories: unlockedMemoryTitles(otomon.id, bond),
       buddyLines: unlockedBuddyLines(otomon.id, bond),
       state: O.getHomeLineState(),
@@ -3784,6 +3794,14 @@
     return { emoji: otomon.emoji, text: line.text, otomon, opts, onShown: () => O.saveHomeLineState(line.state) };
   }
 
+  // 「今の一手」が出ている日は、挨拶をカードの1行目に添える（吹き出しと問いを重ねない）
+  O.takeHomeGreeting = function () {
+    const greeting = buildHomeGreeting({ quiet: true });
+    greeting?.onShown();
+    return greeting?.text || '';
+  };
+  O.faceHTML = otomonFace;
+
   // 今のお供オトモンの nudge.trigger が一致したら応援を出す（home_open は状況に応じた挨拶）
   function fireNudge(trigger) {
     let st; try { st = O.getState().otomon; } catch (e) { return; }
@@ -3794,7 +3812,7 @@
     if (_lastNudge[trigger] && now - _lastNudge[trigger] < 25000) return;   // 連発防止
     if (trigger === 'home_open') {
       _lastNudge[trigger] = now;
-      showNudge(null, null, null, { build: buildHomeGreeting });
+      showNudge(null, null, null, { build: () => nextMoveRect() ? null : buildHomeGreeting() });
       return;
     }
     let text = null;
@@ -3855,6 +3873,7 @@
     fireNudge('timer_start');
   };
   O.onSessionComplete = function (mins) {
+    try { window.clearNextMoveGreeting(); } catch (e) { console.error(e); }   // 表示の失敗で完了処理を止めない
     _bondUpFired = false;                                 // 判定リセット
     let r = null;
     try { if (_dataOnSessionComplete) r = _dataOnSessionComplete(mins); } catch (e) {}

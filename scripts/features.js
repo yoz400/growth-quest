@@ -1496,7 +1496,7 @@ function renderAvatarModal() {
     <div class="av-stat-row">
       <div class="av-stat-item">
         <div class="av-stat-val" style="color:var(--cyan)">${data.totalMinutes}分</div>
-        <div class="av-stat-lbl">累計学習時間</div>
+        <div class="av-stat-lbl">積み重ねた時間</div>
       </div>
       <div class="av-stat-item">
         <div class="av-stat-val" style="color:var(--gold)">${earnedCount}</div>
