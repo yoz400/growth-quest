@@ -1962,6 +1962,97 @@
       }
     });
 
+    async function openRecordFrame(values) {
+      localStorage.clear();
+      localStorage.setItem('gq_summoned', '1');
+      localStorage.setItem('gq_tutorial_done', '1');
+      Object.entries(values).forEach(([k, v]) => localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)));
+      return openAppFrame(390, 844);
+    }
+    function pastDays(count) {
+      return Array.from({ length: count }, (_, i) => {
+        const d = new Date(); d.setDate(d.getDate() - count + i);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      });
+    }
+
+    addTest('使命: しまうと一覧と今の一手から外れ、記録は残り、再開できる', async () => {
+      const log = Object.fromEntries(pastDays(20).map(day => [day, 'full']));
+      const kpi = { genreId: 'g1', daysPerWeek: 3, minsPerDay: 25 };
+      const build = [
+        { id: 'mb1', text: '筋トレ', done: false, log, kpi, pastDays: 5, habit: { why: '元気でいたい' } },
+        { id: 'mb2', text: '読書', done: false },
+      ];
+      const quit = [{ id: 'mq1', text: '夜ふかし', done: false, log }];
+      const frame = await openRecordFrame({ gq_mission: { build, quit } });
+      try {
+        const w = frame.contentWindow, doc = frame.contentDocument;
+        const saved = () => JSON.parse(localStorage.getItem('gq_mission'));
+        const click = sel => doc.querySelector(sel).click();
+        const body = () => doc.getElementById('mission-body').textContent;
+        assert(w.missionQuestLabel('complete_session'), 'しまう前は目標がクエスト名に出る');
+        click('[data-mc-shelve="build:0"]');
+        assertEq({ ...saved().build[0], shelvedAt: undefined }, { ...build[0], shelvedAt: undefined }, '記録と答え');
+        assertEq(saved().build[0].shelvedAt, w.todayKey(), 'しまった日');
+        assert(!body().includes('筋トレ'), '一覧から外れる');
+        assertEq(w.missionQuestLabel('complete_session'), '', 'クエスト名からも外れる');
+        // 番号がずれず、残った習慣のほうに印が付く
+        click('[data-mc-toggle="build:1"]');
+        assert(saved().build[1].log[w.todayKey()] === 'full', '残った習慣に印');
+        assert(!saved().build[0].log[w.todayKey()], 'しまった習慣には付かない');
+        assert(doc.getElementById('next-move').hidden, '今の一手に出ない');
+        click('[data-mc-shelve="build:1"]');
+        click('[data-mc-shelve="quit:0"]');
+        assert(body().includes('しまった習慣（3）'), '全部しまっても入口が残る');
+        click('[data-mc-shelf-toggle]');
+        assert(body().includes('これまで 25日の記録') && body().includes('これまで 20日の記録'), '日数');
+        const backup = await captureExport(w);
+        assertEq(JSON.parse(backup.data.gq_mission), saved(), 'バックアップに入る');
+        click('[data-mc-unshelve="build:0"]');
+        assertEq(saved().build[0], build[0], '再開で元どおり');
+        assert(!doc.getElementById('next-move').hidden, '今の一手に戻る');
+      } finally { frame.remove(); }
+    });
+
+    addTest('使命: 完全に消すのは確認のあとだけ', async () => {
+      const log = { [pastDays(1)[0]]: 'full' };
+      const frame = await openRecordFrame({ gq_mission: { build: [
+        { id: 'mb1', text: '朝の散歩', done: false, log, shelvedAt: '2026-12-01' },
+        { id: 'mb2', text: '読書', done: false, log },
+      ], quit: [] } });
+      try {
+        const w = frame.contentWindow, doc = frame.contentDocument;
+        const ids = () => JSON.parse(localStorage.getItem('gq_mission')).build.map(it => it.id);
+        let asked = '', answer = false;
+        w.confirm = msg => { asked = msg; return answer; };
+        assert(!doc.querySelector('[data-mc-del]'), 'いつもの一覧に消すボタンは無い');
+        doc.querySelector('[data-mc-shelf-toggle]').click();
+        doc.querySelector('[data-mc-del]').click();
+        assert(asked.includes('朝の散歩') && asked.includes('1日の記録'), '何が消えるか: ' + asked);
+        assertEq(ids(), ['mb1', 'mb2'], 'やめれば残る');
+        answer = true;
+        doc.querySelector('[data-mc-del]').click();
+        assertEq(ids(), ['mb2'], '選んだ1件だけ消える');
+      } finally { frame.remove(); }
+    });
+
+    addTest('コース: 91日分以上あっても、最初の日の一言が残る', async () => {
+      const days = pastDays(120);
+      const done = Object.fromEntries(days.map((day, i) => [day, { care: { text: 'ひとこと' + i } }]));
+      const frame = await openRecordFrame({ gq_nudge_done: done, gq_nudge_course: 'hero' });
+      try {
+        const w = frame.contentWindow, doc = frame.contentDocument;
+        doc.getElementById('nudge-in-care').value = '今日の一言';
+        doc.querySelector('.nudge-save[data-q="care"]').click();
+        const saved = JSON.parse(localStorage.getItem('gq_nudge_done'));
+        assertEq(Object.keys(saved).length, 121, '日数');
+        assertEq(saved[days[0]], { care: { text: 'ひとこと0' } }, '最初の一言');
+        assertEq(saved[w.todayKey()], { care: { text: '今日の一言' } }, '今日の一言');
+        const backup = await captureExport(w);
+        assertEq(JSON.parse(backup.data.gq_nudge_done), saved, 'バックアップに入る');
+      } finally { frame.remove(); }
+    });
+
     for (const test of tests) {
       try {
         await test.fn();

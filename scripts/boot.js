@@ -1872,6 +1872,7 @@ if (!localStorage.getItem('gq_summoned')) {
 }
 
 // ── ⚔ 使命カード（ホーム表示：育てる/断つ）──
+let missionShelfOpen = false;   // 「しまった習慣」を開いているか
 let missionAddKind = null;   // インライン追加中の種別（'build' | 'quit' | null）
 let missionKpiEditIndex = null;
 let missionKpiDraft = null;
@@ -1900,7 +1901,7 @@ function missionQuestLabel(questId) {
   if (questId !== 'complete_session') return '';
   for (const item of mission.build || []) {
     const kpi = validMissionKpi(item.kpi);
-    if (!kpi || missionWeekProgress(kpi).done) continue;
+    if (item.shelvedAt || !kpi || missionWeekProgress(kpi).done) continue;
     const genre = genres.find(g => g.id === kpi.genreId);
     return `${escHtml(genre?.name || '設定したジャンル')}で1セッションを終える`;
   }
@@ -2012,8 +2013,12 @@ function habitTimeLabel(value) {
   return Object.prototype.hasOwnProperty.call(HABIT_TIMES, value) ? HABIT_TIMES[value] : '';
 }
 
+function missionLogDays(item) {
+  return Object.keys(item.log || {}).length + (Number(item.pastDays) || 0);
+}
+
 function habitMissionHTML(item) {
-  const days = Object.keys(item.log || {}).length + (Number(item.pastDays) || 0);
+  const days = missionLogDays(item);
   const habit = item.habit;
   const timing = [habit?.trigger, habitTimeLabel(habit?.timeWindow)].filter(Boolean).join('・');
   const summary = [
@@ -2113,12 +2118,13 @@ document.getElementById('hw-panel').addEventListener('submit', e => {
 });
 
 function missionSectionHTML(kind, label, emoji) {
+  // 番号は mission[kind] の並びのまま使うので、しまった習慣は絞り込まずに飛ばす
   const arr = mission[kind] || [];
-  const items = arr.length
-    ? arr.map((it, index) => `<div class="mc-item${it.done ? ' done' : ''}">
+  const items = arr.some(it => !it.shelvedAt)
+    ? arr.map((it, index) => it.shelvedAt ? '' : `<div class="mc-item${it.done ? ' done' : ''}">
         <button class="mc-check" data-mc-toggle="${kind}:${index}" title="できた日に押す">${it.done ? '✓' : '○'}</button>
         <div class="mc-content"><span class="mc-text">${escHtml(it.text)}</span>${kind === 'build' ? missionKpiHTML(it, index) + habitMissionHTML(it) : ''}</div>
-        <button class="mc-del" data-mc-del="${kind}:${index}" title="削除">✕</button>
+        <button class="mc-del" data-mc-shelve="${kind}:${index}" title="記録を残したまま、一覧から外します">しまう</button>
       </div>`).join('')
     : `<div class="mc-empty">まだありません</div>`;
   const addUI = missionAddKind === kind
@@ -2131,6 +2137,26 @@ function missionSectionHTML(kind, label, emoji) {
     <div class="mc-sec-title">${emoji} ${label} <span class="mc-reset-hint">毎朝リセット</span></div>
     ${items}
     ${addUI}
+  </div>`;
+}
+
+// しまった習慣：記録は残したまま一覧から外したもの（item.shelvedAt ＝ しまった日）
+function missionShelfHTML() {
+  const rows = [['build', '🌱'], ['quit', '🔥']].flatMap(([kind, emoji]) =>
+    (mission[kind] || []).map((it, index) => {
+      if (!it.shelvedAt) return '';
+      const days = missionLogDays(it);
+      return `<div class="mc-item">
+        <div class="mc-content"><span class="mc-text">${emoji} ${escHtml(it.text)}</span>
+          <div class="mc-shelf-days">${days ? `これまで ${days}日の記録` : 'まだ記録はありません'}</div></div>
+        <button type="button" class="mc-unshelve" data-mc-unshelve="${kind}:${index}">再開する</button>
+        <button type="button" class="mc-del" data-mc-del="${kind}:${index}">消す</button>
+      </div>`;
+    })).filter(Boolean);
+  if (!rows.length) return '';
+  return `<div class="mc-section mc-shelf">
+    <button type="button" class="mc-shelf-toggle" data-mc-shelf-toggle aria-expanded="${missionShelfOpen}">${missionShelfOpen ? '▾' : '▸'} 📦 しまった習慣（${rows.length}）</button>
+    ${missionShelfOpen ? rows.join('') : ''}
   </div>`;
 }
 
@@ -2159,6 +2185,7 @@ function selectNextMove() {
   let bestRank = 2;
   let oldest = '';
   mission.build.forEach(item => {
+    if (item.shelvedAt) return;
     const log = item.log || {};
     if (Object.prototype.hasOwnProperty.call(log, today)) return;
     const habitWindow = (item.habit || {}).timeWindow;
@@ -2252,17 +2279,18 @@ function renderMissionCard() {
   const nm = adventurerName();
   const hd = card.querySelector('.mc-header');
   if (hd) hd.textContent = `⚔ ${nm}の使命`;
-  const total = (mission.build?.length || 0) + (mission.quit?.length || 0);
+  const total = [...(mission.build || []), ...(mission.quit || [])].filter(it => !it.shelvedAt).length;
   if (total === 0 && missionAddKind === null) {
     body.innerHTML = `<div class="mc-intro">育てたい習慣・断ちたい習慣を決めると、ここに並びます。</div>
       <div class="mc-intro-btns">
         <button class="mc-add-btn" data-mc-addbtn="build">🌱 育てたい習慣を追加</button>
         <button class="mc-add-btn" data-mc-addbtn="quit">🔥 断ちたい習慣を追加</button>
-      </div>`;
+      </div>` + missionShelfHTML();
   } else {
     body.innerHTML =
       missionSectionHTML('build', '育てたい習慣', '🌱') +
-      missionSectionHTML('quit',  '断ちたい習慣', '🔥');
+      missionSectionHTML('quit',  '断ちたい習慣', '🔥') +
+      missionShelfHTML();
   }
   card.style.display = '';
   renderNextMove();
@@ -2285,10 +2313,28 @@ document.getElementById('mission-card')?.addEventListener('click', e => {
     }
     return;
   }
-  const del = e.target.closest('[data-mc-del]');
-  if (del) {
-    const [kind, index] = del.dataset.mcDel.split(':');
-    mission[kind].splice(Number(index), 1);
+  if (e.target.closest('[data-mc-shelf-toggle]')) {
+    missionShelfOpen = !missionShelfOpen;
+    renderMissionCard();
+    document.querySelector('[data-mc-shelf-toggle]')?.focus();
+    return;
+  }
+  const move = e.target.closest('[data-mc-shelve], [data-mc-unshelve], [data-mc-del]');
+  if (move) {
+    const { mcShelve, mcUnshelve, mcDel } = move.dataset;
+    const [kind, index] = (mcShelve || mcUnshelve || mcDel).split(':');
+    const it = mission[kind]?.[Number(index)];
+    if (!it) return;
+    if (mcShelve) {
+      it.shelvedAt = todayKey();
+      showItemToast('📦 しまいました。記録は残っています');
+    } else if (mcUnshelve) {
+      delete it.shelvedAt;
+    } else {
+      const days = missionLogDays(it);
+      if (!confirm(`「${it.text}」を完全に消しますか？\n${days ? `これまで${days}日の記録も` : '決めた内容も'}消えて、元に戻せません。\n（しまったままなら、記録は残ります）`)) return;
+      mission[kind].splice(Number(index), 1);
+    }
     missionKpiEditIndex = null;
     missionKpiDraft = null;
     saveMission(); renderMissionCard();

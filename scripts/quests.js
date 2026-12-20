@@ -174,9 +174,8 @@ const NUDGE_COURSES = [
 ];
 
 function loadNudgeDone() { try { return JSON.parse(localStorage.getItem('gq_nudge_done') || '{}'); } catch { return {}; } }
+// 古い日も消さない（書いた一言も努力の記録。1日およそ60文字なので何年分でも軽い）
 function saveNudgeDone() {
-  const keys = Object.keys(nudgeDone).sort();
-  while (keys.length > 90) delete nudgeDone[keys.shift()];   // 90日より古い記録は掃除
   safeSetItem('gq_nudge_done', JSON.stringify(nudgeDone));
 }
 let nudgeDone = loadNudgeDone();
