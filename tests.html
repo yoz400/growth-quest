@@ -249,6 +249,24 @@
       assert(!doc.getElementById('settings-overlay').classList.contains('open'), '設定が閉じていません');
     });
 
+    addTest('2回目以降: 起動画面はすぐ消え、積み重ねた時間が見え、設定で名前を変えられる（UX A-2・F-2・C-3）', async () => {
+      assertEq(doc.getElementById('launch-screen').style.display, 'none', '読み込み後すぐに起動画面が消える');
+      assert(/^⏳ \d/.test(doc.getElementById('hx-total').textContent), 'ヘッダーに積み重ねた時間');
+      assertEq(win.fmtTotalTime(125), '2時間5分', '60分以上は時間で出す');
+      assertEq(win.fmtTotalTime(5), '5分', '60分未満は分で出す');
+      const before = localStorage.getItem('gq_player_name');
+      doc.getElementById('settings-btn').click();
+      await wait(100);
+      const input = doc.getElementById('set-player-name');
+      input.value = ' テスト ';
+      input.dispatchEvent(new win.Event('change'));
+      assertEq(localStorage.getItem('gq_player_name'), 'テスト', '名前を保存する');
+      input.value = before || '';
+      input.dispatchEvent(new win.Event('change'));
+      doc.getElementById('settings-close-btn').click();
+      await wait(100);
+    });
+
     addTest('図鑑（バッジ）を開閉できる', async () => {
       doc.getElementById('avatar-open-badges').click();
       await wait(100);
@@ -280,8 +298,44 @@
       freshDoc.getElementById('summon-next-btn').click();
       await wait(1800);
       assert(!freshDoc.getElementById('guide-tutorial-overlay').classList.contains('open'), '別の案内が重なっています');
-      assertEq(freshDoc.getElementById('timer-display').textContent, '05:00', '初回タイマー');
+      // 「🌱 最初の5分へ」は名前どおり、そのまま5分の集中が始まる（UX A-1）
+      assert(!fresh.contentWindow.isTimerIdle(), '最初の5分へで集中が始まる');
+      assert(freshDoc.querySelector('.mode-tab[data-mode="quick"]').classList.contains('active'), '5分モードで始まる');
+      assert(/^0[45]:\d\d$/.test(freshDoc.getElementById('timer-display').textContent), '5分から数え始める');
       fresh.remove();
+    });
+
+    addTest('新規: ロック中の機能は「次に開くもの」1つだけ見せる（UX B-1）', async () => {
+      const fresh = await openFreshUserFrame();
+      try {
+        const locked = [...fresh.contentDocument.querySelectorAll('.header-right .feat-locked')];
+        const shown = locked.filter(b => fresh.contentWindow.getComputedStyle(b).display !== 'none');
+        assertEq(shown.map(b => b.id), ['guild-btn'], 'ロック中は1つだけ見える');
+        assertEq(shown[0].querySelector('.icon-btn-label').textContent, '？？？', '見えるものは ？？？');
+      } finally { fresh.remove(); }
+    });
+
+    addTest('新規: 召喚をスキップしたら集中は始めない／テーマを選ぶと既定の「学習」と置き換わる（UX A-1・B-5）', async () => {
+      const skipped = await openFreshUserFrame();
+      try {
+        skipped.contentDocument.getElementById('summon-skip-btn').click();
+        await wait(800);
+        assert(skipped.contentWindow.isTimerIdle(), 'スキップでは始めない');
+      } finally { skipped.remove(); }
+      const fresh = await openFreshUserFrame();
+      try {
+        const doc = fresh.contentDocument;
+        doc.getElementById('summon-next-btn').click();
+        doc.getElementById('summon-next-btn').click();
+        doc.querySelector('[data-summon-genre]').click();
+        const picked = doc.querySelector('.summon-genre-chip.active').textContent.trim();
+        doc.getElementById('summon-next-btn').click();
+        await wait(800);
+        const saved = JSON.parse(localStorage.getItem('gq_genres'));
+        assertEq(saved.length, 1, 'ジャンルが2つにならない');
+        assert(picked.includes(saved[0].name), '選んだテーマだけが残る');
+        assertEq(JSON.parse(localStorage.getItem('gq_timer_session')).genreId, saved[0].id, '選んだテーマで集中が始まる');
+      } finally { fresh.remove(); }
     });
 
     addTest('5分モードを再読み込み復元し、完了は一度だけ記録する', async () => {
@@ -650,7 +704,7 @@
         assertEq([O.getEgg('sand').gauge, O.getEgg('sand').warmMins], [1, 7], '前の卵の進み具合が残る');
         assert(panel.querySelector('[data-egg="sand"]'), '前の卵をまた選べる');
         assert(!panel.querySelector('[data-egg="starter"]'), '選んだ卵のボタンが消える');
-        assert(panel.textContent.includes('温め中') && panel.textContent.includes('0 / 2'), '図鑑の印と目盛りが更新される');
+        assert(panel.textContent.includes('温め中') && panel.textContent.includes('2 / 20分'), '図鑑の印と進み（分）が更新される');
         assert(home.textContent.includes('あと18分で生まれる'), 'ホームも卵固有の分数で更新される');
         assert(home.querySelector('img.campfire-egg-tinted'), '専用画像がない卵は色替えする');
         assert(panel.clientWidth > 0 && panel.scrollWidth <= panel.clientWidth, '390pxで図鑑が横にはみ出さない');
@@ -942,11 +996,56 @@
         assertEq([egg.eggId, egg.gauge, egg.goal], ['starter_egg', 1, 2], 'はじまりの卵を受け取り1目盛り温める');
         assertEq(panel.querySelector('#koku-heading').textContent, 'はじめての焚き火', '初回の見出し');
         assertEq(panel.querySelector('.campfire-body .campfire-speaker').textContent, '導きの妖精', '焚き火の話し手');
-        assert(panel.querySelector('.campfire-body .campfire-line').textContent.includes('10分の集中で1目盛り'), '妖精が温め方を伝える');
+        assert(panel.querySelector('.campfire-body .campfire-line').textContent.includes('あと10分温めたら'), '妖精が生まれるまでの分を伝える');
         assertEq(O.getRecentLines().at(-1), 'starter_given', '卵を渡す一言の型');
         assert(panel.classList.contains('starter-arrival') && !panel.querySelector('.campfire-egg-art').hidden, '卵の到着演出');
         assert(panel.querySelector('.campfire-pick').hidden, '初回に卵選びを挟まない');
         assert(overlay.scrollWidth <= overlay.clientWidth, '390pxで横にはみ出さない');
+      } finally { frame.remove(); }
+    });
+
+    addTest('新規: 5分の集中でも、はじまりの卵の進みが見える（UX G-1・G-3）', async () => {
+      resetForStarterCampfire();
+      const before = await openAppFrame(390, 844);
+      try {
+        const doc = before.contentDocument;
+        assert(doc.getElementById('otomon-egg-card-body').textContent.includes('最初の集中を終えると、卵をひとつ預かれるよ'),
+          '集中前のホームは、すごろくではなく最初の集中へ案内する');
+      } finally { before.remove(); }
+      savePausedCampfireTimer(5);
+      const frame = await openAppFrame(390, 844);
+      try {
+        const O = frame.contentWindow.Otomon;
+        const doc = frame.contentDocument;
+        frame.contentWindow.eval('MODES.pomodoro.focus = 5');
+        doc.getElementById('start-btn').click();
+        await wait(3300);
+        const egg = O.getWarmingEgg();
+        assertEq([egg.eggId, egg.gauge, egg.warmMins], ['starter_egg', 0, 5], '目盛りはまだ0でも5分が持ち越される');
+        const panel = doc.getElementById('koku-content');
+        const part = panel.querySelector('.campfire-pip.part');
+        assert(part && part.style.getPropertyValue('--pip-part') === '50%', '焚き火の目盛りが途中まで灯る');
+        assertEq(panel.querySelector('.campfire-egg-left').textContent, 'あと15分', '焚き火は分で残りを出す');
+        assert(panel.querySelector('.campfire-line').textContent.includes('あと15分温めたら'), '妖精の一言も同じ分数');
+        const home = doc.getElementById('otomon-egg-card-body');
+        assert(home.textContent.includes('5 / 20分'), 'ホームの卵は分で進みを出す');
+        assertEq(home.querySelector('.otomon-gauge-fill').style.width, '25%', 'ホームのバーが5分ぶん進む');
+      } finally { frame.remove(); }
+    });
+
+    addTest('焚き火: レベルが上がったら1行で祝う（UX F-1・F-3）', async () => {
+      resetForStarterCampfire();
+      localStorage.setItem('gq_data', JSON.stringify({ level: 1, xp: 95, totalMinutes: 30, sessions: 3 }));
+      savePausedCampfireTimer(5);
+      const frame = await openAppFrame(390, 844);
+      try {
+        const doc = frame.contentDocument;
+        frame.contentWindow.eval('MODES.pomodoro.focus = 5');
+        doc.getElementById('start-btn').click();
+        await wait(3300);
+        const up = doc.querySelector('#koku-content .campfire-levelup');
+        assert(!up.hidden && up.textContent.includes('レベル2になった'), 'レベルアップを焚き火で伝える');
+        assert(doc.querySelector('#koku-content .campfire-totals').textContent.includes('積み重ねた時間 35分'), '積み重ねた時間を出す');
       } finally { frame.remove(); }
     });
 

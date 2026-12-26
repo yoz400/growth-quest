@@ -86,6 +86,13 @@ function addXP(minutes) {
   renderStats();
 }
 
+// 積み重ねた時間の表示（60分以上は「◯時間◯分」）
+function fmtTotalTime(mins) {
+  const m = Math.max(0, Math.floor(mins || 0));
+  if (m < 60) return `${m}分`;
+  return `${Math.floor(m / 60)}時間${m % 60 ? `${m % 60}分` : ''}`;
+}
+
 function renderXP() {
   const needed = xpForLevel(data.level);
   const pct = Math.round((data.xp / needed) * 100);
@@ -97,6 +104,11 @@ function renderXP() {
   const hLv = document.getElementById('hx-lv');   if (hLv) hLv.textContent = `Lv ${data.level}`;
   const hNm = document.getElementById('hx-num');  if (hNm) hNm.textContent = `${data.xp} / ${needed} XP`;
   const hFl = document.getElementById('hx-fill'); if (hFl) hFl.style.width = pct + '%';
+  const hTt = document.getElementById('hx-total');
+  if (hTt) {
+    hTt.textContent = `⏳ ${fmtTotalTime(data.totalMinutes)}`;
+    hTt.setAttribute('aria-label', `積み重ねた時間 ${fmtTotalTime(data.totalMinutes)}`);
+  }
   renderSkillCount();
   renderConfidence();  // 自信ゲージも同時に更新
 }
@@ -583,6 +595,7 @@ window.addSkillFruit = addSkillFruit;
 window.xpForLevel = xpForLevel;
 window.addXP = addXP;
 window.renderXP = renderXP;
+window.fmtTotalTime = fmtTotalTime;
 window.setHeaderMotivation = setHeaderMotivation;
 window.CONFIDENCE_MESSAGES = CONFIDENCE_MESSAGES;
 window.addConfidence = addConfidence;

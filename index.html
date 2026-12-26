@@ -40,8 +40,8 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;700;900&amp;family=DotGothic16&amp;family=Zen+Maru+Gothic:wght@500;700;900&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles/app.css?v=guild-263">
-<link rel="stylesheet" href="styles/avatar-status.css?v=guild-263">
+<link rel="stylesheet" href="styles/app.css?v=guild-264">
+<link rel="stylesheet" href="styles/avatar-status.css?v=guild-264">
 </head>
 <body>
 
@@ -99,6 +99,8 @@
       <span class="hx-lv" id="hx-lv">Lv 1</span>
       <div class="hx-bar"><div class="hx-fill" id="hx-fill" style="width:0%"></div></div>
       <span class="hx-num" id="hx-num">0 / 100 XP</span>
+      <!-- 積み重ねた時間（レベルが上がってバーが戻っても、こちらは減らない） -->
+      <span class="hx-total" id="hx-total" title="積み重ねた時間">⏳ 0分</span>
     </div>
   </header>
 
@@ -381,6 +383,7 @@
           <span class="campfire-first-xp" hidden></span>
         </div>
       </div>
+      <p class="campfire-levelup" hidden></p>
       <div class="campfire-totals"></div>
       <div class="campfire-egg" aria-live="polite">
         <div class="campfire-egg-status">
@@ -947,6 +950,10 @@
     <div class="setting-group">
       <div class="setting-group-label">冒険者</div>
       <div class="setting-row">
+        <label class="setting-row-label" for="set-player-name">名前</label>
+        <input type="text" class="setting-select setting-text" id="set-player-name" maxlength="12" placeholder="空なら冒険者の名前" autocomplete="nickname">
+      </div>
+      <div class="setting-row">
         <span class="setting-row-label">冒険者を変更</span>
         <select class="setting-select" id="set-avatar-type">
           <option value="A">剣士</option>
@@ -1312,18 +1319,18 @@
 })();
 </script>
 
-<script src="scripts/areas.js?v=guild-263"></script>
-<script src="scripts/core.js?v=guild-263"></script>
-<script src="scripts/home-layers.js?v=guild-263"></script>
-<script src="scripts/progression.js?v=guild-263"></script>
-<script src="scripts/quests.js?v=guild-263"></script>
-<script src="scripts/timer.js?v=guild-263"></script>
-<script src="scripts/settings-genre.js?v=guild-263"></script>
-<script src="scripts/calendar-review.js?v=guild-263"></script>
-<script src="scripts/features.js?v=guild-263"></script>
-<script src="scripts/growth-radar.js?v=guild-263"></script>
-<script src="scripts/boot.js?v=guild-263"></script>
-<script src="scripts/otomon.js?v=guild-263"></script>
+<script src="scripts/areas.js?v=guild-264"></script>
+<script src="scripts/core.js?v=guild-264"></script>
+<script src="scripts/home-layers.js?v=guild-264"></script>
+<script src="scripts/progression.js?v=guild-264"></script>
+<script src="scripts/quests.js?v=guild-264"></script>
+<script src="scripts/timer.js?v=guild-264"></script>
+<script src="scripts/settings-genre.js?v=guild-264"></script>
+<script src="scripts/calendar-review.js?v=guild-264"></script>
+<script src="scripts/features.js?v=guild-264"></script>
+<script src="scripts/growth-radar.js?v=guild-264"></script>
+<script src="scripts/boot.js?v=guild-264"></script>
+<script src="scripts/otomon.js?v=guild-264"></script>
 
 <script>
 // ── Service Worker 登録 ────────────────────────────────
