@@ -1021,6 +1021,9 @@ header {
   cursor: pointer;
 }
 
+/* 設定の文字入力（名前など）。見た目はセレクトにそろえる */
+.setting-text { cursor: text; width: min(52%, 180px); min-height: 32px; }
+
 /* ═══════════════════════════════════════
    STATS STRIP
 ═══════════════════════════════════════ */
@@ -4708,6 +4711,11 @@ header.glass { flex-wrap: wrap; row-gap: 8px; }
   transition: width .5s cubic-bezier(.4,0,.2,1);
 }
 .hx-num { font-size: .68rem; color: var(--text-dim); flex-shrink: 0; }
+/* 積み重ねた時間は減らない数字なので、XPより少し目立たせる */
+.hx-total {
+  font-size: .72rem; font-weight: 700; color: #fcd34d; flex-shrink: 0; white-space: nowrap;
+}
+.hx-bar { min-width: 48px; }
 @media (max-width: 480px) { .header-motiv { font-size: .72rem; min-width: 90px; } }
 
 /* タイマーカード統合：モード選択を下部に */
@@ -4806,6 +4814,8 @@ header.glass { flex-wrap: wrap; row-gap: 8px; }
   /* ⚠️ opacity で薄くしない。ラベル色にも掛かって実効0.24になり、
      コントラスト2.16:1（AA基準4.5）になっていた。差は彩度で付ける */
 }
+/* 次に開くもの以外のロック中ボタンは隠す（並びは flex で詰まるので、すき間はできない） */
+.header-right .feat-locked.feat-hidden { display: none !important; }
 .header-right .feat-locked .icon-btn-emoji {
   filter: grayscale(1) brightness(.45);
 }
@@ -6569,6 +6579,13 @@ body.eq-mood-galaxy    .anim-wrap::after {
 }
 
 .campfire-panel .campfire-first-xp { background: #2b2540; color: #d9ccf2; }
+/* 主役は「◯分 歩いた」。今日はじめてのボーナスは小さく添えるだけにする */
+.campfire-panel .campfire-first-xp {
+  background: transparent; padding: 4px 2px; font-size: .72rem; font-weight: 400; opacity: .85;
+}
+.campfire-levelup {
+  margin: -6px 0 0; color: #ffd98a; font-size: .85rem; font-weight: 700;
+}
 
 .campfire-totals {
   margin-top: -8px;
@@ -6591,6 +6608,8 @@ body.eq-mood-galaxy    .anim-wrap::after {
 .campfire-pips:not(:empty) { margin-top: 6px; }
 .campfire-pip { flex: 1; height: 12px; background: #3a2630; }
 .campfire-pip.on { background: #ffb25a; box-shadow: 0 0 10px #ff9a3caa; }
+/* 目盛りの途中（例：10分で1目盛りの卵を5分温めた）は、左から途中まで灯す */
+.campfire-pip.part { background: linear-gradient(90deg, #ffb25a var(--pip-part, 0%), #3a2630 var(--pip-part, 0%)); }
 .campfire-pip-new { animation: campfire-light-pip 2.2s .6s steps(1) both; }
 
 .campfire-panel button {

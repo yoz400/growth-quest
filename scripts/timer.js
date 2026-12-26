@@ -989,11 +989,17 @@ function renderCampfire(renderArgs) {
       const pipMins = eggDef?.pipMins ?? O.WARM_MINS_PER_PIP;
       const left = (goal - after) * pipMins - (egg.warmMins || 0);
       eggLeft.textContent = full ? 'もうすぐ生まれる' : `あと${left}分`;
+      // 目盛りに届かない分も、次の目盛りの途中まで灯して見せる（5分でも卵に効いたとわかるように）
+      const partPct = full ? 0 : Math.round(Math.min(1, (egg.warmMins || 0) / pipMins) * 100);
       const dots = Array.from({ length: goal }, (_, i) => {
         const pip = document.createElement('span');
         pip.className = 'campfire-pip';
         pip.classList.toggle('on', i < after);
         pip.classList.toggle('campfire-pip-new', i >= before && i < after);
+        if (i === after && partPct > 0) {
+          pip.classList.add('part');
+          pip.style.setProperty('--pip-part', `${partPct}%`);
+        }
         return pip;
       });
       pips.replaceChildren(...dots);
@@ -1054,7 +1060,11 @@ function showKoku(mins, breakMins, kind, equipBonusXp, firstTodayXp, newBadges) 
   const genreLabel = genre ? `${genre.emoji} ${genre.name}` : '学習';
   const streak = data.streak >= 2 ? ` ・ 🔥 ${data.streak}日連続達成！` : '';
   const equipLine = equipBonusXp > 0 ? `⚡ 装備ボーナス +${equipBonusXp} XP\n` : '';
-  totals.textContent = `${equipLine}${genreLabel} ・ 累計 ${data.totalMinutes}分${streak}`;
+  totals.textContent = `${equipLine}${genreLabel} ・ 積み重ねた時間 ${window.fmtTotalTime(data.totalMinutes)}${streak}`;
+  // レベルアップは焚き火の中で1行だけ祝う（ヘッダーのバーが空に戻っても「減った」と感じないように）
+  const levelUp = document.querySelector('.campfire-levelup');
+  levelUp.hidden = !(data.level > sessionStartLevel);
+  levelUp.textContent = levelUp.hidden ? '' : `⬆ レベル${data.level}になった！ 積み上げはそのまま残っているよ`;
 
   const ticketN = getSugorokuTicketCount();
   document.querySelector('.campfire-report-detail').textContent = ticketN > 0

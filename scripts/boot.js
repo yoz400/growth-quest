@@ -104,11 +104,15 @@ const UNLOCK_DEFS = [
 ];
 
 function applyFeatureVisibility() {
+  // ロック中は「次に開くもの」1つだけを ？？？ で見せ、残りは解放まで隠す（初見で ？？？ が4つ並ばないように）
+  let nextShown = false;
   UNLOCK_DEFS.forEach(def => {
     const btn = document.querySelector(`[data-unlock="${def.key}"]`);
     if (!btn) return;
     const unlocked = featUnlocks.has(def.key);
     btn.classList.toggle('feat-locked', !unlocked);
+    btn.classList.toggle('feat-hidden', !unlocked && nextShown);
+    if (!unlocked) nextShown = true;
     const label = btn.querySelector('.icon-btn-label');
     if (label) label.textContent = unlocked ? (btn.dataset.navLabel || def.label) : '？？？';
     btn.setAttribute('aria-label', unlocked ? def.label : 'ロック中の機能（タップで解放条件を表示）');
@@ -1159,10 +1163,23 @@ renderPunchBar();
     container.appendChild(d);
   }
   const ls = document.getElementById('launch-screen');
-  setTimeout(() => {
+  let hidden = false;
+  const hideLaunch = (fadeMs) => {
+    if (hidden) return;
+    hidden = true;
+    ls.style.transitionDuration = fadeMs + 'ms';
     ls.classList.add('fade-out');
-    setTimeout(() => { ls.style.display = 'none'; }, 650);
-  }, 2400);
+    setTimeout(() => { ls.style.display = 'none'; }, fadeMs + 50);
+  };
+  // 2回目以降（召喚を終えた人・記録がある人）は、読み込みが終わったらすぐ消す（毎回約3秒待たせない）。
+  // 「今の一手」の挨拶は load で決まるので、load の後に消せばボタンの位置は動かない。
+  // 初回は召喚（3.2秒後）につなぐため、今までどおりロゴを見せる。
+  const returning = localStorage.getItem('gq_summoned') === '1' || (data.sessions || 0) > 0;
+  if (returning) {
+    if (document.readyState === 'complete') setTimeout(() => hideLaunch(300), 0);
+    else window.addEventListener('load', () => setTimeout(() => hideLaunch(300), 0), { once: true });
+  }
+  setTimeout(() => hideLaunch(600), 2400);   // 画像の読み込みが遅い端末でも、最長はこれまでと同じ
 })();
 
 // ═══════════════════════════════════════════════════════
@@ -1516,6 +1533,17 @@ function loadPlayerName() { return localStorage.getItem('gq_player_name') || '';
 function savePlayerName(n) { safeSetItem('gq_player_name', n || ''); }
 playerName = loadPlayerName();
 
+// 設定の「名前」。召喚の「あとで設定から変えられます」の行き先（空にすると冒険者の名前に戻る）
+const setPlayerNameInput = document.getElementById('set-player-name');
+if (setPlayerNameInput) {
+  document.getElementById('settings-btn').addEventListener('click', () => { setPlayerNameInput.value = playerName || ''; });
+  setPlayerNameInput.addEventListener('change', () => {
+    playerName = setPlayerNameInput.value.trim();
+    savePlayerName(playerName);
+    try { renderAvatarBtn(); renderMissionCard(); } catch (e) { /* 表示の更新に失敗しても名前は保存済み */ }
+  });
+}
+
 // ── 使命データ（育てる build / 断つ quit）──
 function loadMission() {
   try {
@@ -1752,7 +1780,7 @@ function openSummon(review = false) {
 }
 function closeSummon() { Overlay.close('summon-overlay'); }
 
-function finishSummon() {
+function finishSummon(startFirstFive = false) {
   captureSummonInputs();
   // 冒険者名
   playerName = (summonDraft.name || '').trim();
@@ -1761,6 +1789,11 @@ function finishSummon() {
   avatarType = summonDraft.avType || 'A';
   saveAvatarType();
   renderAvatarBtn();
+  // 初回にテーマを選んだら、まだ一度も使っていない既定の「学習」と置き換える（2つ並べない）。
+  // 記録が1分でもあるジャンルは消さない
+  const untouchedDefault = genres.length === 1 && genres[0].id === 'default'
+    && !(genres[0].minutes > 0) && !(genres[0].xp > 0) && !(data.totalMinutes > 0);
+  if (!summonReviewMode && summonDraft.genres.length && untouchedDefault) genres.splice(0, 1);
   // ジャンル（新規のみ追加。同名は重複させない）
   summonDraft.genres.forEach(g => {
     if (!genres.some(x => x.name === g.name)) {
@@ -1783,6 +1816,8 @@ function finishSummon() {
   safeSetItem('gq_summoned', '1');
   safeSetItem('gq_tutorial_seen', '1');
   closeSummon();
+  // 「🌱 最初の5分へ」は名前どおり、そのまま5分の集中を始める（スキップでは始めない）
+  if (startFirstFive) setTimeout(() => window.startFiveMinuteSession(), 360);
   setTimeout(() => { if (typeof maybeStartGuideTutorial === 'function') maybeStartGuideTutorial(); }, 500);
 }
 
@@ -1795,7 +1830,7 @@ function summonNext() {
   const step = summonSteps()[summonStep];
   if (summonReviewMode && step.key === 'genre' && summonDraft.genres.length === 0) return;
   if (summonStep < summonSteps().length - 1) { summonStep++; renderSummon(); }
-  else finishSummon();
+  else finishSummon(!summonReviewMode);
 }
 function summonPrev() {
   captureSummonInputs();

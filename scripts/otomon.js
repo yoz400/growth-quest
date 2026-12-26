@@ -1609,10 +1609,20 @@
 
   function injectAll() { injectStyle(); injectButton(); injectHomeCard(); injectQuestCard(); injectBuddyCard(); injectPanel(); injectBirth(); injectBondUp(); injectNudge(); }
 
+  // 卵の進みは「分」で数える（目盛りの途中の分も消さずに見せる）。焚き火の「あと◯分」と単位をそろえる
+  function eggWarmMinutes(egg) {
+    const def = O.EGG_MASTER.find(x => x.id === egg.eggId);
+    const pipMins = def?.pipMins ?? O.WARM_MINS_PER_PIP;
+    const total = (egg.goal || 0) * pipMins;
+    const done = Math.floor(Math.min(total, (egg.gauge || 0) * pipMins + (egg.warmMins || 0)));
+    return { done, total };
+  }
+
   function warmingProgressHtml(egg) {
-    const pct = egg.goal ? Math.min(100, Math.round(egg.gauge / egg.goal * 100)) : 0;
+    const { done, total } = eggWarmMinutes(egg);
+    const pct = total ? Math.min(100, Math.round(done / total * 100)) : 0;
     return '<div class="otomon-egg-sub"><span class="otomon-egg-tag">🔥 温め中</span> ・ ' +
-      egg.gauge + ' / ' + egg.goal + ' 目盛り</div>' +
+      done + ' / ' + total + '分</div>' +
       '<div class="otomon-gauge"><div class="otomon-gauge-fill" style="width:' + pct + '%"></div></div>';
   }
 
@@ -1642,8 +1652,12 @@
           '</div>' +
         '</div>';
     } else {
+      // まだ1体も出会っていない人は、最初の集中で「はじまりの卵」を預かる（すごろくはまだ開いていない）
+      const firstEggComing = !hasEggs && !O.getDiscovered().length;
       body.innerHTML = '<div class="otomon-egg-sub">' +
-        (hasEggs ? '次の焚き火で卵を温めよう。' : 'すごろくで新しい卵を見つけよう。') + '</div>';
+        (hasEggs ? '次の焚き火で卵を温めよう。'
+          : firstEggComing ? '最初の集中を終えると、卵をひとつ預かれるよ。'
+          : 'すごろくで新しい卵を見つけよう。') + '</div>';
     }
     if (hasEggs) {
       body.insertAdjacentHTML('beforeend', '<button class="oc-open-btn" id="oc-open-btn">📔 オトモン図鑑をひらく</button>');
@@ -1671,7 +1685,9 @@
   function buddyCardHtml() {
     const o = O.getActiveOtomon();
     if (!o) {
-      return '<div class="otomon-buddy empty">お供オトモンがいません。<br>図鑑からタップしてお供に選んでね。</div>';
+      return O.getDiscovered().length
+        ? '<div class="otomon-buddy empty">お供オトモンがいません。<br>図鑑からタップしてお供に選んでね。</div>'
+        : '<div class="otomon-buddy empty">まだお供はいないよ。<br>卵が生まれたら、ここでお供に選べるよ。</div>';
     }
     const rec  = O.getDiscovered().find(x => x.id === o.id) || {};
     const bond = rec.bond || 0;
@@ -1710,7 +1726,9 @@
 
     let eggsHtml;
     if (!eggs.length) {
-      eggsHtml = '<div class="otomon-empty">まだ卵がありません。<br>すごろくの旅先（イベントマス）で見つかります。</div>';
+      eggsHtml = Object.keys(discovered).length
+        ? '<div class="otomon-empty">まだ卵がありません。<br>すごろくの旅先（イベントマス）で見つかります。</div>'
+        : '<div class="otomon-empty">まだ卵がありません。<br>最初の集中を終えると、はじまりの卵を預かれるよ。</div>';
     } else {
       eggsHtml = eggs.map(e => {
         const def = O.EGG_MASTER.find(x => x.id === e.eggId) || { name:'卵', emoji:'🥚' };
@@ -3250,7 +3268,7 @@
     { id:'recall_1', topic:'recall', text:'{when}のきみが世界樹に残した「{cue}」。覚えてる？' },
     { id:'recall_2', topic:'recall', text:'「{cue}」……{when}の焚き火で書いていたね。中身、出てくる？' },
     { id:'recall_3', topic:'recall', text:'世界樹に残っている「{cue}」。どんなことだったっけ。' },
-    { id:'starter_given', topic:'starter_given', text:'よくがんばったね。この卵を預けるよ。この卵だけ、10分の集中で1目盛り温まるんだ。' },
+    { id:'starter_given', topic:'starter_given', text:'よくがんばったね。この卵を預けるよ。あと{left}分温めたら、生まれるんだ。' },
     { id:'first_hatch_farewell', topic:'first_hatch_farewell', text:'これからは、この子がきみと歩くよ。わたしは世界樹のそばにいるね。' },
     { id:'hatched_1', topic:'hatched', text:'{name}、はじめまして。ここはあたたかいよ。' },
     { id:'hatched_2', topic:'hatched', text:'{name}が目を開けたよ。きみが見えたかな。' },
@@ -3330,7 +3348,9 @@
     const values = {
       name: hatched?.name || speaker.name,
       egg: eggDef?.name || '卵',
-      left: (eggDef?.pipMins ?? O.WARM_MINS_PER_PIP) - (O.getEgg(warm?.uid)?.warmMins || 0),
+      // 生まれるまでの残り分（目盛りの途中の分も含める）。warm_near（残り1目盛り）では従来と同じ値
+      left: warm ? Math.max(1, (warm.goal - warm.after) * (eggDef?.pipMins ?? O.WARM_MINS_PER_PIP)
+        - (O.getEgg(warm.uid)?.warmMins || 0)) : 0,
       mins: selected.topic === 'yesterday' ? yesterday.mins : ctx.mins,
       genre: yesterday?.genre,
       days: ctx.daysAway,
