@@ -171,6 +171,38 @@ const NUDGE_COURSES = [
       msg:'休んだ分だけ、ちゃんと充電できてる。小さくひとつだけ、戻ってこよう。',
       choices:['水を飲む','深呼吸する','窓を開ける','1行書く','5分だけ座る'] },
   },
+  {
+    id: 'wellness',
+    name: 'ウェルネスの冒険',
+    emoji: '🌿',
+    desc: '体調や暮らしに合わせて、できることをひとつ。実行したらチェックしよう。',
+    quests: [
+      { id:'wellness_move_break', label:'座りっぱなしをリセット', xp:10,
+        msg:'体調と安全を優先して、立つ、少し歩く、座ったまま身体を動かすなど、無理なくできたらチェック。1〜2分は目安です。',
+        evidence: {
+          summary:'長時間座り続けるのを避け、できる範囲で身体を動かすことが勧められています。',
+          source:'厚労省「身体活動・運動ガイド2023」成人版',
+          url:'https://kennet.mhlw.go.jp/information/exercise/s-00-002.html',
+        } },
+      { id:'wellness_sleep_space', label:'眠る準備をひとつ', xp:10,
+        msg:'次の睡眠に向けて、明かり・音・端末のどれかを整えたらチェック。勤務や体調に合わせて、睡眠時間は削らずに。',
+        evidence: {
+          summary:'交替制勤務を含め、休養をとるために睡眠環境を整えることが大切です。',
+          source:'厚労省「健康づくりのための睡眠ガイド2023」（PDF）',
+          url:'https://www.mhlw.go.jp/content/001305530.pdf',
+        } },
+      { id:'wellness_if_then', label:'きっかけを見つけ、一歩実行', xp:10,
+        msg:'「歯を磨いたら本を開く」のように「〇〇したら△△する」と決めよう。計画だけで終わらず、そのきっかけで実際に1回できたらチェック。',
+        evidence: {
+          summary:'きっかけと行動を結びつける計画は、目標に向けた行動を後押しすることがあります。',
+          source:'実行意図のメタ分析（2024年）',
+          url:'https://doi.org/10.1080/10463283.2024.2334563',
+        } },
+    ],
+    comeback: { id:'comeback', label:'おかえりの一歩', xp:10,
+      msg:'自分で選んだ無理のない一歩を、実行したらタップしよう。',
+      choices:['身体を動かした','寝る環境を整えた','自分で決めた一歩を実行した'] },
+  },
 ];
 
 function loadNudgeDone() { try { return JSON.parse(localStorage.getItem('gq_nudge_done') || '{}'); } catch { return {}; } }
@@ -327,6 +359,12 @@ function renderNudgeCard() {
         <div class="quest-title">${q.label} <span class="nudge-xp">+${q.xp}XP</span></div>
         <div class="quest-desc">${q.msg}</div>
         ${q.hint ? `<div class="nudge-hint">${q.hint}</div>` : ''}
+        ${q.evidence ? `<details class="nudge-evidence">
+          <summary>なぜこのクエスト？</summary>
+          <div>${qEsc(q.evidence.summary)}</div>
+          <a href="${qEsc(q.evidence.url)}" target="_blank" rel="noopener noreferrer">${qEsc(q.evidence.source)}</a>
+          <div>一般的な指針・研究に基づく情報です。個人の診断や効果の保証はできません。</div>
+        </details>` : ''}
         ${extra}
       </div>
     </div>`;

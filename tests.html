@@ -2135,6 +2135,64 @@
       } finally { frame.remove(); }
     });
 
+    addTest('ウェルネス: 任意選択・根拠・再読込・当日一度の加点・旧記録の保存', async () => {
+      const day = pastDays(1)[0], old = { care: { text: '以前の記録' } };
+      let frame = await openRecordFrame({ gq_nudge_done: { [day]: old } });
+      const find = selector => frame.contentDocument.querySelector('#nudge-body ' + selector);
+      const xp = () => frame.contentWindow.loadData().xp;
+      const reload = async () => {
+        frame.remove();
+        frame = await openAppFrame(390, 844);
+      };
+      try {
+        assert(!find('.nudge-check'), '初期は未選択');
+        find('#nudge-invite').click();
+        assertEq(Array.from(frame.contentDocument.querySelectorAll('.nudge-course-btn'), b => b.dataset.course),
+          ['hero', 'habit', 'wellness'], '選択肢');
+        find('[data-course="wellness"]').click();
+        await reload();
+        assert(find('.nudge-divider').textContent.includes('ウェルネスの冒険'), '見出し');
+        assertEq(frame.contentDocument.querySelectorAll('.nudge-evidence').length, 3, '根拠の件数');
+        const before = xp();
+        let count = 0;
+        for (const [id, label, url] of [
+          ['wellness_move_break', '座りっぱなしをリセット', 'https://kennet.mhlw.go.jp/information/exercise/s-00-002.html'],
+          ['wellness_sleep_space', '眠る準備をひとつ', 'https://www.mhlw.go.jp/content/001305530.pdf'],
+          ['wellness_if_then', 'きっかけを見つけ、一歩実行', 'https://doi.org/10.1080/10463283.2024.2334563'],
+        ]) {
+          const selector = '.nudge-check[data-q="' + id + '"]';
+          const item = find(selector).closest('.quest-item');
+          assert(item.querySelector('.quest-title').textContent.includes(label), label);
+          assert(item.querySelector('.quest-desc').textContent.includes('チェック'), '実行後の案内');
+          const details = item.querySelector('details'), link = details.querySelector('a');
+          assert(!details.open, '初期は閉じる');
+          details.querySelector('summary').click();
+          assert(details.open, '根拠を開く');
+          assertEq([link.href, link.target, link.rel], [url, '_blank', 'noopener noreferrer'], '出典');
+          find(selector).click();
+          find(selector).click();
+          assertEq(xp(), before + 10 * ++count, '各10XP');
+        }
+        find('.nudge-choice').click();
+        assertEq(xp(), before + 40, '復帰10XP');
+        await reload();
+        for (const course of ['hero', 'habit', 'wellness']) {
+          find('#nudge-switch').click();
+          find('[data-course="' + course + '"]').click();
+          assert(!find('.nudge-choice'), '復帰は達成済み');
+          if (course !== 'wellness') assert(!find('details'), '旧コースに根拠なし');
+        }
+        find('#nudge-fold-toggle').click();
+        frame.contentDocument.querySelectorAll('.nudge-check').forEach(el => el.click());
+        assertEq(xp(), before + 40, '再読込・再選択後の重複なし');
+        const backup = await captureExport(frame.contentWindow);
+        assertEq(backup.data.gq_nudge_course, 'wellness', '選択を保存');
+        const saved = JSON.parse(backup.data.gq_nudge_done);
+        assertEq(saved[day], old, '以前の記録');
+        assertEq(Object.keys(saved[frame.contentWindow.todayKey()]).length, 4, '今日の記録');
+      } finally { frame.remove(); }
+    });
+
     addTest('コース: 91日分以上あっても、最初の日の一言が残る', async () => {
       const days = pastDays(120);
       const done = Object.fromEntries(days.map((day, i) => [day, { care: { text: 'ひとこと' + i } }]));

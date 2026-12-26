@@ -5265,6 +5265,9 @@ body.eq-mood-galaxy    .anim-wrap::after {
   margin-left: 6px; vertical-align: middle;
 }
 .nudge-xp { font-size: .62rem; color: #fbbf24; font-weight: 700; margin-left: 4px; }
+.nudge-evidence { margin-top: 6px; font-size: .78rem; line-height: 1.6; color: var(--text-dim); }
+.nudge-evidence summary { cursor: pointer; padding: 4px 0; }
+.nudge-evidence a { color: inherit; text-decoration: underline; }
 .nudge-hint { font-size: .64rem; color: var(--text-dim); opacity: .85; margin-top: 3px; }
 .nudge-check { cursor: pointer; }
 .nudge-input-row { display: flex; gap: 6px; margin-top: 7px; }
