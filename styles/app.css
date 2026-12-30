@@ -1478,21 +1478,9 @@ body.has-break-banner { padding-bottom: calc(100px + env(safe-area-inset-bottom,
 .koku-q-btn.fav-active { color: #f87171; border-color: rgba(248,113,113,.5); }
 
 /* ═══════════════════════════════════════
-   WORDS COLLECTION MODAL
+   フィルタタブ（バッジ一覧で使用。旧・響く言葉モーダルの名残の名前）
 ═══════════════════════════════════════ */
-#words-overlay {
-  position: fixed; inset: 0; z-index: 90;
-  background: rgba(0,0,0,.72); backdrop-filter: blur(10px);
-  display: flex; align-items: center; justify-content: center;
-  opacity: 0; pointer-events: none; transition: opacity .3s;
-}
-#words-overlay.open { opacity: 1; pointer-events: auto; }
-#words-modal-panel {
-  width: min(480px, calc(100vw - 32px));
-  background: #12121f; border: 1px solid var(--glass-border);
-  border-radius: var(--radius); padding: 22px;
-  max-height: 86vh; overflow-y: auto;
-}
+
 .words-filter-row {
   display: flex; gap: 5px; flex-wrap: wrap; margin: 10px 0 8px;
 }
@@ -1503,33 +1491,6 @@ body.has-break-banner { padding-bottom: calc(100px + env(safe-area-inset-bottom,
   cursor: pointer; transition: all .18s; white-space: nowrap;
 }
 .words-filter-tab.active { border-color: var(--cyan); color: var(--cyan); background: rgba(6,182,212,.1); }
-.words-search-input {
-  width: 100%; background: rgba(255,255,255,.06); border: 1px solid var(--glass-border);
-  border-radius: 8px; padding: 7px 10px; color: var(--text);
-  font-family: 'Noto Sans JP', sans-serif; font-size: .82rem;
-  margin-bottom: 8px;
-}
-.words-search-input:focus { outline: none; border-color: var(--cyan); }
-.words-list { min-height: 60px; }
-.word-card {
-  padding: 12px 12px 10px; border-bottom: 1px solid rgba(255,255,255,.05);
-  position: relative;
-}
-.word-card:last-child { border-bottom: none; }
-.word-card-text {
-  font-size: .84rem; font-style: italic; line-height: 1.65;
-  color: rgba(255,255,255,.88); padding-right: 80px;
-}
-.word-card-meta { font-size: .67rem; color: var(--text-dim); margin-top: 4px; }
-.word-card-cat {
-  display: inline-block; font-size: .58rem; color: var(--cyan);
-  border: 1px solid rgba(6,182,212,.3); border-radius: 6px;
-  padding: 1px 7px; margin-right: 5px; letter-spacing: .04em;
-}
-.word-card-acts {
-  position: absolute; top: 10px; right: 8px;
-  display: flex; gap: 3px;
-}
 .wc-act-btn {
   background: none; border: 1px solid var(--glass-border);
   border-radius: 6px; padding: 3px 7px; cursor: pointer;
@@ -1539,20 +1500,6 @@ body.has-break-banner { padding-bottom: calc(100px + env(safe-area-inset-bottom,
 .wc-act-btn:hover       { color: var(--cyan);  border-color: var(--cyan); }
 .wc-act-btn.fav-active  { color: #f87171; border-color: rgba(248,113,113,.5); }
 .wc-act-btn.del:hover   { color: var(--red);   border-color: var(--red); }
-.words-add-form {
-  background: rgba(255,255,255,.03); border: 1px solid var(--glass-border);
-  border-radius: 14px; padding: 16px; margin-top: 14px;
-}
-.words-form-title { font-size: .73rem; color: var(--cyan); margin-bottom: 12px; letter-spacing: .08em; text-transform: uppercase; }
-.words-scene-picks { display: flex; flex-wrap: wrap; gap: 5px; }
-.words-scene-chip {
-  padding: 4px 11px; border: 1px solid var(--glass-border);
-  border-radius: 10px; background: none; color: var(--text-dim);
-  font-family: 'Noto Sans JP', sans-serif; font-size: .7rem;
-  cursor: pointer; transition: all .15s;
-}
-.words-scene-chip.selected { border-color: var(--cyan); color: var(--cyan); background: rgba(6,182,212,.1); }
-.words-empty { font-size: .82rem; color: var(--text-dim); padding: 14px 0; text-align: center; }
 
 /* ═══════════════════════════════════════
    BADGE TOAST NOTIFICATION
@@ -3098,74 +3045,6 @@ body.has-break-banner { padding-bottom: calc(100px + env(safe-area-inset-bottom,
   .logo { font-size: .88rem; }
 }
 
-/* ═══════════════════════════════════════
-   EQUIPMENT MODAL
-═══════════════════════════════════════ */
-#equipment-overlay {
-  position: fixed; inset: 0; z-index: 96;
-  background: rgba(0,0,0,.72); backdrop-filter: blur(10px);
-  display: flex; align-items: center; justify-content: center;
-  opacity: 0; pointer-events: none; transition: opacity .3s;
-}
-#equipment-overlay.open { opacity: 1; pointer-events: auto; }
-#equipment-modal-panel {
-  width: min(480px, calc(100vw - 32px));
-  background: #12121f; border: 1px solid var(--glass-border);
-  border-radius: var(--radius); padding: 22px;
-  max-height: 86vh; overflow-y: auto;
-}
-
-.eq-section-title {
-  font-size: .72rem; color: var(--cyan); letter-spacing: .1em;
-  text-transform: uppercase; margin: 18px 0 10px;
-}
-.eq-section-title:first-of-type { margin-top: 14px; }
-
-.eq-slot-list { display: flex; flex-direction: column; gap: 7px; }
-.eq-slot {
-  display: flex; align-items: center; gap: 10px;
-  padding: 10px 12px;
-  background: rgba(255,255,255,.03);
-  border: 1px solid rgba(255,255,255,.07);
-  border-radius: 12px;
-}
-.eq-slot-cat {
-  width: 44px; flex-shrink: 0;
-  font-size: .68rem; color: var(--text-dim); text-align: center;
-  letter-spacing: .08em;
-}
-.eq-slot-icon {
-  width: 36px; flex-shrink: 0; display: flex;
-  align-items: center; justify-content: center;
-}
-.eq-slot-info { flex: 1; min-width: 0; }
-.eq-slot-name {
-  font-size: .85rem; font-weight: 700;
-  display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
-}
-.eq-slot-meta { font-size: .65rem; color: var(--text-dim); margin-top: 2px; }
-.eq-slot-empty { font-size: .8rem; color: var(--text-dim); font-style: italic; }
-.eq-act-btn {
-  background: none; border: 1px solid var(--glass-border);
-  border-radius: 8px; padding: 5px 10px;
-  color: var(--text-dim); font-size: .7rem; font-family: inherit;
-  cursor: pointer; transition: all .15s; flex-shrink: 0;
-}
-.eq-act-btn:hover:not(:disabled) { border-color: var(--cyan); color: var(--cyan); }
-.eq-act-btn.equipped {
-  background: rgba(6,182,212,.1); border-color: var(--cyan);
-  color: var(--cyan); cursor: default;
-}
-
-.eq-category-group { margin-bottom: 14px; }
-.eq-category-group:last-child { margin-bottom: 0; }
-.eq-category-label {
-  font-size: .65rem; color: var(--text-dim);
-  letter-spacing: .08em; margin: 0 0 6px 4px;
-}
-.eq-category-group .eq-slot { margin-bottom: 6px; }
-.eq-category-group .eq-slot:last-child { margin-bottom: 0; }
-
 .eq-rarity-tag {
   display: inline-block; font-size: .55rem; font-weight: 700;
   padding: 1px 6px; border-radius: 8px;
@@ -3175,18 +3054,6 @@ body.has-break-banner { padding-bottom: calc(100px + env(safe-area-inset-bottom,
 .eq-rarity-rare      { background: rgba(59,130,246,.18);color: #93c5fd; }
 .eq-rarity-epic      { background: rgba(168,85,247,.18);color: #d8b4fe; }
 .eq-rarity-legendary { background: rgba(251,191,36,.18);color: #fde68a; }
-
-.eq-empty-state {
-  text-align: center; padding: 24px 14px;
-  color: var(--text-dim); font-size: .8rem; line-height: 1.7;
-  background: rgba(255,255,255,.02); border-radius: 12px;
-  border: 1px dashed rgba(255,255,255,.1);
-}
-.eq-empty-state code {
-  display: inline-block; padding: 1px 6px; border-radius: 4px;
-  background: rgba(6,182,212,.1); color: var(--cyan);
-  font-family: ui-monospace, monospace; font-size: .75rem;
-}
 
 /* ═══════════════════════════════════════
    EQUIPMENT GET CELEBRATION MODAL
@@ -3374,130 +3241,15 @@ body:has(#koku-overlay.active) > #confidence-toast.show { transform: translateX(
   .confidence-label { font-size: .78rem; }
 }
 
-/* ═══════════════════════════════════════
-   ONBOARDING TUTORIAL
-═══════════════════════════════════════ */
-#tutorial-overlay {
-  position: fixed; inset: 0; z-index: 95;     /* koku(100) より下、通常モーダル(90) より上 */
-  background: rgba(0,0,0,.82);
-  backdrop-filter: blur(14px);
-  display: flex; align-items: center; justify-content: center;
-  opacity: 0; pointer-events: none; transition: opacity .4s;
-  padding: 16px;
-}
-#tutorial-overlay.open { opacity: 1; pointer-events: auto; }
-
-#tutorial-panel {
-  width: min(420px, calc(100vw - 32px));
-  background: linear-gradient(180deg, #1c1828, #12121f 70%);
-  border: 1px solid var(--glass-border);
-  border-radius: 20px;
-  padding: 28px 24px 20px;
-  text-align: center;
-  position: relative;
-  box-shadow:
-    0 0 40px rgba(6,182,212,.18),
-    0 20px 60px rgba(0,0,0,.5);
-}
-
 /* ステップインジケーター（5つのドット） */
-.tutorial-step-indicator {
-  display: flex; justify-content: center; gap: 8px;
-  margin-bottom: 18px;
-}
-.tut-dot {
-  width: 8px; height: 8px; border-radius: 50%;
-  background: rgba(255,255,255,.15);
-  transition: all .3s;
-}
-.tut-dot.active {
-  background: var(--cyan);
-  transform: scale(1.5);
-  box-shadow: 0 0 10px rgba(6,182,212,.7);
-}
-.tut-dot.passed { background: rgba(6,182,212,.45); }
 
 /* アイコン（ふんわり浮遊） */
-.tutorial-icon {
-  font-size: 52px; line-height: 1;
-  margin: 4px 0 18px;
-  filter: drop-shadow(0 0 14px rgba(6,182,212,.45));
-  animation: tutIconFloat 2.6s ease-in-out infinite;
-}
+
 @keyframes tutIconFloat {
   0%, 100% { transform: translateY(0); }
   50%      { transform: translateY(-7px); }
 }
-
-.tutorial-title {
-  font-size: 1.22rem; font-weight: 700;
-  background: linear-gradient(135deg, var(--cyan), #818cf8);
-  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-  margin-bottom: 14px;
-  letter-spacing: .03em;
-}
-
-.tutorial-body {
-  font-size: .92rem; line-height: 1.75;
-  color: rgba(255,255,255,.85);
-  margin-bottom: 22px;
-  padding: 0 6px;
-  min-height: 84px;
-  display: flex; align-items: center; justify-content: center;
-}
-
-.tutorial-actions {
-  display: flex; gap: 10px; justify-content: center; align-items: center;
-}
-.tutorial-btn-prev, .tutorial-btn-next {
-  font-family: inherit;
-  font-size: .85rem; font-weight: 700;
-  border-radius: 999px;
-  padding: 10px 22px;
-  cursor: pointer;
-  transition: transform .15s, box-shadow .2s, opacity .25s;
-}
-.tutorial-btn-prev {
-  background: transparent;
-  border: 1px solid var(--glass-border);
-  color: var(--text-dim);
-}
-.tutorial-btn-prev:hover:not(:disabled) { color: var(--text); border-color: var(--cyan); }
-.tutorial-btn-prev:disabled {
-  opacity: 0; pointer-events: none;
-}
-.tutorial-btn-next {
-  background: linear-gradient(135deg, var(--cyan), #818cf8);
-  border: none;
-  color: white;
-  letter-spacing: .06em;
-}
-.tutorial-btn-next:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(6,182,212,.45);
-}
 /* 最終ステップは "冒険を始める"（暖色グラデで特別感）*/
-.tutorial-btn-next.start {
-  background: linear-gradient(135deg, #f59e0b, #ef4444);
-  font-size: .92rem;
-  padding: 12px 28px;
-  box-shadow: 0 0 18px rgba(245,158,11,.35);
-}
-.tutorial-btn-next.start:hover {
-  box-shadow: 0 8px 22px rgba(245,158,11,.5);
-}
-
-.tutorial-skip {
-  background: none; border: none;
-  color: var(--text-dim);
-  font-family: inherit; font-size: .72rem;
-  cursor: pointer;
-  margin-top: 14px;
-  letter-spacing: .04em;
-  opacity: .55;
-  transition: opacity .2s;
-}
-.tutorial-skip:hover { opacity: 1; }
 
 /* ═══════════════════════════════════════
    導きのしるべ（初回の操作ガイド）
@@ -3857,107 +3609,6 @@ body:has(#koku-overlay.active) > #confidence-toast.show { transform: translateX(
   transform: translateY(-1px);
 }
 
-/* ═══════════════════════════════════════
-   PRAISE MODAL（今日の自分を褒める）
-═══════════════════════════════════════ */
-#praise-overlay {
-  position: fixed; inset: 0; z-index: 92;       /* 通常モーダル(90)より上、koku(100)より下 */
-  background: rgba(0,0,0,.75);
-  backdrop-filter: blur(10px);
-  display: flex; align-items: center; justify-content: center;
-  opacity: 0; pointer-events: none; transition: opacity .35s;
-  padding: 16px;
-}
-#praise-overlay.open { opacity: 1; pointer-events: auto; }
-
-#praise-panel {
-  width: min(380px, calc(100vw - 32px));
-  background: linear-gradient(180deg, #1c1820, #12121f 70%);
-  border: 1px solid rgba(251,191,36,.25);
-  border-radius: 20px;
-  padding: 26px 22px 20px;
-  text-align: center;
-  box-shadow:
-    0 0 28px rgba(251,191,36,.18),
-    0 18px 50px rgba(0,0,0,.5);
-}
-
-.praise-title {
-  font-size: 1.12rem; font-weight: 700;
-  background: linear-gradient(135deg, #fbbf24, #ef4444);
-  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-  margin-bottom: 6px;
-  letter-spacing: .03em;
-}
-.praise-subtitle {
-  font-size: .78rem;
-  color: var(--text-dim);
-  margin-bottom: 16px;
-  font-style: italic;
-}
-.praise-textarea {
-  width: 100%;
-  background: rgba(255,255,255,.05);
-  border: 1px solid rgba(255,255,255,.12);
-  border-radius: 12px;
-  padding: 11px 13px;
-  color: var(--text);
-  font-family: inherit; font-size: .9rem;
-  line-height: 1.7;
-  resize: none;
-  box-sizing: border-box;
-  outline: none;
-  transition: border-color .2s, background .2s;
-}
-.praise-textarea::placeholder {
-  color: rgba(255,255,255,.32);
-  font-style: italic;
-}
-.praise-textarea:focus {
-  border-color: rgba(251,191,36,.55);
-  background: rgba(255,255,255,.08);
-}
-.praise-counter {
-  text-align: right;
-  font-size: .65rem;
-  color: var(--text-dim);
-  margin: 4px 2px 14px;
-  font-variant-numeric: tabular-nums;
-}
-.praise-actions {
-  display: flex; gap: 10px; justify-content: center;
-}
-.praise-btn-skip, .praise-btn-save {
-  font-family: inherit;
-  font-size: .85rem; font-weight: 700;
-  border-radius: 999px;
-  padding: 10px 22px;
-  cursor: pointer;
-  transition: transform .15s, box-shadow .2s, opacity .25s;
-}
-.praise-btn-skip {
-  background: transparent;
-  border: 1px solid var(--glass-border);
-  color: var(--text-dim);
-}
-.praise-btn-skip:hover { color: var(--text); border-color: rgba(251,191,36,.4); }
-.praise-btn-save {
-  background: linear-gradient(135deg, #fbbf24, #ef4444);
-  border: none;
-  color: white;
-  letter-spacing: .06em;
-  box-shadow: 0 0 16px rgba(251,191,36,.35);
-}
-.praise-btn-save:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 22px rgba(251,191,36,.5);
-}
-.praise-btn-save:disabled {
-  opacity: .35;
-  cursor: not-allowed;
-  box-shadow: none;
-}
-
 /* ─ カレンダー日付ポップアップの褒めログ ─ */
 .cdp-praise {
   margin-top: 10px;
@@ -4108,83 +3759,6 @@ body:has(#koku-overlay.active) > #confidence-toast.show { transform: translateX(
 }
 
 /* ═══════════════════════════════════════════════════════
-   装備コレクション・ギャラリー（統一カード）
-   ═══════════════════════════════════════════════════════ */
-.eq-collection-title { display: flex; align-items: center; justify-content: space-between; }
-.eq-collection-progress { font-size: .78rem; color: #9ca3af; font-weight: 400; }
-.eq-collection-progress strong { color: #06b6d4; font-size: .95rem; }
-
-.eq-collection-grid {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px;
-}
-@media (max-width: 380px) { .eq-collection-grid { grid-template-columns: repeat(2, 1fr); } }
-
-.eq-card {
-  position: relative; border-radius: 14px; padding: 14px 10px 12px;
-  background: linear-gradient(160deg, rgba(255,255,255,.04), rgba(255,255,255,.01));
-  border: 1px solid rgba(255,255,255,.08);
-  text-align: center; overflow: hidden;
-  transition: transform .18s ease, box-shadow .18s ease;
-}
-.eq-card.owned:hover { transform: translateY(-3px); }
-
-.eq-card.owned.eq-rarity-common    { border-color: #475569; box-shadow: 0 0 10px rgba(71,85,105,.22); }
-.eq-card.owned.eq-rarity-rare      { border-color: #3b82f6; box-shadow: 0 0 14px rgba(59,130,246,.30);
-  background: linear-gradient(160deg, rgba(59,130,246,.10), rgba(59,130,246,.02)); }
-.eq-card.owned.eq-rarity-epic      { border-color: #a855f7; box-shadow: 0 0 16px rgba(168,85,247,.34);
-  background: linear-gradient(160deg, rgba(168,85,247,.12), rgba(168,85,247,.02)); }
-.eq-card.owned.eq-rarity-legendary { border-color: #f59e0b; box-shadow: 0 0 22px rgba(245,158,11,.42);
-  background: linear-gradient(160deg, rgba(245,158,11,.16), rgba(245,158,11,.03)); }
-
-/* 伝説カードはキラッと光が走る */
-.eq-card.owned.eq-rarity-legendary::before {
-  content: ''; position: absolute; top: -60%; left: -60%; width: 50%; height: 220%;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,.18), transparent);
-  transform: rotate(20deg); animation: eqShine 4.5s ease-in-out infinite; pointer-events: none;
-}
-@keyframes eqShine { 0%, 100% { left: -60%; } 50% { left: 140%; } }
-
-.eq-card.locked { opacity: .5; }
-
-.eq-card-cat {
-  position: absolute; top: 8px; left: 8px;
-  font-size: .6rem; letter-spacing: .08em; color: #9ca3af;
-  background: rgba(0,0,0,.3); border-radius: 6px; padding: 1px 6px;
-}
-.eq-card-ribbon {
-  position: absolute; top: 8px; right: 8px; z-index: 2;
-  font-size: .58rem; font-weight: 700; color: #0a0a0f;
-  background: #06b6d4; border-radius: 6px; padding: 2px 7px;
-}
-.eq-card-lock { position: absolute; top: 8px; right: 10px; font-size: .9rem; }
-
-.eq-card-art {
-  height: 60px; display: flex; align-items: center; justify-content: center;
-  margin: 10px 0 8px;
-}
-.eq-card-art img, .eq-card-art span { filter: drop-shadow(0 4px 10px rgba(0,0,0,.5)); }
-.eq-card-art-locked img, .eq-card-art-locked span { filter: grayscale(1) brightness(.35); }
-
-.eq-card-name {
-  font-size: .82rem; font-weight: 700; color: #e5e7eb; line-height: 1.2;
-  min-height: 2em; display: flex; align-items: center; justify-content: center;
-}
-.eq-card.locked .eq-card-name { color: #6b7280; }
-
-.eq-card-rarity {
-  display: inline-block; font-size: .6rem; font-weight: 700;
-  border-radius: 6px; padding: 1px 8px; margin: 4px 0 6px;
-}
-.eq-card-rarity.eq-rarity-common    { background: rgba(71,85,105,.3);  color: #94a3b8; }
-.eq-card-rarity.eq-rarity-rare      { background: rgba(59,130,246,.18); color: #60a5fa; }
-.eq-card-rarity.eq-rarity-epic      { background: rgba(168,85,247,.18); color: #c084fc; }
-.eq-card-rarity.eq-rarity-legendary { background: rgba(245,158,11,.18); color: #fbbf24; }
-
-.eq-card-effect { font-size: .66rem; color: #06b6d4; margin-top: 2px; }
-.eq-card-effect-locked { color: #6b7280; }
-.eq-card-flavor { font-size: .6rem; color: #9ca3af; line-height: 1.4; margin-top: 4px; }
-
-/* ═══════════════════════════════════════════════════════
    装備発見モーダル — 「カードがキラッと現れる」演出
    ═══════════════════════════════════════════════════════ */
 /* パネル本体がカードのように現れる（3D回転＋ポップ） */
@@ -4225,18 +3799,6 @@ body:has(#koku-overlay.active) > #confidence-toast.show { transform: translateX(
   25%  { opacity: 1; }
   100% { transform: translate(calc(-50% + var(--sx)), calc(-50% + var(--sy))) scale(1.1); opacity: 0; }
 }
-
-/* テスト用「入手」ボタン（確認用・後で削除可） */
-.eq-test-btn {
-  display: block; width: 100%; margin: 6px 0 12px;
-  padding: 9px 12px; font-family: inherit; font-size: .76rem;
-  color: var(--cyan); background: rgba(6,182,212,.06);
-  border: 1px dashed rgba(6,182,212,.45); border-radius: 10px;
-  cursor: pointer; letter-spacing: .04em;
-  transition: background .15s, transform .12s;
-}
-.eq-test-btn:hover { background: rgba(6,182,212,.12); }
-.eq-test-btn:active { transform: scale(.98); }
 
 /* ═══════════════════════════════════════════════════════
    アバターのレア度オーラ（装備の最高レア度で輝きが変わる）
@@ -4935,17 +4497,6 @@ body.eq-mood-galaxy    .anim-wrap::after {
   50%      { opacity: .85; }
 }
 
-/* ── アイテムの思い出（コレクションカード内） ── */
-.eq-card-memory {
-  font-size: .62rem; color: var(--text-dim);
-  font-style: italic; line-height: 1.5;
-  margin-top: 6px; padding-top: 6px;
-  border-top: 1px dashed rgba(255,255,255,.10);
-}
-.eq-card-companion {
-  font-size: .62rem; color: #fbbf24;
-  margin-top: 3px; opacity: .9;
-}
 .av-eq-mem { font-size: .62rem; color: #fbbf24; margin-top: 2px; opacity: .9; }
 
 /* 5時間以上ともに歩んだ装備の「絆」マーク */
@@ -4964,9 +4515,6 @@ body.eq-mood-galaxy    .anim-wrap::after {
   0%, 100% { transform: translate(-50%, -50%); }
   50%      { transform: translate(-50%, calc(-50% - 7px)); }
 }
-
-/* コレクションカードの装備イラストにも柔らかい影 */
-.eq-card-art img { filter: drop-shadow(0 4px 8px rgba(0,0,0,.35)); }
 
 /* ── 世界樹：タブ切り替え（🌳 樹 / 📖 記録帳） ── */
 .skill-tabs { display: flex; gap: 8px; margin: 4px 0 10px; }
@@ -6059,23 +5607,18 @@ body.eq-mood-galaxy    .anim-wrap::after {
    opacityのフェードは各overlay既存の transition を活かし、
    visibility は同じ時間で遅延切替（フェードアウトが切れない）。
 ═══════════════════════════════════════ */
-#login-bonus-overlay, #koku-overlay, #genre-overlay, #badges-overlay,
-#equipment-overlay, #equipment-get-overlay, #board-overlay, #world-map-overlay, #skill-overlay,
-#review-overlay, #avatar-overlay, #words-overlay, #settings-overlay,
-#praise-overlay, #guide-tutorial-overlay, #guild-overlay,
-#vow-blessing-overlay, #fairy-overlay, #fairy-guide-overlay,
-#tutorial-overlay, #summon-overlay, #otomon-overlay,
+#login-bonus-overlay, #koku-overlay, #genre-overlay, #badges-overlay, #equipment-get-overlay, #board-overlay, #world-map-overlay, #skill-overlay,
+#review-overlay, #avatar-overlay, #settings-overlay, #guide-tutorial-overlay, #guild-overlay,
+#vow-blessing-overlay, #fairy-overlay, #fairy-guide-overlay, #summon-overlay, #otomon-overlay,
 #otomon-birth-overlay, #otomon-bondup-overlay, #item-dex-overlay, #urgent-overlay {
   visibility: hidden;
   transition-property: opacity, visibility;
 }
 #login-bonus-overlay.open, #koku-overlay.active, #genre-overlay.open,
-#badges-overlay.open, #equipment-overlay.open, #equipment-get-overlay.open,
+#badges-overlay.open, #equipment-get-overlay.open,
 #board-overlay.open, #world-map-overlay.open, #skill-overlay.open, #review-overlay.open,
-#avatar-overlay.open, #words-overlay.open, #settings-overlay.open,
-#praise-overlay.open, #guide-tutorial-overlay.open, #guild-overlay.open,
-#vow-blessing-overlay.open, #fairy-overlay.open, #fairy-guide-overlay.open,
-#tutorial-overlay.open, #summon-overlay.open, #otomon-overlay.open,
+#avatar-overlay.open, #settings-overlay.open, #guide-tutorial-overlay.open, #guild-overlay.open,
+#vow-blessing-overlay.open, #fairy-overlay.open, #fairy-guide-overlay.open, #summon-overlay.open, #otomon-overlay.open,
 #otomon-birth-overlay.open, #otomon-bondup-overlay.open, #item-dex-overlay.open,
 #urgent-overlay.open {
   visibility: visible;
@@ -6100,7 +5643,6 @@ body.eq-mood-galaxy    .anim-wrap::after {
     transition-duration: .01ms !important;
   }
 }
-
 
 /* ═══════════════════════════════════════
    ⚠ 緊急依頼（docs/spec_urgent_quest.md）

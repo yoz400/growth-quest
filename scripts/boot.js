@@ -1182,171 +1182,6 @@ renderPunchBar();
   setTimeout(() => hideLaunch(600), 2400);   // 画像の読み込みが遅い端末でも、最長はこれまでと同じ
 })();
 
-// ═══════════════════════════════════════════════════════
-//  EQUIPMENT — MODAL UI（装備モーダル）
-//  既存ヘルパ getOwnedItems / getEquippedItems / equipItem /
-//  unequipItem / isEquipped / renderItemIcon を活用。
-// ═══════════════════════════════════════════════════════
-function renderEquipmentModal() {
-  // ── 現在の装備（5スロット）─
-  const slotList = document.getElementById('equipment-slot-list');
-  const equipped = getEquippedItems();
-  slotList.innerHTML = EQUIPPABLE_CATEGORIES.map(cat => {
-    const item = equipped[cat];
-    if (!item) {
-      return `<div class="eq-slot">
-        <div class="eq-slot-cat">${CATEGORY_LABEL[cat]}</div>
-        <div class="eq-slot-info"><span class="eq-slot-empty">未装備</span></div>
-      </div>`;
-    }
-    return `<div class="eq-slot">
-      <div class="eq-slot-cat">${CATEGORY_LABEL[cat]}</div>
-      <div class="eq-slot-icon">${renderItemIcon(item, 28)}</div>
-      <div class="eq-slot-info">
-        <div class="eq-slot-name">${item.name}
-          <span class="eq-rarity-tag eq-rarity-${item.rarity}">${RARITY_LABELS[item.rarity]}</span>
-        </div>
-        <div class="eq-slot-meta">${item.effect.desc}</div>
-      </div>
-      <button class="eq-act-btn" data-unequip="${cat}">外す</button>
-    </div>`;
-  }).join('');
-
-  // ── コレクション・ギャラリー（全装備をカードで表示）─
-  renderEquipmentCollection();
-
-  // ── 所持アイテム一覧 ─
-  const ownedList = document.getElementById('equipment-owned-list');
-  const owned = getOwnedItems();
-  if (owned.length === 0) {
-    ownedList.innerHTML = `<div class="eq-empty-state">
-      まだ装備アイテムを持っていません。<br>
-      まずはテストで <code>addItemToInventory('cap_focus')</code> を実行してください。
-    </div>`;
-    return;
-  }
-  ownedList.innerHTML = EQUIPPABLE_CATEGORIES.map(cat => {
-    const items = owned.filter(it => it.category === cat);
-    if (items.length === 0) return '';
-    return `<div class="eq-category-group">
-      <div class="eq-category-label">${CATEGORY_LABEL[cat]}</div>
-      ${items.map(item => {
-        const eq = isEquipped(item.id);
-        return `<div class="eq-slot">
-          <div class="eq-slot-icon">${renderItemIcon(item, 28)}</div>
-          <div class="eq-slot-info">
-            <div class="eq-slot-name">${item.name}
-              <span class="eq-rarity-tag eq-rarity-${item.rarity}">${RARITY_LABELS[item.rarity]}</span>
-            </div>
-            <div class="eq-slot-meta">${item.effect.desc}</div>
-          </div>
-          ${eq
-            ? '<button class="eq-act-btn equipped" disabled>装備中</button>'
-            : `<button class="eq-act-btn" data-equip="${item.id}">装備する</button>`}
-        </div>`;
-      }).join('')}
-    </div>`;
-  }).join('');
-}
-
-// ── コレクション・ギャラリー描画 ──────────────────────
-// 全装備（ITEM_MASTER）を「美しい統一カード」で表示。
-// 未所持はシルエット＋🔒、所持は色付き、装備中はリボン表示。
-function renderEquipmentCollection() {
-  const grid = document.getElementById('equipment-collection-grid');
-  if (!grid) return;
-
-  // B-1：ペットはオトモン図鑑へ統合したので装備コレクションには出さない
-  const equipItems = ITEM_MASTER.filter(it => it.category !== 'pet');
-  const ownedCount = equipItems.filter(it => hasItem(it.id)).length;
-  const total      = equipItems.length;
-  const prog = document.getElementById('eq-collection-progress');
-  if (prog) prog.innerHTML = `<strong>${ownedCount}</strong> / ${total} 収集`;
-
-  // カテゴリ順 → レア度順（伝説が上）で並べると見栄えが良い
-  const rarityRank = { legendary:0, epic:1, rare:2, common:3 };
-  const sorted = [...equipItems].sort((a, b) => {
-    const ca = EQUIPMENT_CATEGORIES.indexOf(a.category);
-    const cb = EQUIPMENT_CATEGORIES.indexOf(b.category);
-    if (ca !== cb) return ca - cb;
-    return rarityRank[a.rarity] - rarityRank[b.rarity];
-  });
-
-  grid.innerHTML = sorted.map(item => {
-    const owned    = hasItem(item.id);
-    const equipped = isEquipped(item.id);
-    const cls = [
-      'eq-card',
-      `eq-rarity-${item.rarity}`,
-      owned ? 'owned' : 'locked',
-      equipped ? 'equipped' : '',
-    ].join(' ');
-
-    const ribbon = equipped ? '<span class="eq-card-ribbon">装備中</span>' : '';
-    const lock   = owned ? '' : '<span class="eq-card-lock">🔒</span>';
-    const art    = owned
-      ? `<div class="eq-card-art">${renderItemIcon(item, 54)}</div>`
-      : `<div class="eq-card-art eq-card-art-locked">${renderItemIcon(item, 54)}</div>`;
-    const bond   = owned && isBondedItem(item.id) ? ' <span class="eq-bond" title="5時間以上ともに歩んだ絆">✨</span>' : '';
-    const name   = owned ? item.name + bond : '？？？';
-    const mem    = owned ? itemMemoryText(item.id) : '';
-    const comp   = owned ? companionTimeText(item.id) : '';
-    const body   = owned
-      ? `<div class="eq-card-effect">◇ ${item.effect.desc}</div>
-         <div class="eq-card-flavor">${item.flavorText || ''}</div>
-         ${mem ? `<div class="eq-card-memory">${mem}</div>` : ''}
-         ${comp ? `<div class="eq-card-companion">⏳ ${comp}</div>` : ''}`
-      : `<div class="eq-card-effect eq-card-effect-locked">未発見</div>`;
-
-    return `<div class="${cls}">
-      ${ribbon}${lock}
-      <div class="eq-card-cat">${CATEGORY_LABEL[item.category]}</div>
-      ${art}
-      <div class="eq-card-name">${name}</div>
-      <span class="eq-card-rarity eq-rarity-${item.rarity}">${RARITY_LABELS[item.rarity]}</span>
-      ${body}
-    </div>`;
-  }).join('');
-}
-
-function openEquipmentModal() {
-  Overlay.open('equipment-overlay');
-  renderEquipmentModal();
-}
-function closeEquipmentModal() {
-  Overlay.close('equipment-overlay');
-}
-
-// ▼ テスト用：ランダムに未所持装備を1つ入手し、発見演出を再生
-//   （確認が済んだら、このブロックと index.html のボタン1行を削除でOK）
-document.getElementById('eq-test-grant-btn')?.addEventListener('click', () => {
-  const item = grantRandomEquipmentItem();
-  if (item) showEquipmentGetModal(item);
-  else alert('🎉 全30種コンプリート！もう入手できる装備はありません。');
-});
-
-document.getElementById('equipment-close-btn').addEventListener('click', closeEquipmentModal);
-document.getElementById('equipment-overlay').addEventListener('click', e => {
-  if (e.target === document.getElementById('equipment-overlay')) closeEquipmentModal();
-});
-// 装備/外す（イベント委譲）
-document.getElementById('equipment-modal-panel').addEventListener('click', e => {
-  const equipBtn   = e.target.closest('[data-equip]');
-  const unequipBtn = e.target.closest('[data-unequip]');
-  if (equipBtn)   {
-    equipItem(equipBtn.dataset.equip);
-    renderEquipmentModal();
-    refreshAvatarEquipmentIfOpen();
-    return;
-  }
-  if (unequipBtn) {
-    unequipItem(unequipBtn.dataset.unequip);
-    renderEquipmentModal();
-    refreshAvatarEquipmentIfOpen();
-    return;
-  }
-});
-
 // ── 装備獲得演出モーダル ─────────────────────────────
 function showEquipmentGetModal(item) {
   if (!item) return;
@@ -1416,98 +1251,6 @@ document.getElementById('equipment-get-overlay').addEventListener('click', e => 
 // ═══════════════════════════════════════════════════════
 localStorage.removeItem('gq_widget_order');
 
-// ═══════════════════════════════════════════════════════
-//  ONBOARDING TUTORIAL — 初回チュートリアル
-//  - 初回起動時のみ自動表示
-//  - localStorage: gq_tutorial_seen = '1' で抑制
-//  - 設定モーダルから再表示可能
-// ═══════════════════════════════════════════════════════
-const TUTORIAL_STEPS = [
-  { icon:'⚔', title:'Growth Quest へようこそ',
-    body:'このアプリは、学習や自己成長を冒険に変えるアプリです。' },
-  { icon:'📚', title:'まずはジャンルを選ぼう',
-    body:'英語、投資、救急、読書、アプリ開発など、今日取り組むテーマを選びます。' },
-  { icon:'⏱', title:'集中を始めて冒険開始',
-    body:'5分でもOK。始めた時点で、もう一歩前進です。' },
-  { icon:'✨', title:'完了すると成長',
-    body:'経験値、すごろく、オトモン、バッジなどで努力が見える形になります。' },
-  { icon:'🌱', title:'自信は証拠から育つ',
-    body:'小さな行動の積み重ねが、未来の自分を作ります。' },
-];
-
-let tutorialStep = 0;
-
-function renderTutorial() {
-  const step = TUTORIAL_STEPS[tutorialStep];
-  if (!step) return;
-  document.getElementById('tutorial-icon').textContent = step.icon;
-  document.getElementById('tutorial-title').textContent = step.title;
-  document.getElementById('tutorial-body').textContent = step.body;
-
-  // ステップドット更新
-  document.querySelectorAll('.tut-dot').forEach((d, i) => {
-    d.classList.toggle('active', i === tutorialStep);
-    d.classList.toggle('passed', i < tutorialStep);
-  });
-
-  // 戻るボタン: 最初なら非表示
-  document.getElementById('tutorial-prev-btn').disabled = (tutorialStep === 0);
-
-  // 次へボタン: 最終ステップなら「冒険を始める」へ変身
-  const nextBtn = document.getElementById('tutorial-next-btn');
-  const isLast  = (tutorialStep === TUTORIAL_STEPS.length - 1);
-  if (isLast) {
-    nextBtn.textContent = '⚔ 冒険を始める';
-    nextBtn.classList.add('start');
-  } else {
-    nextBtn.textContent = '次へ →';
-    nextBtn.classList.remove('start');
-  }
-}
-
-function openTutorial() {
-  tutorialStep = 0;
-  renderTutorial();
-  Overlay.open('tutorial-overlay');
-}
-function closeTutorial() {
-  Overlay.close('tutorial-overlay');
-  // 一度でも閉じたら「見た」扱い → 次回以降は自動表示しない
-  safeSetItem('gq_tutorial_seen', '1');
-}
-function tutorialNext() {
-  if (tutorialStep < TUTORIAL_STEPS.length - 1) {
-    tutorialStep++;
-    renderTutorial();
-  } else {
-    closeTutorial();   // 最終ステップで「冒険を始める」→ 閉じる
-  }
-}
-function tutorialPrev() {
-  if (tutorialStep > 0) {
-    tutorialStep--;
-    renderTutorial();
-  }
-}
-
-// イベントリスナー
-document.getElementById('tutorial-next-btn').addEventListener('click', tutorialNext);
-document.getElementById('tutorial-prev-btn').addEventListener('click', tutorialPrev);
-document.getElementById('tutorial-skip-btn').addEventListener('click', closeTutorial);
-// 背景クリックでも閉じる
-document.getElementById('tutorial-overlay').addEventListener('click', e => {
-  if (e.target === document.getElementById('tutorial-overlay')) closeTutorial();
-});
-// キーボード操作（←→ / Enter / Space / Esc）
-document.addEventListener('keydown', e => {
-  const ov = document.getElementById('tutorial-overlay');
-  if (!ov || !ov.classList.contains('open')) return;
-  if (e.key === 'ArrowLeft')  { e.preventDefault(); tutorialPrev(); }
-  else if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') {
-    e.preventDefault(); tutorialNext();
-  }
-});
-
 // 設定モーダルからの再表示
 const _showTutBtn = document.getElementById('show-tutorial-btn');
 if (_showTutBtn) {
@@ -1518,8 +1261,6 @@ if (_showTutBtn) {
   });
 }
 
-// 旧チュートリアルの自動表示は「召喚オンボーディング」へ統合済み。
-// （openTutorial 関数は当面残置するが、初回の自動表示は openSummon が担う）
 
 // ═══════════════════════════════════════════════════════
 //  ✦ 召喚オンボーディング（初回体験）
@@ -3427,26 +3168,20 @@ function maybeShowLoginBonus() {
   else                    renderLoginBonus(streak, reward);
   // 中身（連続日数・おかえり判定）は起動時点で決め、開くのだけ待つ。
   // 待ち始めるのは時間切れの集中の復元より後（afterAllScripts は登録順。復元が先に焚き火を開く）
-  afterAllScripts(() => _openLoginBonusWhenClear(today, 0));
+  afterAllScripts(() => _openLoginBonusWhenClear(today));
 }
 
 // ⚠️ 他の画面が開いている間は重ねずに待つ（2026-11-02 ヨージ報告「ボーナスが2回表示される」）。
 //    起動時に、閉じている間に時間が来たセッションを復元すると（restoreTimerSession, afterAllScripts）
 //    その場で告が開く。先にボーナスを開いていると、告が「上」に積まれてボーナスは inert
 //    （見えるのに押せない）になって消え、告と世界樹を閉じたあとに受け取られないまま再登場していた。
-//    告→世界樹の間は 420ms だけ何も開いていない瞬間があるので、500ms 間隔で
-//    「2回続けて空いていた」ときにだけ開く。
-const LOGIN_BONUS_WAIT_MS = 500;
-function _openLoginBonusWhenClear(today, clearCount) {
+//    待ち方は Overlay.whenClear に任せる（空いてから少し待ち、何も開かなければ出す）。
+//    以前ここにあった 500ms おきの見張りは 2026-12-31 に順番待ちへ置き換えた。
+function _openLoginBonusWhenClear(today) {
+  Overlay.whenClear('login-bonus', () => _openLoginBonusNow(today), { priority: 80 });
+}
+function _openLoginBonusNow(today) {
   if (localStorage.getItem('gq_loginbonus_seen') === today) return;
-  if (Overlay.topId()) {
-    setTimeout(() => _openLoginBonusWhenClear(today, 0), LOGIN_BONUS_WAIT_MS);
-    return;
-  }
-  if (clearCount < 1) {
-    setTimeout(() => _openLoginBonusWhenClear(today, clearCount + 1), LOGIN_BONUS_WAIT_MS);
-    return;
-  }
   const overlay = document.getElementById('login-bonus-overlay');
   Overlay.open('login-bonus-overlay');
   // 背景タップで閉じる（受け取らずに閉じても、その日は再表示しない）
@@ -3640,7 +3375,6 @@ window.renderTimelog = renderTimelog;
 window.applyRoutineToday = applyRoutineToday;
 window.renderRoutine = renderRoutine;
 window.initTimelogExtras = initTimelogExtras;
-window.renderEquipmentModal = renderEquipmentModal;
 window.showEquipmentGetModal = showEquipmentGetModal;
 window.guildPickRecommended = guildPickRecommended;
 window.maybeStartUrgentQuest = maybeStartUrgentQuest;

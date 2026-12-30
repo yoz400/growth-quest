@@ -997,6 +997,36 @@
       await wait(3300);
     }
 
+    addTest('重ね画面の順番待ち: 空いてから大事な順に1つずつ開く', async () => {
+      resetForStarterCampfire();
+      const frame = await openAppFrame(390, 844);
+      try {
+        const { Overlay } = frame.contentWindow;
+        Overlay.closeAll();
+        await wait(700);
+        assertEq(Overlay.waitingKeys(), [], '起動時に待っている画面はない');
+        const order = [];
+        Overlay.open('settings-overlay');
+        Overlay.whenClear('t-low', () => { order.push('low'); Overlay.open('badges-overlay'); }, { priority: 10 });
+        Overlay.whenClear('t-high', () => { order.push('high'); Overlay.open('genre-overlay'); }, { priority: 90 });
+        Overlay.whenClear('t-high', () => order.push('dup'), { priority: 90 });
+        Overlay.whenClear('t-skip', () => order.push('skip'), { priority: 50 });
+        await wait(800);
+        assertEq(order, [], '画面が開いている間は待つ');
+        Overlay.close('settings-overlay');
+        await wait(250);
+        assertEq(order, [], '空いた直後はまだ出さない');
+        await wait(550);
+        assertEq(order, ['high'], '優先度の高い方から、同じ名前は1回だけ');
+        assertEq(Overlay.topId(), 'genre-overlay', '1つだけ開く');
+        Overlay.close('genre-overlay');
+        await wait(1500);
+        assertEq(order, ['high', 'skip', 'low'], '開かなかった番は飛ばして次へ');
+        assertEq(Overlay.topId(), 'badges-overlay', '最後の画面が開く');
+        Overlay.close('badges-overlay');
+      } finally { frame.remove(); }
+    });
+
     addTest('新規: 初回の焚き火で妖精がはじまりの卵を渡す', async () => {
       resetForStarterCampfire();
       savePausedCampfireTimer(5);

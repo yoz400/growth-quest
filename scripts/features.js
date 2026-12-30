@@ -733,9 +733,9 @@ function openGuideTutorial({ force = false } = {}) {
   if (!force && localStorage.getItem(GUIDE_TUTORIAL_KEY) === '1') return;
   const overlay = document.getElementById('guide-tutorial-overlay');
   if (!overlay) return;
-  // ログインボーナス等が開いている間は重ねずに待ち、閉じてから登場する
+  // ログインボーナス等が開いている間は重ねずに待ち、閉じてから登場する（Overlay.whenClear の順番待ち）
   if (!force && Overlay.topId() && Overlay.topId() !== 'guide-tutorial-overlay') {
-    setTimeout(() => openGuideTutorial(), 800);
+    Overlay.whenClear('guide-tutorial', () => openGuideTutorial(), { priority: 20 });
     return;
   }
   guideTutorialStep = 0;

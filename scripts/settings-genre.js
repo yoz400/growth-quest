@@ -965,7 +965,6 @@ document.getElementById('dq-fav-btn')?.addEventListener('click', () => {
   if (!currentDailyQuote) return;
   toggleFav(currentDailyQuote.id);
   updateDQFavBtn();
-  if (document.getElementById('words-overlay').classList.contains('open')) renderWordsList();
 });
 document.getElementById('dq-share-btn')?.addEventListener('click', () => {
   copyQuoteToClipboard(currentDailyQuote);
@@ -984,142 +983,6 @@ document.getElementById('dq-refresh-btn')?.addEventListener('click', () => {
 });
 
 // 告の名言のボタンは無し（♡お気に入り 2026-08-23・📤コピー 2026-11-02 に撤去。index.html のメモ参照）
-
-// ── Words Collection モーダル ──────────────────────────
-let wordsFilter   = 'all';
-let wordsSearch   = '';
-let editingWordId = null;
-let selectedScenes = new Set(['session_start']);
-
-const ALL_SCENES = ['morning','session_start','session_complete','streak_milestone','level_up','comeback','night'];
-
-function openWordsModal() {
-  Overlay.open('words-overlay');
-  hideWordsForm();
-  renderWordsList();
-}
-
-function renderWordsList() {
-  const all = [...QUOTES, ...userWords];
-  const q = wordsSearch.trim().toLowerCase();
-  const items = all.filter(w => {
-    if (wordsFilter === 'favs'   && !favIds.has(w.id)) return false;
-    if (wordsFilter === 'custom' && !userWords.find(u => u.id === w.id)) return false;
-    if (q && !w.text.toLowerCase().includes(q) &&
-        !(w.author||'').toLowerCase().includes(q)) return false;
-    return true;
-  });
-
-  const list = document.getElementById('words-list');
-  if (!items.length) {
-    list.innerHTML = `<div class="words-empty">該当する言葉がありません</div>`; return;
-  }
-  const isUser = id => !!userWords.find(u => u.id === id);
-  list.innerHTML = items.map(w => {
-    const isFav   = favIds.has(w.id);
-    const cat     = QUOTE_CATS[w.category] || w.category;
-    const meta    = [w.author, w.source].filter(Boolean).join(' ・ ');
-    const canDel  = isUser(w.id);
-    return `<div class="word-card">
-      <div class="word-card-text">「${w.text}」</div>
-      <div class="word-card-meta">
-        <span class="word-card-cat">${cat}</span>
-        ${meta}
-      </div>
-      <div class="word-card-acts">
-        <button class="wc-act-btn ${isFav ? 'fav-active' : ''}" data-fav="${w.id}">${isFav ? '♥' : '♡'}</button>
-        ${canDel ? `<button class="wc-act-btn del" data-del="${w.id}">削除</button>` : ''}
-      </div>
-    </div>`;
-  }).join('');
-
-  list.querySelectorAll('[data-fav]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      toggleFav(btn.dataset.fav);
-      renderWordsList();
-      updateDQFavBtn();
-      updateKokuFavBtn();
-    });
-  });
-  list.querySelectorAll('[data-del]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      userWords = userWords.filter(u => u.id !== btn.dataset.del);
-      favIds.delete(btn.dataset.del);
-      saveUserWords(); saveFavIds();
-      renderWordsList();
-    });
-  });
-}
-
-function showWordsForm() {
-  editingWordId = null;
-  document.getElementById('words-form-title').textContent = '新しい言葉';
-  document.getElementById('words-text-input').value = '';
-  document.getElementById('words-author-input').value = '';
-  document.getElementById('words-source-input').value = '';
-  selectedScenes = new Set(['session_start']);
-  renderScenePicks();
-  document.getElementById('words-add-form').style.display = 'block';
-  document.getElementById('words-add-btn').style.display = 'none';
-}
-
-function hideWordsForm() {
-  document.getElementById('words-add-form').style.display = 'none';
-  document.getElementById('words-add-btn').style.display = '';
-}
-
-function renderScenePicks() {
-  const container = document.getElementById('words-scene-picks');
-  container.innerHTML = ALL_SCENES.map(s =>
-    `<button class="words-scene-chip ${selectedScenes.has(s) ? 'selected' : ''}" data-sc="${s}">${SCENE_LABELS[s]}</button>`
-  ).join('');
-  container.querySelectorAll('.words-scene-chip').forEach(btn => {
-    btn.addEventListener('click', () => {
-      if (selectedScenes.has(btn.dataset.sc)) selectedScenes.delete(btn.dataset.sc);
-      else                                     selectedScenes.add(btn.dataset.sc);
-      btn.classList.toggle('selected', selectedScenes.has(btn.dataset.sc));
-    });
-  });
-}
-
-function saveWordsForm() {
-  const text = document.getElementById('words-text-input').value.trim();
-  if (!text) { document.getElementById('words-text-input').focus(); return; }
-  const newWord = {
-    id:       'usr_' + Date.now().toString(36),
-    text,
-    author:   document.getElementById('words-author-input').value.trim(),
-    source:   document.getElementById('words-source-input').value.trim(),
-    category: 'custom',
-    scenes:   [...selectedScenes],
-  };
-  userWords.push(newWord);
-  saveUserWords();
-  hideWordsForm();
-  renderWordsList();
-}
-
-// Words modal events
-document.getElementById('words-btn')?.addEventListener('click', openWordsModal);
-document.getElementById('words-close-btn').addEventListener('click', () =>
-  Overlay.close('words-overlay'));
-document.getElementById('words-overlay').addEventListener('click', e => {
-  if (e.target === document.getElementById('words-overlay'))
-    Overlay.close('words-overlay');
-});
-document.getElementById('words-add-btn').addEventListener('click', showWordsForm);
-document.getElementById('words-form-cancel').addEventListener('click', hideWordsForm);
-document.getElementById('words-form-save').addEventListener('click', saveWordsForm);
-document.getElementById('words-search').addEventListener('input', e => {
-  wordsSearch = e.target.value; renderWordsList();
-});
-document.querySelectorAll('[data-wf]').forEach(btn => {
-  btn.addEventListener('click', () => {
-    wordsFilter = btn.dataset.wf;
-    document.querySelectorAll('[data-wf]').forEach(b => b.classList.toggle('active', b.dataset.wf === wordsFilter));
-    renderWordsList();
-  });
-});
 
 // ═══════════════════════════════════════════════════════
 //  BADGES & ACHIEVEMENTS
@@ -1415,12 +1278,6 @@ window.updateDQFavBtn = updateDQFavBtn;
 window.updateKokuFavBtn = updateKokuFavBtn;
 window.toggleFav = toggleFav;
 window.copyQuoteToClipboard = copyQuoteToClipboard;
-window.openWordsModal = openWordsModal;
-window.renderWordsList = renderWordsList;
-window.showWordsForm = showWordsForm;
-window.hideWordsForm = hideWordsForm;
-window.renderScenePicks = renderScenePicks;
-window.saveWordsForm = saveWordsForm;
 window.RARITY_LABELS = RARITY_LABELS;
 window.CAT_LABELS = CAT_LABELS;
 window.checkPerfectWeek = checkPerfectWeek;

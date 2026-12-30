@@ -1043,9 +1043,9 @@ function renderCampfire(renderArgs) {
 }
 
 function showKoku(mins, breakMins, kind, equipBonusXp, firstTodayXp, newBadges) {
-  // ログインボーナスが表示中は、その操作が終わってから焚き火を開く。
+  // ログインボーナスが表示中は、その操作が終わってから焚き火を開く（Overlay.whenClear の順番待ち）。
   if (document.getElementById('login-bonus-overlay').classList.contains('open')) {
-    setTimeout(() => showKoku(mins, breakMins, kind, equipBonusXp, firstTodayXp, newBadges), 200);
+    Overlay.whenClear('koku', () => showKoku(mins, breakMins, kind, equipBonusXp, firstTodayXp, newBadges), { priority: 90 });
     return;
   }
 

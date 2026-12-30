@@ -261,3 +261,10 @@ docs/spec_overlay_manager.md の仕様書に従って実装してください。
 ```
 
 実装後のレビューはクロ（Fable 5）が行う。
+
+## 追記（2026-12-31・guild-268）順番待ち `Overlay.whenClear`
+- 「他の画面が開いている間は待ち、空いたら出す」画面は `Overlay.whenClear(key, run, { priority })` に並べる
+- 全部閉じてから 600ms 何も開かなければ、priority の大きい順に1つずつ `run()`。`run()` の中で開かなければ次の番へ
+- 同じ key は1回だけ。取り消しは `Overlay.cancelWhenClear(key)`、確認は `Overlay.waitingKeys()`
+- 使っている所: ログインボーナス（80）・焚き火（ログインボーナス表示中のみ・90）・導きのしるべ（20）
+- 上の表にある `equipment-overlay` / `words-overlay` / `praise-overlay` / `tutorial-overlay` は同日に削除（DECISIONS 参照）

@@ -287,76 +287,6 @@ _pendingPraisePrompt = false;
 _praiseSessionDate   = '';
 _praiseSessionGenre  = '';
 
-function openPraiseModal(dateKey) {
-  _praiseSessionDate = dateKey || todayKey();
-  const ta = document.getElementById('praise-text');
-  ta.value = '';
-  updatePraiseCounter();
-  document.getElementById('praise-save-btn').disabled = true;
-  Overlay.open('praise-overlay');
-  setTimeout(() => ta.focus(), 240);
-}
-function closePraiseModal() {
-  Overlay.close('praise-overlay');
-}
-
-function updatePraiseCounter() {
-  const ta  = document.getElementById('praise-text');
-  const cnt = document.getElementById('praise-counter');
-  const len = (ta.value || '').length;
-  if (cnt) cnt.textContent = `${len} / 200`;
-  // 空欄では保存不可（前後空白も無効）
-  document.getElementById('praise-save-btn').disabled = (ta.value.trim().length === 0);
-}
-
-function savePraise() {
-  const btn  = document.getElementById('praise-save-btn');
-  const text = (document.getElementById('praise-text').value || '').trim();
-  // 空欄ガード ＋ 連打ガード（既に処理中なら無視）
-  if (!text || btn.disabled) return;
-  btn.disabled = true;
-
-  const dateKey = _praiseSessionDate || todayKey();
-  if (!praiseLogs[dateKey]) praiseLogs[dateKey] = [];
-  praiseLogs[dateKey].push({
-    text,
-    createdAt: new Date().toISOString(),
-  });
-  savePraiseLogs();
-  closePraiseModal();
-
-  // 同一日では confidence +2 は1回のみ（複数件保存OKだが報酬は1回）
-  const gained = addDailyConfidenceOnce('praise_log', 2, 'praise_log', dateKey);
-
-  // デイリークエスト: 褒めログ自体は何件でも保存可、クエスト報酬は1日1回
-  completeQuest('praise_self');
-
-  // 加算ありはレベルアップ演出（addConfidenceから1.5s後発火・3.5s表示）を上書きしないよう
-  // 5.6s 後に保存トーストを出す。加算なしは 1.8s 後に単独表示
-  setTimeout(showPraiseSavedToast, gained ? 5600 : 1800);
-}
-
-function showPraiseSavedToast() {
-  Toast.show(`💛 今日の成長を記録しました<br>` +
-    `<span style="opacity:.85;font-weight:400">これは未来の自信の証拠です</span>`,
-    { kind: 'multiline', ms: 3200, priority: 40 });
-}
-
-// イベントリスナー
-document.getElementById('praise-text').addEventListener('input', updatePraiseCounter);
-document.getElementById('praise-save-btn').addEventListener('click', savePraise);
-document.getElementById('praise-skip-btn').addEventListener('click', closePraiseModal);
-document.getElementById('praise-overlay').addEventListener('click', e => {
-  if (e.target === document.getElementById('praise-overlay')) closePraiseModal();
-});
-document.addEventListener('keydown', e => {
-  const ov = document.getElementById('praise-overlay');
-  if (!ov || !ov.classList.contains('open')) return;
-  if ((e.key === 'Enter') && (e.metaKey || e.ctrlKey)) {
-    e.preventDefault(); savePraise();    // Cmd/Ctrl + Enter で保存
-  }
-});
-
 // ═══════════════════════════════════════════════════════
 //  世界樹の妖精（セッション後の問いかけ → スキルツリーが実る）
 // ═══════════════════════════════════════════════════════
@@ -612,8 +542,6 @@ window.addConfidence = addConfidence;
 window.showConfidenceLevelUp = showConfidenceLevelUp;
 window.renderConfidence = renderConfidence;
 window.addDailyConfidenceOnce = addDailyConfidenceOnce;
-window.openPraiseModal = openPraiseModal;
-window.closePraiseModal = closePraiseModal;
 window.openFairyModal = openFairyModal;
 window.closeFairyModal = closeFairyModal;
 window.getPraiseLogsForWeek = getPraiseLogsForWeek;
