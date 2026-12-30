@@ -6674,6 +6674,40 @@ body.eq-mood-galaxy    .anim-wrap::after {
 }
 
 .campfire-ticket-notes { color: #d8c7d4; text-align: center; font-size: .8rem; }
+.campfire-ticket-notes[hidden] { display: none; }
+
+/* 焚き火のひとこと欄（世界樹への報告を、焚き火の1画面の中で） */
+.campfire-note {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 10px 12px; border-radius: 14px; border: 2px solid #5a3e50; background: #1d1329;
+}
+.campfire-note[hidden], .campfire-note-done[hidden], .campfire-today[hidden] { display: none; }
+.campfire-note-q, .campfire-note-label { color: #f6ead8; font-size: .82rem; }
+.campfire-note-text {
+  width: 100%; box-sizing: border-box; resize: vertical; min-height: 64px;
+  padding: 8px 10px; border-radius: 10px; border: 1px solid #5a3e50;
+  background: #120c1b; color: #f6ead8; font: inherit; font-size: .9rem;
+}
+.campfire-note-stages { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.campfire-panel .campfire-note-stage {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 52px; min-width: 0; padding: 4px 2px; border-radius: 10px;
+  border: 2px solid #5a3e50; background: #241733; color: #f6ead8;
+  font-size: .62rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere;
+}
+.campfire-note-stage > span:first-child { font-size: 1.1rem; }
+.campfire-panel .campfire-note-stage[aria-pressed="true"] { border-color: #ffb25a; background: #3a2533; }
+.campfire-panel .campfire-note-save {
+  min-height: 48px; border: 0; border-radius: 14px; background: #4ade80; color: #10261a; font-size: .95rem;
+}
+.campfire-panel .campfire-note-save:disabled { opacity: .45; cursor: default; }
+.campfire-note-reward { margin: 0; color: #d8c7d4; font-size: .75rem; }
+.campfire-note-reward:empty { display: none; }
+.campfire-note-done { margin: 0; color: #ffd98a; font-size: .85rem; font-weight: 700; white-space: pre-line; }
+.campfire-today { padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,.04); }
+.campfire-today-title { color: #d8c7d4; font-size: .75rem; margin-bottom: 4px; }
+.campfire-today-list { margin: 0; padding-left: 1.1em; color: #f6ead8; font-size: .8rem; line-height: 1.5; }
+.campfire-today-more { list-style: none; margin-left: -1.1em; color: #d8c7d4; }
 .campfire-ticket-notes .ktc-warn { margin: 4px 0; }
 .campfire-panel #koku-quote-box { margin: 0; max-width: none; animation: none; }
 .campfire-panel :is(.campfire-unlocks, .campfire-result):empty { display: none; }

@@ -12,8 +12,6 @@ let elapsed = 0;
 // ここを増減させると「学習した日」の手応えが直接変わる調整つまみ。
 const FIRST_SESSION_XP = 80;
 
-// 告の「🎲 いま振る」が押されたか。告を閉じた後に盤面を開いて振るために使う
-let _kokuRollNow = false;
 
 let timerState = 'idle'; // idle | running | paused
 let intervalId = null;
@@ -388,8 +386,7 @@ function stopTimer() {
       grantSugorokuTicket(currentMode, mins, true);
       showKoku(mins, cfg.break, 'partial', 0, _firstXp, newBadges);
     }
-    // 告が閉じたら「褒めログ入力」モーダルを案内
-    _pendingPraisePrompt = true;
+    // ひとことは焚き火の中で書く（閉じたあとに世界樹の妖精は開かない）
     _praiseRewardReady   = true;   // 報告すると💧雫（「いま振る」を押したら false）
     _praiseSessionDate   = _today;
     _praiseSessionGenre  = currentGenreId;
@@ -530,8 +527,7 @@ function completeSession() {
   showTimerNotif('セッション完了！', `${mins}分間、集中できました！`);
   resetTabTitle();
   showKoku(mins, cfg.break, 'complete', 0, _firstXp, newBadges);
-  // 告が閉じたら「褒めログ入力」モーダルを案内
-  _pendingPraisePrompt = true;
+  // ひとことは焚き火の中で書く（閉じたあとに世界樹の妖精は開かない）
   _praiseRewardReady   = true;   // 報告すると💧雫（「いま振る」を押したら false）
   _praiseSessionDate   = _today;
   _praiseSessionGenre  = currentGenreId;
@@ -1066,35 +1062,19 @@ function showKoku(mins, breakMins, kind, equipBonusXp, firstTodayXp, newBadges) 
   levelUp.hidden = !(data.level > sessionStartLevel);
   levelUp.textContent = levelUp.hidden ? '' : `⬆ レベル${data.level}になった！ 積み上げはそのまま残っているよ`;
 
+  // すごろくは焚き火では振らない（ヘッダーの🎲から）。券が上限に近いときだけ知らせる
   const ticketN = getSugorokuTicketCount();
-  document.querySelector('.campfire-report-detail').textContent = ticketN > 0
-    ? '雫 ＋ サイコロ ＋ おまけ1回'
-    : 'ひとこと振り返ると、世界樹に学びが残ります。';
-  const rollBtn = document.getElementById('koku-roll-now');
   const choice = document.querySelector('.campfire-ticket-notes');
-  rollBtn.hidden = ticketN <= 0;
-  choice.hidden = ticketN <= 0;
-  rollBtn.onclick = () => {
-    _kokuRollNow = true;
-    _praiseRewardReady = false;
-    closeKoku();
-  };
-  if (ticketN > 0) {
-    const max = window.SG_TICKET_MAX || 10;
-    const warn = ticketN >= max
-      ? '<div class="ktc-warn">これ以上は増えません。振らないと古いものから消えていきます</div>'
-      : ticketN >= (window.SG_TICKET_WARN ?? max - 2)
-        ? `<div class="ktc-warn">あと${max - ticketN}回で上限（${max}回）です</div>`
-        : '';
-    const drops = window.getTreeDrops ? window.getTreeDrops() : 0;
-    const dropGoal = window.TREE_DROP_GOAL || 5;
-    choice.innerHTML = `
-      <div>🎲 すごろくを振れます（あと ${ticketN} 回）</div>
-      ${warn}
-      <div>先に学んだことをメモすると<br>
-        💧世界樹の雫（${drops} / ${dropGoal}・${dropGoal}つで目覚めアイテム）。<br>
-        そのあと振れば、祝福で<b>もう1回おまけ</b></div>`;
-  }
+  const max = window.SG_TICKET_MAX || 10;
+  const warn = ticketN >= max
+    ? `🎲 すごろく券が上限（${max}回）です。振らないと古いものから消えていきます`
+    : ticketN >= (window.SG_TICKET_WARN ?? max - 2)
+      ? `🎲 すごろく券はあと${max - ticketN}回で上限（${max}回）です`
+      : '';
+  choice.textContent = warn;
+  choice.hidden = !warn;
+  setupCampfireNote();
+  startCampfireToday();
 
   // 名言を選んで表示
   let qScene = 'session_complete';
@@ -1151,7 +1131,110 @@ function showKoku(mins, breakMins, kind, equipBonusXp, firstTodayXp, newBadges) 
   }
 }
 
+// ── 焚き火のひとこと欄（世界樹への報告を、焚き火の1画面の中で） ──
+let _campfireStage = null;
+function setupCampfireNote() {
+  const panel = document.getElementById('koku-content');
+  const noteBtn = document.getElementById('koku-note-btn');
+  const box = panel.querySelector('.campfire-note');
+  const text = box.querySelector('.campfire-note-text');
+  const save = box.querySelector('.campfire-note-save');
+  const done = panel.querySelector('.campfire-note-done');
+  const genreId = _praiseSessionGenre || currentGenreId;
+  const g = genres.find(x => x.id === genreId);
+  _campfireStage = null;
+  box.hidden = true;
+  done.hidden = true;
+  done.textContent = '';
+  noteBtn.hidden = false;
+  noteBtn.setAttribute('aria-expanded', 'false');
+  text.value = '';
+  save.disabled = true;
+  // 実らせると何がもらえるかは、書く前に1行だけ見せる
+  const tickets = getSugorokuTicketCount();
+  const drops = window.getTreeDrops ? window.getTreeDrops() : 0;
+  const dropGoal = window.TREE_DROP_GOAL || 5;
+  box.querySelector('.campfire-note-reward').textContent = _praiseRewardReady
+    ? `実らせると 💧世界樹の雫（${drops} / ${dropGoal}）${tickets > 0 ? ' ＋ 🎲すごろく券おまけ1回' : ''}`
+    : '';
+  const stages = box.querySelector('.campfire-note-stages');
+  stages.innerHTML = '';
+  window.SKILL_THRESHOLDS.forEach((t, i) => {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'campfire-note-stage';
+    chip.dataset.stage = String(i);
+    chip.setAttribute('aria-pressed', 'false');
+    const fruited = g && skillData[`${g.id}_${i}`];
+    chip.innerHTML = `<span aria-hidden="true">${t.emoji}</span><span>${t.name}${fruited ? ' ✓' : ''}</span>`;
+    chip.onclick = () => {
+      _campfireStage = i;
+      stages.querySelectorAll('.campfire-note-stage').forEach(b =>
+        b.setAttribute('aria-pressed', String(b === chip)));
+      save.disabled = !(text.value.trim() && _campfireStage != null);
+    };
+    stages.appendChild(chip);
+  });
+  text.oninput = () => { save.disabled = !(text.value.trim() && _campfireStage != null); };
+  noteBtn.onclick = () => {
+    const opening = box.hidden;
+    box.hidden = !opening;
+    noteBtn.setAttribute('aria-expanded', String(opening));
+    if (opening) text.focus({ preventScroll: true });
+  };
+  save.onclick = () => {
+    const body = text.value.trim();
+    if (!body || _campfireStage == null || save.disabled) return;
+    save.disabled = true;
+    const { t } = window.reportGrowth(genreId, _campfireStage, body, _praiseSessionDate);
+    // 雫とおまけは、このセッションの焚き火から書いたときだけ（何度も書いて集められないように）
+    const lines = [`🌳 ${g ? g.emoji + ' ' + g.name + ' の樹に' : ''}${t.emoji} ${t.name}が実った`];
+    if (_praiseRewardReady) {
+      _praiseRewardReady = false;
+      lines.push(window.treeDropLine(window.addTreeDrop()));
+      if (window.grantBlessingTicket()) lines.push('🎲 祝福のおまけで、すごろく券 +1（ヘッダーの🎲から振れます）');
+    }
+    box.hidden = true;
+    noteBtn.hidden = true;
+    done.textContent = lines.join('\n');
+    done.hidden = false;
+    document.getElementById('koku-close-btn').focus({ preventScroll: true });
+  };
+}
+
+// ── 今日あったこと：焚き火を開いている間の知らせを、焚き火の中に並べる ──
+const CAMPFIRE_TODAY_MAX = 6;
+function startCampfireToday() {
+  const box = document.querySelector('#koku-content .campfire-today');
+  const list = box.querySelector('.campfire-today-list');
+  list.replaceChildren();
+  box.hidden = true;
+  let shown = 0;
+  let extra = 0;
+  let more = null;
+  window.Toast.capture(html => {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = String(html).replace(/<br\s*\/?>/gi, ' ・ ');
+    const line = tmp.textContent.replace(/\s+/g, ' ').trim();
+    if (!line) return;
+    box.hidden = false;
+    if (shown < CAMPFIRE_TODAY_MAX - 1) {
+      const li = document.createElement('li');
+      li.textContent = line;
+      list.appendChild(li);
+      shown++;
+      return;
+    }
+    // 入りきらない分は数だけ（「今日あったこと」が焚き火より長くならないように）
+    extra++;
+    if (!more) { more = document.createElement('li'); more.className = 'campfire-today-more'; list.appendChild(more); }
+    more.textContent = `ほか ${extra} 件`;
+  });
+}
+
 function handleKokuClose() {
+  window.Toast.release();
+  _praiseRewardReady = false;   // 焚き火で書かずに閉じたら、このセッションの雫とおまけは終わり
   const panel = document.getElementById('koku-content');
   if (panel.dataset.stage === 'pick') keepOldestCampfireEgg();
   resetCampfireStage(panel);
@@ -1163,23 +1246,7 @@ function handleKokuClose() {
   // GET報酬は告の中にインライン表示済み。残っていれば破棄。
   _sgJustRolled = false;
   _sgPendingReward = null;
-  if (_kokuRollNow) {
-    // 「いま振る」：世界樹の報告は盤面を閉じるまで待たせる（_pendingPraisePrompt は残す）。
-    // 盤面が開いてから振る（描画前に振るとコマの歩行アニメが出ない）。祝福と同じ間合い
-    _kokuRollNow = false;
-    setTimeout(() => {
-      openBoardModal();
-      setTimeout(() => {
-        const btn = document.getElementById('board-roll-btn');
-        if (btn && !btn.disabled) btn.click();
-      }, 420);
-    }, 260);
-    return;
-  }
-  if (_pendingPraisePrompt) {
-    _pendingPraisePrompt = false;
-    setTimeout(() => openFairyModal(_praiseSessionGenre, _praiseSessionDate), 420);
-  }
+  // 焚き火の1画面で終える。閉じたあとに世界樹の妖精やすごろくは開かない（spec_campfire_one_screen.md）
 }
 
 function closeKoku() {
@@ -1193,8 +1260,7 @@ function closeKokuQuietly() {
   closeKoku();
 }
 
-document.getElementById('koku-close-btn').addEventListener('click', closeKoku);
-document.querySelector('.campfire-later').addEventListener('click', closeKokuQuietly);
+document.getElementById('koku-close-btn').addEventListener('click', closeKokuQuietly);
 document.getElementById('koku-overlay').addEventListener('click', e => {
   if (e.target === e.currentTarget) closeKokuQuietly();
 });

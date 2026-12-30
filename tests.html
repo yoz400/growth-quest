@@ -371,7 +371,8 @@
         assertEq(JSON.parse(localStorage.getItem('gq_data')).sessions, 1, '重複記録なし');
         d.getElementById('koku-close-btn').click();
         await wait(600);
-        assert(d.getElementById('fairy-overlay').classList.contains('open'), '世界樹への報告に進む');
+        assert(!d.getElementById('koku-overlay').classList.contains('active'), '閉じる1回で焚き火が閉じる');
+        assert(!d.getElementById('fairy-overlay').classList.contains('open'), '世界樹の妖精は自動で開かない（UX 6番）');
       } finally { restored.remove(); }
     });
 
@@ -1330,26 +1331,82 @@
       } finally { frame.remove(); }
     });
 
-    addTest('焚き火: またあとでは報告を開かずに閉じる', async () => {
+    addTest('焚き火: 閉じる1回でホームに戻り、ほかの画面もすごろくも開かない（UX 6番）', async () => {
       const frame = await openCompletedCampfire();
       try {
         const w = frame.contentWindow;
+        const doc = w.document;
         assertEq(w.Overlay.topId(), 'koku-overlay', '閉じる前に焚き火が最前面');
-        w.document.querySelector('#koku-overlay .campfire-later').click();
-        await wait(600);
-        assert(!w.document.getElementById('koku-overlay').classList.contains('active'), '焚き火が閉じる');
-        assert(!w.document.getElementById('fairy-overlay').classList.contains('open'), '報告は開かない');
+        assert(!doc.getElementById('koku-roll-now') && !doc.querySelector('#koku-overlay .campfire-later'), 'いま振る・またあとでは無い');
+        assertEq(doc.getElementById('koku-close-btn').textContent.trim(), '閉じる', '主なボタンは閉じる');
+        assert(doc.getElementById('campfire-note').hidden, 'ひとこと欄は押すまで閉じている');
+        doc.getElementById('koku-close-btn').click();
+        await wait(900);
+        assertEq(w.Overlay.topId(), null, 'ほかの重ね画面が開かない');
+        assert(!doc.getElementById('board-overlay')?.classList.contains('open'), 'すごろくは開かない');
       } finally { frame.remove(); }
     });
 
-    addTest('焚き火: 報告ボタンは今どおり報告へ進む', async () => {
+    addTest('焚き火: ひとことを実らせると実・雫・おまけ券をその場で受け取る（UX 6番）', async () => {
       const frame = await openCompletedCampfire();
       try {
         const w = frame.contentWindow;
-        assertEq(w.Overlay.topId(), 'koku-overlay', '報告の前に焚き火が最前面');
-        w.document.getElementById('koku-close-btn').click();
-        await wait(600);
-        assertEq(w.Overlay.topId(), 'fairy-overlay', '世界樹の報告が開く');
+        const doc = w.document;
+        const tickets = w.getSugorokuTicketCount();
+        const drops = w.getTreeDrops();
+        doc.getElementById('koku-note-btn').click();
+        const box = doc.getElementById('campfire-note');
+        assert(!box.hidden, 'ひとこと欄が焚き火の中に開く');
+        assertEq(w.Overlay.topId(), 'koku-overlay', '別の重ね画面は開かない');
+        assertEq(box.querySelectorAll('.campfire-note-stage').length, 5, '成長の5択');
+        const save = box.querySelector('.campfire-note-save');
+        const text = box.querySelector('.campfire-note-text');
+        text.value = 'テストの学び';
+        text.dispatchEvent(new w.Event('input'));
+        assert(save.disabled, '5択を選ぶまで実らせられない');
+        box.querySelectorAll('.campfire-note-stage')[1].click();
+        assert(!save.disabled, '文章と5択がそろうと実らせられる');
+        save.click();
+        assertEq(w.getTreeDrops(), (drops + 1) % 5, '雫が1つ増える');
+        assertEq(w.getSugorokuTicketCount(), tickets + 1, '祝福のおまけで券が1回増える');
+        const done = doc.querySelector('#koku-content .campfire-note-done');
+        assert(!done.hidden && done.textContent.includes('実った'), '結果を焚き火の中に出す');
+        const notes = JSON.parse(localStorage.getItem('gq_skill_notes') || '{}');
+        assert(Object.values(notes).some(arr => arr.some(n => (n.text || n) === 'テストの学び' || JSON.stringify(n).includes('テストの学び'))), 'スキルツリーに記録される');
+        assertEq(w.Overlay.topId(), 'koku-overlay', '焚き火のまま');
+        doc.getElementById('koku-close-btn').click();
+        await wait(900);
+        assertEq(w.Overlay.topId(), null, '閉じたあとに何も開かない');
+      } finally { frame.remove(); }
+    });
+
+    addTest('焚き火: 開いている間の知らせは「今日あったこと」に並び、閉じたら普段どおり（UX D-2）', async () => {
+      const frame = await openCompletedCampfire();
+      try {
+        const w = frame.contentWindow;
+        const doc = w.document;
+        const toast = doc.getElementById('confidence-toast');
+        w.Toast.show('🔓 新機能アンロック！<br>テスト機能', { kind: 'multiline' });
+        await wait(100);
+        assert(!toast.classList.contains('show'), '焚き火の上にトーストを出さない');
+        const list = doc.querySelector('#koku-content .campfire-today-list');
+        assert(!doc.querySelector('#koku-content .campfire-today').hidden, '今日あったことが見える');
+        assert([...list.children].some(li => li.textContent.includes('新機能アンロック！ ・ テスト機能')), '知らせが1行で並ぶ');
+        for (let i = 0; i < 8; i++) w.Toast.show('知らせ' + i);
+        assert(list.children.length <= 6, '多すぎるときは6行までにまとめる');
+        assert(list.lastElementChild.textContent.startsWith('ほか'), '残りは数で出す');
+        doc.getElementById('koku-close-btn').click();
+        await wait(400);
+        const before = list.textContent;
+        w.Toast.show('閉じたあと', { priority: 200 });
+        assertEq(list.textContent, before, '閉じたあとの知らせは焚き火に入れない');
+        // 先に並んでいる知らせ（アンロックの続きなど）が出終わるのを待つ
+        let seen = false;
+        for (let i = 0; i < 40 && !seen; i++) {
+          await wait(250);
+          seen = toast.classList.contains('show') && toast.textContent.includes('閉じたあと');
+        }
+        assert(seen, '閉じたら普段どおりトーストを出す');
       } finally { frame.remove(); }
     });
 
@@ -1392,14 +1449,14 @@
         // ログインボーナスは「ほかの画面がすべて閉じるまで待ってから開く」決まり（guild-211）。
         // だから焚き火が先に最前面で押せ、閉じたあとにボーナスが出るのが正しい順番
         assertEq(w.Overlay.topId(), 'koku-overlay', '焚き火が先に最前面');
-        const later = doc.querySelector('#koku-overlay .campfire-later');
+        const later = doc.getElementById('koku-close-btn');
         // ※ elementFromPoint はテスト画面の外にある iframe だと空振りする（BODY が返る）ので使わない。
         //   「焚き火より上に開いている画面が無い」「押せない状態(inert)でない」「見えている」で確かめる
         const covering = [...doc.querySelectorAll('[id$="-overlay"].open, [id$="-overlay"].active')]
           .filter(el => el.id !== 'koku-overlay').map(el => el.id);
         assertEq(covering.join(','), '', '焚き火の上に開いている画面が無い');
-        assert(!later.closest('[inert]'), '「またあとで」が押せない状態になっていない');
-        assert(later.getBoundingClientRect().height >= 44, '「またあとで」が見えていて押せる大きさ');
+        assert(!later.closest('[inert]'), '「閉じる」が押せない状態になっていない');
+        assert(later.getBoundingClientRect().height >= 44, '「閉じる」が見えていて押せる大きさ');
         later.click();
         assert(!doc.getElementById('koku-overlay').classList.contains('active'), '焚き火を操作して閉じられる');
         await wait(1600);
