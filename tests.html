@@ -305,6 +305,24 @@
       fresh.remove();
     });
 
+    addTest('新規: 召喚の最後にはじまりの卵を渡し、1回目の旅から一緒に歩く（UX G-2）', async () => {
+      const fresh = await openFreshUserFrame();
+      try {
+        const w = fresh.contentWindow;
+        const doc = fresh.contentDocument;
+        assertEq(w.Otomon.listEggs().length, 0, '召喚の前は卵を持っていない');
+        doc.getElementById('summon-next-btn').click();
+        doc.getElementById('summon-next-btn').click();
+        assert(doc.getElementById('summon-body').textContent.includes('はじまりの卵を預けるよ'), '召喚で卵を預けると伝える');
+        doc.getElementById('summon-next-btn').click();
+        await wait(900);
+        const egg = w.Otomon.getWarmingEgg();
+        assertEq(egg?.eggId, 'starter_egg', '召喚の最後に、温め中のはじまりの卵を持っている');
+        assert(!w.isTimerIdle(), '最初の5分が始まっている');
+        assert(doc.querySelector('.journey-egg') && doc.querySelector('.journey-egg-status'), '1回目の旅に卵が出る');
+      } finally { fresh.remove(); }
+    });
+
     addTest('新規: ロック中の機能は「次に開くもの」1つだけ見せる（UX B-1）', async () => {
       const fresh = await openFreshUserFrame();
       try {
@@ -705,8 +723,8 @@
         assertEq([O.getEgg('sand').gauge, O.getEgg('sand').warmMins], [1, 7], '前の卵の進み具合が残る');
         assert(panel.querySelector('[data-egg="sand"]'), '前の卵をまた選べる');
         assert(!panel.querySelector('[data-egg="starter"]'), '選んだ卵のボタンが消える');
-        assert(panel.textContent.includes('温め中') && panel.textContent.includes('2 / 20分'), '図鑑の印と進み（分）が更新される');
-        assert(home.textContent.includes('あと18分で生まれる'), 'ホームも卵固有の分数で更新される');
+        assert(panel.textContent.includes('温め中') && panel.textContent.includes('2 / 10分'), '図鑑の印と進み（分）が更新される');
+        assert(home.textContent.includes('あと8分で生まれる'), 'ホームも卵固有の分数で更新される');
         assert(home.querySelector('img.campfire-egg-tinted'), '専用画像がない卵は色替えする');
         assert(panel.clientWidth > 0 && panel.scrollWidth <= panel.clientWidth, '390pxで図鑑が横にはみ出さない');
         doc.getElementById('otomon-close-btn').click();
@@ -792,15 +810,16 @@
       } finally { frame.remove(); }
     });
 
-    addTest('はじまりの卵: 0体0個の初回だけ・10分×2目盛り', async () => {
+    addTest('はじまりの卵: 0体0個の初回だけ・5分×2目盛り（集中2回で生まれる）', async () => {
       const frame = await openEggFrame([]);
       try {
         const O = frame.contentWindow.Otomon;
         const egg = O.grantStarterEggIfNeeded();
         assertEq([egg.eggId, egg.goal], ['starter_egg', 2], 'はじまりの卵');
-        assertEq(O.warmEgg(9).after, 0, '9分では目盛りなし');
-        assertEq(O.warmEgg(1).after, 1, '10分で1目盛り');
-        assertEq(O.warmEgg(10).full, true, '20分で満タン');
+        assertEq(O.getWarmingEgg()?.uid, egg.uid, '渡した時点で温め中');
+        assertEq(O.warmEgg(4).after, 0, '4分では目盛りなし');
+        assertEq(O.warmEgg(1).after, 1, '5分で1目盛り');
+        assertEq(O.warmEgg(5).full, true, '10分（5分の集中2回）で満タン');
         assertEq(O.grantStarterEggIfNeeded(), null, '配布は一度だけ');
         assertEq(JSON.parse(localStorage.getItem('gq_otomon')).starterGranted, true, '配布済みを保存');
         const seed = O.WAKE_ITEM_MASTER.find(item => item.id === 'starter_seed');
@@ -972,15 +991,15 @@
     }
 
     async function finishStarterTimer(frame) {
-      // この画面内だけ10分にし、タイマーの完了処理で1目盛りずつ温める。
-      frame.contentWindow.eval('MODES.pomodoro.focus = 10');
+      // この画面内だけ5分にし、タイマーの完了処理で1目盛りずつ温める（はじまりの卵は5分で1目盛り）。
+      frame.contentWindow.eval('MODES.pomodoro.focus = 5');
       frame.contentDocument.getElementById('start-btn').click();
       await wait(3300);
     }
 
     addTest('新規: 初回の焚き火で妖精がはじまりの卵を渡す', async () => {
       resetForStarterCampfire();
-      savePausedCampfireTimer(10);
+      savePausedCampfireTimer(5);
       const frame = await openAppFrame(390, 844);
       try {
         const { Otomon: O, Overlay } = frame.contentWindow;
@@ -997,7 +1016,7 @@
         assertEq([egg.eggId, egg.gauge, egg.goal], ['starter_egg', 1, 2], 'はじまりの卵を受け取り1目盛り温める');
         assertEq(panel.querySelector('#koku-heading').textContent, 'はじめての焚き火', '初回の見出し');
         assertEq(panel.querySelector('.campfire-body .campfire-speaker').textContent, '導きの妖精', '焚き火の話し手');
-        assert(panel.querySelector('.campfire-body .campfire-line').textContent.includes('あと10分温めたら'), '妖精が生まれるまでの分を伝える');
+        assert(panel.querySelector('.campfire-body .campfire-line').textContent.includes('あと5分温めたら'), '妖精が生まれるまでの分を伝える');
         assertEq(O.getRecentLines().at(-1), 'starter_given', '卵を渡す一言の型');
         assert(panel.classList.contains('starter-arrival') && !panel.querySelector('.campfire-egg-art').hidden, '卵の到着演出');
         assert(panel.querySelector('.campfire-pick').hidden, '初回に卵選びを挟まない');
@@ -1013,24 +1032,24 @@
         assert(doc.getElementById('otomon-egg-card-body').textContent.includes('最初の集中を終えると、卵をひとつ預かれるよ'),
           '集中前のホームは、すごろくではなく最初の集中へ案内する');
       } finally { before.remove(); }
-      savePausedCampfireTimer(5);
+      savePausedCampfireTimer(3);
       const frame = await openAppFrame(390, 844);
       try {
         const O = frame.contentWindow.Otomon;
         const doc = frame.contentDocument;
-        frame.contentWindow.eval('MODES.pomodoro.focus = 5');
+        frame.contentWindow.eval('MODES.pomodoro.focus = 3');
         doc.getElementById('start-btn').click();
         await wait(3300);
         const egg = O.getWarmingEgg();
-        assertEq([egg.eggId, egg.gauge, egg.warmMins], ['starter_egg', 0, 5], '目盛りはまだ0でも5分が持ち越される');
+        assertEq([egg.eggId, egg.gauge, egg.warmMins], ['starter_egg', 0, 3], '目盛りはまだ0でも3分が持ち越される');
         const panel = doc.getElementById('koku-content');
         const part = panel.querySelector('.campfire-pip.part');
-        assert(part && part.style.getPropertyValue('--pip-part') === '50%', '焚き火の目盛りが途中まで灯る');
-        assertEq(panel.querySelector('.campfire-egg-left').textContent, 'あと15分', '焚き火は分で残りを出す');
-        assert(panel.querySelector('.campfire-line').textContent.includes('あと15分温めたら'), '妖精の一言も同じ分数');
+        assert(part && part.style.getPropertyValue('--pip-part') === '60%', '焚き火の目盛りが途中まで灯る');
+        assertEq(panel.querySelector('.campfire-egg-left').textContent, 'あと7分', '焚き火は分で残りを出す');
+        assert(panel.querySelector('.campfire-line').textContent.includes('あと7分温めたら'), '妖精の一言も同じ分数');
         const home = doc.getElementById('otomon-egg-card-body');
-        assert(home.textContent.includes('5 / 20分'), 'ホームの卵は分で進みを出す');
-        assertEq(home.querySelector('.otomon-gauge-fill').style.width, '25%', 'ホームのバーが5分ぶん進む');
+        assert(home.textContent.includes('3 / 10分'), 'ホームの卵は分で進みを出す');
+        assertEq(home.querySelector('.otomon-gauge-fill').style.width, '30%', 'ホームのバーが3分ぶん進む');
       } finally { frame.remove(); }
     });
 
@@ -1050,20 +1069,20 @@
       } finally { frame.remove(); }
     });
 
-    addTest('新規: 20分ではじまりの卵が孵りお供になる', async () => {
+    addTest('新規: 5分の集中2回ではじまりの卵が孵りお供になる（UX G-6）', async () => {
       resetForStarterCampfire();
-      savePausedCampfireTimer(10);
+      savePausedCampfireTimer(5);
       const first = await openAppFrame(390, 844);
       let eggUid;
       try {
         await finishStarterTimer(first);
         const egg = first.contentWindow.Otomon.getWarmingEgg();
-        assertEq([egg.eggId, egg.gauge], ['starter_egg', 1], '10分の時点では1目盛り');
-        assertEq(first.contentWindow.Otomon.getActiveOtomon(), null, '10分の時点ではまだお供はいない');
+        assertEq([egg.eggId, egg.gauge], ['starter_egg', 1], '1回目の5分では1目盛り');
+        assertEq(first.contentWindow.Otomon.getActiveOtomon(), null, '1回目ではまだお供はいない');
         eggUid = egg.uid;
       } finally { first.remove(); }
 
-      savePausedCampfireTimer(10);
+      savePausedCampfireTimer(5);
       const second = await openAppFrame(390, 844);
       try {
         const { Otomon: O, Overlay } = second.contentWindow;
@@ -1076,7 +1095,7 @@
         const card = doc.querySelector('.hatch-card');
         const child = O.getActiveOtomon();
         assertEq(Overlay.topId(), 'koku-overlay', '焚き火で孵化する');
-        assertEq([O.getLastWarm().before, O.getLastWarm().after], [1, 2], '累計20分で満タン');
+        assertEq([O.getLastWarm().before, O.getLastWarm().after], [1, 2], '2回目（累計10分）で満タン');
         assertEq(O.listEggs().length, 0, 'はじまりの卵を消費');
         assert(child && O.getDiscovered().length === 1, '生まれた1体が自動でお供になる');
         assertEq(JSON.parse(localStorage.getItem('gq_otomon')).active, child.id, 'お供を保存');
@@ -1183,7 +1202,7 @@
         w.Otomon.closePanel();
 
         const starter = picker.querySelector('[data-egg-uid="starter"]');
-        assert(starter.textContent.includes('2目盛り ・ 約20分'), '卵ごとの1目盛りの時間を使う');
+        assert(starter.textContent.includes('2目盛り ・ 約10分'), '卵ごとの1目盛りの時間を使う');
         const candidate = picker.querySelector('[data-egg-uid="bubble"]');
         assert(candidate.textContent.includes('3目盛り ・ 約75分') && candidate.textContent.includes('この種類 2個'), '候補の目盛り・分・その種類の数');
         candidate.click();

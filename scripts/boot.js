@@ -1741,7 +1741,7 @@ function renderSummon() {
     body = 'あなたの小さな一歩が、冒険になります。<br>あとから設定で変えられるので、気軽に選んでね。';
   } else if (!summonReviewMode && step.key === 'genre') {
     title = 'まず、何に取り組む？';
-    body = 'テーマを選んだら、最初の5分へ。<br>選ばず進んでもOK。習慣や目標はホームで後から追加できます。';
+    body = 'テーマを選んだら、最初の5分へ。<br>🥚 はじまりの卵を預けるよ。温めながら一緒に歩こう。<br>選ばず進んでもOK。習慣や目標はホームで後から追加できます。';
   }
   if (step.key === 'ritual') {
     body = `<b>${escHtml(summonName)}</b> よ。<br>`
@@ -1815,6 +1815,10 @@ function finishSummon(startFirstFive = false) {
   // 完了フラグ（旧チュートリアルも見た扱いにして二重表示を防ぐ）
   safeSetItem('gq_summoned', '1');
   safeSetItem('gq_tutorial_seen', '1');
+  // はじまりの卵は召喚の最後に渡す。1回目の旅から卵を温めながら歩ける（UX評価 G-2）
+  if (!summonReviewMode) {
+    try { window.Otomon.grantStarterEggIfNeeded(); } catch (e) { /* 渡せなくても集中の完了時にもう一度渡す */ }
+  }
   closeSummon();
   // 「🌱 最初の5分へ」は名前どおり、そのまま5分の集中を始める（スキップでは始めない）
   if (startFirstFive) setTimeout(() => window.startFiveMinuteSession(), 360);
