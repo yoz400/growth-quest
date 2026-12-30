@@ -40,8 +40,8 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;700;900&amp;family=DotGothic16&amp;family=Zen+Maru+Gothic:wght@500;700;900&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles/app.css?v=guild-267">
-<link rel="stylesheet" href="styles/avatar-status.css?v=guild-267">
+<link rel="stylesheet" href="styles/app.css?v=guild-268">
+<link rel="stylesheet" href="styles/avatar-status.css?v=guild-268">
 </head>
 <body>
 
@@ -552,27 +552,6 @@
   </div>
 </div>
 
-<!-- ─── EQUIPMENT MODAL ─── -->
-<div id="equipment-overlay">
-  <div id="equipment-modal-panel" class="gq-panel">
-    <div class="settings-header">
-      <span class="settings-title">🎒 装備</span>
-      <button class="icon-btn" id="equipment-close-btn">✕</button>
-    </div>
-    <div class="eq-section-title">現在の装備</div>
-    <div class="eq-slot-list" id="equipment-slot-list"></div>
-    <div class="eq-section-title">所持アイテム</div>
-    <div id="equipment-owned-list"></div>
-    <div class="eq-section-title eq-collection-title">
-      📖 コレクション
-      <span class="eq-collection-progress" id="eq-collection-progress"></span>
-    </div>
-    <!-- ▼ テスト用ボタン（確認が済んだらこの1行を削除でOK） -->
-    <button id="eq-test-grant-btn" class="eq-test-btn">🎲 テスト入手（確認用・あとで外せます）</button>
-    <div class="eq-collection-grid" id="equipment-collection-grid"></div>
-  </div>
-</div>
-
 <!-- ─── EQUIPMENT GET CELEBRATION MODAL ─── -->
 <div id="equipment-get-overlay">
   <div id="equipment-get-panel" class="gq-panel">
@@ -868,49 +847,6 @@
   </div>
 </div>
 
-<!-- ─── WORDS COLLECTION ─── -->
-<div id="words-overlay">
-  <div id="words-modal-panel" class="gq-panel">
-    <div class="settings-header">
-      <span class="settings-title">💬 響く言葉</span>
-      <button class="icon-btn" id="words-close-btn">✕</button>
-    </div>
-    <div class="words-filter-row" id="words-filter-row">
-      <button class="words-filter-tab active" data-wf="all">すべて</button>
-      <button class="words-filter-tab" data-wf="favs">♡ お気に入り</button>
-      <button class="words-filter-tab" data-wf="custom">マイ言葉</button>
-    </div>
-    <input class="words-search-input" id="words-search" type="text" placeholder="🔍 検索...">
-    <div class="words-list" id="words-list"></div>
-    <button class="genre-add-new-btn" id="words-add-btn">＋ 新しい言葉を追加</button>
-    <div class="words-add-form" id="words-add-form" style="display:none">
-      <div class="words-form-title" id="words-form-title">新しい言葉</div>
-      <div class="genre-form-row">
-        <span class="genre-form-label">言葉</span>
-        <textarea class="genre-input" id="words-text-input" rows="3"
-          placeholder="名言・セリフ・あなたの言葉..." maxlength="200"
-          style="resize:vertical; min-height:60px"></textarea>
-      </div>
-      <div class="genre-form-row">
-        <span class="genre-form-label">発言者</span>
-        <input class="genre-input" id="words-author-input" type="text" placeholder="例: ゲーテ（任意）" maxlength="40">
-      </div>
-      <div class="genre-form-row">
-        <span class="genre-form-label">出典</span>
-        <input class="genre-input" id="words-source-input" type="text" placeholder="例: 若きウェルテルの悩み（任意）" maxlength="60">
-      </div>
-      <div class="genre-form-row" style="align-items:flex-start">
-        <span class="genre-form-label" style="padding-top:6px">シーン</span>
-        <div class="words-scene-picks" id="words-scene-picks"></div>
-      </div>
-      <div class="genre-form-btns">
-        <button class="genre-cancel-btn" id="words-form-cancel">キャンセル</button>
-        <button class="genre-save-btn" id="words-form-save">保存</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <!-- ─── SETTINGS ─── -->
 <div id="settings-overlay">
   <div id="settings-panel" class="gq-panel">
@@ -1079,22 +1015,6 @@
 <!-- ─── REMINDER TOAST（予定の通知バナー） ─── -->
 <div id="reminder-toast"></div>
 
-<!-- ─── PRAISE MODAL（今日の自分を褒める） ─── -->
-<div id="praise-overlay">
-  <div id="praise-panel" class="gq-panel">
-    <div class="praise-title">💛 今日の自分を、褒める</div>
-    <div class="praise-subtitle">小さな一歩も、立派な前進です。</div>
-    <textarea id="praise-text" class="praise-textarea" rows="4" maxlength="200"
-      placeholder="例：眠かったけど5分だけ始められた。えらい。"></textarea>
-    <div class="praise-counter" id="praise-counter">0 / 200</div>
-    <div class="praise-actions">
-      <button class="praise-btn-skip" id="praise-skip-btn">スキップ</button>
-      <button class="praise-btn-save" id="praise-save-btn" disabled>記録する</button>
-    </div>
-  </div>
-</div>
-
-
 <!-- ─── 導きのしるべ（初回の操作ガイド） ─── -->
 <div id="guide-tutorial-overlay" aria-hidden="true">
   <div id="guide-tutorial-spotlight"></div>
@@ -1186,27 +1106,6 @@
     <div class="fg-planner" id="fg-planner"></div>
     <div class="fg-guide-head">📖 遊び方ガイド <span class="fg-guide-hint">（「？」で説明がひらきます）</span></div>
     <div class="fg-guide-list" id="fg-guide-list"></div>
-  </div>
-</div>
-
-<!-- ─── ONBOARDING TUTORIAL ─── -->
-<div id="tutorial-overlay">
-  <div id="tutorial-panel" class="gq-panel">
-    <div class="tutorial-step-indicator">
-      <span class="tut-dot" data-step="0"></span>
-      <span class="tut-dot" data-step="1"></span>
-      <span class="tut-dot" data-step="2"></span>
-      <span class="tut-dot" data-step="3"></span>
-      <span class="tut-dot" data-step="4"></span>
-    </div>
-    <div class="tutorial-icon" id="tutorial-icon">⚔</div>
-    <div class="tutorial-title" id="tutorial-title"></div>
-    <div class="tutorial-body" id="tutorial-body"></div>
-    <div class="tutorial-actions">
-      <button class="tutorial-btn-prev" id="tutorial-prev-btn">← 戻る</button>
-      <button class="tutorial-btn-next" id="tutorial-next-btn">次へ →</button>
-    </div>
-    <button class="tutorial-skip" id="tutorial-skip-btn">スキップ</button>
   </div>
 </div>
 
@@ -1332,18 +1231,18 @@
 })();
 </script>
 
-<script src="scripts/areas.js?v=guild-267"></script>
-<script src="scripts/core.js?v=guild-267"></script>
-<script src="scripts/home-layers.js?v=guild-267"></script>
-<script src="scripts/progression.js?v=guild-267"></script>
-<script src="scripts/quests.js?v=guild-267"></script>
-<script src="scripts/timer.js?v=guild-267"></script>
-<script src="scripts/settings-genre.js?v=guild-267"></script>
-<script src="scripts/calendar-review.js?v=guild-267"></script>
-<script src="scripts/features.js?v=guild-267"></script>
-<script src="scripts/growth-radar.js?v=guild-267"></script>
-<script src="scripts/boot.js?v=guild-267"></script>
-<script src="scripts/otomon.js?v=guild-267"></script>
+<script src="scripts/areas.js?v=guild-268"></script>
+<script src="scripts/core.js?v=guild-268"></script>
+<script src="scripts/home-layers.js?v=guild-268"></script>
+<script src="scripts/progression.js?v=guild-268"></script>
+<script src="scripts/quests.js?v=guild-268"></script>
+<script src="scripts/timer.js?v=guild-268"></script>
+<script src="scripts/settings-genre.js?v=guild-268"></script>
+<script src="scripts/calendar-review.js?v=guild-268"></script>
+<script src="scripts/features.js?v=guild-268"></script>
+<script src="scripts/growth-radar.js?v=guild-268"></script>
+<script src="scripts/boot.js?v=guild-268"></script>
+<script src="scripts/otomon.js?v=guild-268"></script>
 
 <script>
 // ── Service Worker 登録 ────────────────────────────────

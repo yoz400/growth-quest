@@ -40,7 +40,6 @@ const Overlay = (() => {
     'focus-session-overlay':  { openClass: 'open', dismissible: false },
     'genre-overlay':          { openClass: 'open', dismissible: true },
     'badges-overlay':         { openClass: 'open', dismissible: true },
-    'equipment-overlay':      { openClass: 'open', dismissible: true },
     'equipment-get-overlay':  { openClass: 'open', dismissible: true },
     'board-overlay':          { openClass: 'open', dismissible: true },
     'world-map-overlay':      { openClass: 'open', dismissible: true },
@@ -48,15 +47,12 @@ const Overlay = (() => {
     'skill-overlay':          { openClass: 'open', dismissible: true },
     'review-overlay':         { openClass: 'open', dismissible: true },
     'avatar-overlay':         { openClass: 'open', dismissible: true },
-    'words-overlay':          { openClass: 'open', dismissible: true },
     'settings-overlay':       { openClass: 'open', dismissible: true },
-    'praise-overlay':         { openClass: 'open', dismissible: true },
     'guide-tutorial-overlay': { openClass: 'open', dismissible: false },
     'guild-overlay':          { openClass: 'open', dismissible: true },
     'vow-blessing-overlay':   { openClass: 'open', dismissible: true },
     'fairy-overlay':          { openClass: 'open', dismissible: true },
     'fairy-guide-overlay':    { openClass: 'open', dismissible: true },
-    'tutorial-overlay':       { openClass: 'open', dismissible: true },
     'habit-wizard-overlay':   { openClass: 'open', dismissible: false },
     'summon-overlay':         { openClass: 'open', dismissible: false },
     'urgent-overlay':         { openClass: 'open', dismissible: true },
@@ -139,6 +135,7 @@ const Overlay = (() => {
     lastFocus.set(id, document.activeElement);
     if (onClose) closeHooks.set(id, onClose);
     stack.push(id);
+    clearTimeout(settleTimer); settleTimer = null;   // 順番待ちは、また空くまで待つ
     raiseAboveStack(overlay);
     overlay.classList.add(def(id).openClass);
     overlay.setAttribute('aria-hidden', 'false');
@@ -175,6 +172,7 @@ const Overlay = (() => {
       closeHooks.delete(targetId);
       hook();
     }
+    if (!stack.length) scheduleDrain();
   }
 
   function closeAll() {
@@ -183,6 +181,56 @@ const Overlay = (() => {
 
   function topId() {
     return stack[stack.length - 1] || null;
+  }
+
+  /* ===== 順番待ち（whenClear） =====
+     「他の画面が開いている間は重ねずに待ち、空いたら出す」画面はここに並べる。
+     以前は画面ごとに 0.2〜0.8秒おきに Overlay.topId() を見に行っていた
+     （ログインボーナス 500ms×2回・導きのしるべ 800ms・焚き火 200ms）。
+     ・空いてから SETTLE_MS 何も開かなかったときだけ出す。
+       告→世界樹のように 420ms だけ何も開いていない瞬間があるため（2026-11-02）
+     ・同時に待っていたら priority の大きい順（同じなら頼んだ順）に1つずつ
+     ・同じ key は1回だけ並ぶ（二重表示を防ぐ）
+     ・run() の中で開くかどうかを最終判断してよい（開かなければ次の番へ） */
+  const SETTLE_MS = 600;
+  const waiting = [];
+  let waitSeq = 0;
+  let settleTimer = null;
+
+  function scheduleDrain() {
+    clearTimeout(settleTimer);
+    settleTimer = null;
+    if (stack.length || !waiting.length) return;
+    settleTimer = setTimeout(drain, SETTLE_MS);
+  }
+
+  function drain() {
+    settleTimer = null;
+    if (stack.length || !waiting.length) return;
+    waiting.sort((a, b) => (b.priority - a.priority) || (a.seq - b.seq));
+    const next = waiting.shift();
+    try { next.run(); }
+    catch (e) { console.error('[Overlay.whenClear]', next.key, e); }
+    // 開かなかった（もう出す必要が無かった）なら、次に待っている画面へ
+    if (!stack.length) scheduleDrain();
+  }
+
+  function whenClear(key, run, { priority = 50 } = {}) {
+    if (typeof run !== 'function') return;
+    if (waiting.some(w => w.key === key)) return;
+    waiting.push({ key, run, priority, seq: waitSeq++ });
+    scheduleDrain();
+  }
+
+  function cancelWhenClear(key) {
+    const i = waiting.findIndex(w => w.key === key);
+    if (i !== -1) waiting.splice(i, 1);
+  }
+
+  function waitingKeys() {
+    return waiting.slice()
+      .sort((a, b) => (b.priority - a.priority) || (a.seq - b.seq))
+      .map(w => w.key);
   }
 
   OVERLAY_IDS.forEach(id => el(id)?.setAttribute('aria-hidden', 'true'));
@@ -225,7 +273,7 @@ const Overlay = (() => {
     if (top && def(top).dismissible) close(top);
   });
 
-  return { open, close, closeAll, topId };
+  return { open, close, closeAll, topId, whenClear, cancelWhenClear, waitingKeys };
 })();
 
 /* ===== Toast: ひとつの表示枠を順番待ちにする交通整理 =====
@@ -1101,18 +1149,12 @@ function testEquipmentRarityRolls(count) {
   console.table(rows);
   return tally;
 }
-// 装備モーダルが開いていれば再描画。閉じていれば何もしない（エラーにしない）
-function refreshEquipmentModalIfOpen() {
-  const ov = document.getElementById('equipment-overlay');
-  if (ov && ov.classList.contains('open')) renderEquipmentModal();
-}
 // 未所持アイテムを1個 inventory に追加して返す。配布できなければ null
 function grantRandomEquipmentItem() {
   const item = getRandomUnownedItem();
   if (!item) return null;
   if (addItemToInventory(item.id)) {
     // ※ペットは getUnownedItems で除外済み（卵から孵化で入手）。装備ドロップでは出ない。
-    refreshEquipmentModalIfOpen();
     if (typeof evaluateUnlocks === 'function') evaluateUnlocks();
     return item;
   }
@@ -3161,7 +3203,6 @@ window.getUnownedItems = getUnownedItems;
 window.pickWeightedRarity = pickWeightedRarity;
 window.getRandomUnownedItem = getRandomUnownedItem;
 window.testEquipmentRarityRolls = testEquipmentRarityRolls;
-window.refreshEquipmentModalIfOpen = refreshEquipmentModalIfOpen;
 window.grantRandomEquipmentItem = grantRandomEquipmentItem;
 window.getEquippedEffectItem = getEquippedEffectItem;
 window.EQUIP_MOODS = EQUIP_MOODS;
