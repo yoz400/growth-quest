@@ -376,7 +376,7 @@
   // ── 卵（旅先別）。rarity → HATCH_GOAL で満タン回数が決まる ──
   //  accepts: その卵に使える目覚めアイテム（universal特別は自動で常に使用可）
   const EGG_MASTER = [
-    { id:'starter_egg', name:'はじまりの卵', habitat:null, emoji:'🥚', rarity:'N', accepts:['starter_seed'], goal:2, pipMins:10 },
+    { id:'starter_egg', name:'はじまりの卵', habitat:null, emoji:'🥚', rarity:'N', accepts:['starter_seed'], goal:2, pipMins:5 },   // 5分の集中2回で生まれる（UX評価 G-6）
     // 森
     { id:'leaf_egg',     name:'はっぱの卵',   habitat:'forest', emoji:'🥚', rarity:'R',  accepts:['power_nut','sun_blanket'] },
     { id:'komorebi_egg', name:'こもれびの卵', habitat:'forest', emoji:'🥚', rarity:'R',  accepts:['sun_blanket','smile_bell'] },
@@ -887,10 +887,12 @@
   function grantStarterEggIfNeeded() {
     if (eggs.length || otomonState.starterGranted || Object.keys(otomonState.discovered).length) return null;
     const def = EGG_BY_ID.starter_egg;
+    // 渡した時点で温め中にする（召喚の最後に渡すと、1回目の旅から一緒に歩ける。UX評価 G-2）
     const egg = {
       uid: newUid(), eggId: def.id, gauge: 0, goal: def.goal,
-      usedItem: null, sleeping: false, gotAt: Date.now(),
+      usedItem: null, sleeping: false, gotAt: Date.now(), warming: true,
     };
+    for (const e of eggs) e.warming = false;
     eggs.push(egg);
     if (!saveEggs()) {
       eggs = eggs.filter(e => e !== egg);
@@ -1186,8 +1188,11 @@
     const questResult = hatchQuest && !hatchQuest.done && SESSION_COMPLETE_KINDS.has(hatchQuest.kind)
       ? completeActiveQuest() : null;
     const starter = grantStarterEggIfNeeded();
+    // はじまりの卵を初めて温めた焚き火も「はじめての焚き火」にする（召喚で先に渡した人もここで迎える）
+    const warming = getWarmingEgg();
+    const firstStarterWarm = warming && warming.eggId === 'starter_egg' && !warming.gauge && !warming.warmMins;
     lastWarm = warmEgg(mins);
-    if (starter && lastWarm?.uid === starter.uid) lastWarm.starterJustGiven = true;
+    if (lastWarm && (starter || firstStarterWarm) && lastWarm.uid === (starter || warming).uid) lastWarm.starterJustGiven = true;
     return questResult;
   }
 
@@ -3268,7 +3273,7 @@
     { id:'recall_1', topic:'recall', text:'{when}のきみが世界樹に残した「{cue}」。覚えてる？' },
     { id:'recall_2', topic:'recall', text:'「{cue}」……{when}の焚き火で書いていたね。中身、出てくる？' },
     { id:'recall_3', topic:'recall', text:'世界樹に残っている「{cue}」。どんなことだったっけ。' },
-    { id:'starter_given', topic:'starter_given', text:'よくがんばったね。この卵を預けるよ。あと{left}分温めたら、生まれるんだ。' },
+    { id:'starter_given', topic:'starter_given', text:'よくがんばったね。はじまりの卵が、あたたまってきたよ。あと{left}分温めたら、生まれるんだ。' },
     { id:'first_hatch_farewell', topic:'first_hatch_farewell', text:'これからは、この子がきみと歩くよ。わたしは世界樹のそばにいるね。' },
     { id:'hatched_1', topic:'hatched', text:'{name}、はじめまして。ここはあたたかいよ。' },
     { id:'hatched_2', topic:'hatched', text:'{name}が目を開けたよ。きみが見えたかな。' },
