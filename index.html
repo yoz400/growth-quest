@@ -40,8 +40,8 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;700;900&amp;family=DotGothic16&amp;family=Zen+Maru+Gothic:wght@500;700;900&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles/app.css?v=guild-265">
-<link rel="stylesheet" href="styles/avatar-status.css?v=guild-265">
+<link rel="stylesheet" href="styles/app.css?v=guild-266">
+<link rel="stylesheet" href="styles/avatar-status.css?v=guild-266">
 </head>
 <body>
 
@@ -392,16 +392,29 @@
         </div>
         <button type="button" class="campfire-shortcut" hidden></button>
       </div>
-      <button type="button" class="campfire-report" id="koku-close-btn">
-        世界樹に報告して 祝福を受ける
-        <span class="campfire-report-detail"></span>
-      </button>
+      <!-- 集中後はこの1画面で終える（docs/spec_campfire_one_screen.md）。
+           ひとことは任意。開くとこの中に入力欄が出る（世界樹の妖精の重ね画面は開かない） -->
       <div class="campfire-actions">
-        <button type="button" class="campfire-action" id="koku-roll-now" hidden>🎲 いま振る</button>
+        <button type="button" class="campfire-action" id="koku-note-btn" aria-expanded="false" aria-controls="campfire-note">🌳 ひとこと残す</button>
         <button type="button" class="campfire-action" id="koku-break-btn" hidden></button>
       </div>
-      <button type="button" class="campfire-later">またあとで</button>
+      <div class="campfire-note" id="campfire-note" hidden>
+        <label class="campfire-note-q" for="campfire-note-text">今日、できるようになったこと・向き合えたことは？</label>
+        <textarea id="campfire-note-text" class="campfire-note-text" rows="3" maxlength="200"
+          placeholder="例：分数の割り算が解けるようになった"></textarea>
+        <div class="campfire-note-label">どんな成長だった？</div>
+        <div class="campfire-note-stages" role="group" aria-label="どんな成長だった？"></div>
+        <button type="button" class="campfire-note-save" disabled>🌳 実らせる</button>
+        <p class="campfire-note-reward"></p>
+      </div>
+      <p class="campfire-note-done" aria-live="polite" hidden></p>
+      <button type="button" class="campfire-report" id="koku-close-btn">閉じる</button>
       <div class="campfire-ticket-notes"></div>
+      <!-- 焚き火を開いている間に来た知らせ（アンロック・クエスト達成など）は、ここにまとめる -->
+      <section class="campfire-today" aria-label="今日あったこと" hidden>
+        <div class="campfire-today-title">今日あったこと</div>
+        <ul class="campfire-today-list"></ul>
+      </section>
       <div id="koku-quote-box" hidden>
         <div class="koku-quote-text" id="koku-quote-text"></div>
         <div class="koku-quote-author" id="koku-quote-author"></div>
@@ -1319,18 +1332,18 @@
 })();
 </script>
 
-<script src="scripts/areas.js?v=guild-265"></script>
-<script src="scripts/core.js?v=guild-265"></script>
-<script src="scripts/home-layers.js?v=guild-265"></script>
-<script src="scripts/progression.js?v=guild-265"></script>
-<script src="scripts/quests.js?v=guild-265"></script>
-<script src="scripts/timer.js?v=guild-265"></script>
-<script src="scripts/settings-genre.js?v=guild-265"></script>
-<script src="scripts/calendar-review.js?v=guild-265"></script>
-<script src="scripts/features.js?v=guild-265"></script>
-<script src="scripts/growth-radar.js?v=guild-265"></script>
-<script src="scripts/boot.js?v=guild-265"></script>
-<script src="scripts/otomon.js?v=guild-265"></script>
+<script src="scripts/areas.js?v=guild-266"></script>
+<script src="scripts/core.js?v=guild-266"></script>
+<script src="scripts/home-layers.js?v=guild-266"></script>
+<script src="scripts/progression.js?v=guild-266"></script>
+<script src="scripts/quests.js?v=guild-266"></script>
+<script src="scripts/timer.js?v=guild-266"></script>
+<script src="scripts/settings-genre.js?v=guild-266"></script>
+<script src="scripts/calendar-review.js?v=guild-266"></script>
+<script src="scripts/features.js?v=guild-266"></script>
+<script src="scripts/growth-radar.js?v=guild-266"></script>
+<script src="scripts/boot.js?v=guild-266"></script>
+<script src="scripts/otomon.js?v=guild-266"></script>
 
 <script>
 // ── Service Worker 登録 ────────────────────────────────

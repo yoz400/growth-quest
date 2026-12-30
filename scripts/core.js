@@ -262,8 +262,23 @@ const Toast = (() => {
     setTimeout(() => { scheduled = false; pump(); }, 0);
   }
 
+  // 焚き火を開いている間は、知らせを画面に出さず受け取り先（焚き火の「今日あったこと」）へ回す。
+  // 重ね画面の上にトーストが重なって見出しを隠すのを防ぐ（UX評価 D-2）
+  let captureFn = null;
+  function capture(fn) {
+    captureFn = typeof fn === 'function' ? fn : null;
+    if (!captureFn) return;
+    const waiting = queue.slice().sort((a, b) => a.seq - b.seq);
+    queue = [];
+    waiting.forEach(item => { try { captureFn(item.html); } catch (e) {} });
+  }
+  function release() { captureFn = null; }
+
   function show(html, opts) {
     opts = opts || {};
+    if (captureFn) {
+      try { captureFn(String(html)); return; } catch (e) { /* 受け取れなければ普段どおり出す */ }
+    }
     queue.push({
       html: String(html),
       kind: opts.kind || 'plain',        // plain | multiline | levelup
@@ -300,7 +315,7 @@ const Toast = (() => {
     }, item.ms);
   }
 
-  return { show };
+  return { show, capture, release };
 })();
 
 /* ===== 保存の共通口 =====

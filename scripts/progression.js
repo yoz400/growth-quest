@@ -429,22 +429,7 @@ function saveFairy() {
   if (!text || _fairyStage == null || btn.disabled) return;
   btn.disabled = true;
 
-  // ① 世界樹に実らせる（ノード解放＋メモ記録）
-  addSkillFruit(_fairyGenreId, _fairyStage, text);
-
-  // ② 既存のセッション後リフレクション報酬も維持（褒めログ・自信・クエスト）
-  const dateKey = _fairyDateKey || todayKey();
-  if (!praiseLogs[dateKey]) praiseLogs[dateKey] = [];
-  praiseLogs[dateKey].push({ text, createdAt: new Date().toISOString() });
-  savePraiseLogs();
-  const gained = addDailyConfidenceOnce('praise_log', 2, 'praise_log', dateKey);
-  completeQuest('praise_self');
-
-  // スキルツリーが開いていれば再描画
-  if (document.getElementById('skill-overlay')?.classList.contains('open')) renderSkillTree();
-
-  const t = SKILL_THRESHOLDS[_fairyStage];
-  const g = genres.find(x => x.id === _fairyGenreId);
+  const { t, g, gained } = reportGrowth(_fairyGenreId, _fairyStage, text, _fairyDateKey);
 
   // 🌟 祝福：セッション直後に「いま振る」を押さずに報告した人にだけ渡す（2026-11-02 ヨージ設計）
   //    告で いま振る        → サイコロ1回のみ（報告しても雫・おまけなし）
@@ -469,6 +454,37 @@ function saveFairy() {
 
   closeFairyModal();
   setTimeout(() => showFairyToast(t, g), gained ? 5600 : 700);
+}
+
+// 世界樹への報告そのもの（実・褒めログ・自信・クエスト）。妖精の画面と焚き火のひとこと欄で共通に使う
+function reportGrowth(genreId, stage, text, dateKeyArg) {
+  // ① 世界樹に実らせる（ノード解放＋メモ記録）
+  addSkillFruit(genreId, stage, text);
+
+  // ② 既存のセッション後リフレクション報酬も維持（褒めログ・自信・クエスト）
+  const dateKey = dateKeyArg || todayKey();
+  if (!praiseLogs[dateKey]) praiseLogs[dateKey] = [];
+  praiseLogs[dateKey].push({ text, createdAt: new Date().toISOString() });
+  savePraiseLogs();
+  const gained = addDailyConfidenceOnce('praise_log', 2, 'praise_log', dateKey);
+  completeQuest('praise_self');
+
+  // スキルツリーが開いていれば再描画
+  if (document.getElementById('skill-overlay')?.classList.contains('open')) renderSkillTree();
+
+  return { t: SKILL_THRESHOLDS[stage], g: genres.find(x => x.id === genreId), gained };
+}
+
+// 祝福のおまけ：この報告のセッションと同じ出目の権利を、先頭に1回足す（2026-11-02 ヨージ設計）。
+// 足せたら true。振るのは、すごろくの盤面を開いたとき
+function grantBlessingTicket() {
+  if (!Array.isArray(sugorokuData.tickets) || !sugorokuData.tickets.length) return false;
+  const base = sugorokuData.tickets[sugorokuData.tickets.length - 1];
+  sugorokuData.tickets.unshift({ mode: base.mode, mins: base.mins, partial: !!base.partial,
+                                 at: Date.now(), blessing: true });
+  saveSugorokuData();
+  renderSugorokuTicketBadge();
+  return true;
 }
 
 // ── 💧 世界樹の雫：振り返りを貯めると、目覚めアイテムになる ──
@@ -546,13 +562,7 @@ document.getElementById('fairy-skip-btn').addEventListener('click', closeFairyMo
 document.getElementById('fairy-blessing-roll')?.addEventListener('click', () => {
   // 祝福のおまけ：この報告のセッションと同じ出目の権利を、先頭に1回足す。
   // 下で自動で振るのはこのおまけ。セッションの1回は盤面に残り、自分で振れる
-  if (_blessingBonus && Array.isArray(sugorokuData.tickets) && sugorokuData.tickets.length) {
-    const base = sugorokuData.tickets[sugorokuData.tickets.length - 1];
-    sugorokuData.tickets.unshift({ mode: base.mode, mins: base.mins, partial: !!base.partial,
-                                   at: Date.now(), blessing: true });
-    saveSugorokuData();
-    renderSugorokuTicketBadge();
-  }
+  if (_blessingBonus) grantBlessingTicket();
   _blessingBonus = false;
   closeFairyModal();
   setTimeout(() => {
@@ -608,5 +618,9 @@ window.openFairyModal = openFairyModal;
 window.closeFairyModal = closeFairyModal;
 window.getPraiseLogsForWeek = getPraiseLogsForWeek;
 window.getTreeDrops = getTreeDrops;
+window.reportGrowth = reportGrowth;
+window.grantBlessingTicket = grantBlessingTicket;
+window.addTreeDrop = addTreeDrop;
+window.treeDropLine = treeDropLine;
 window.TREE_DROP_GOAL = TREE_DROP_GOAL;
 })();
