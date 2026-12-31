@@ -6590,3 +6590,46 @@ body.eq-mood-galaxy    .anim-wrap::after {
   to { opacity: 0; transform: rotate(var(--hatch-angle)) translateX(55px); }
 }
 @keyframes hatch-card { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; } }
+
+/* キー操作の案内（PC幅だけ表示） */
+.timer-keys {
+  display: none;
+  margin: 2px 0 0; font-size: .7rem; color: var(--text-dim); text-align: center;
+}
+.timer-keys kbd {
+  display: inline-block; min-width: 1.6em; padding: 1px 5px; margin: 0 1px;
+  border: 1px solid var(--glass-border); border-bottom-width: 2px; border-radius: 5px;
+  font: inherit; font-size: .68rem; color: var(--text); background: rgba(255,255,255,.04);
+}
+
+/* ═══════════════════════════════════════
+   PC幅（960px以上）は2列（UX評価9番・E-2）
+   左に「いま」、右に「きょう」「ふりかえり」。ヘッダーは2列をまたぐ。
+   スマホ・タブレット（959px以下）は今までどおり1列。
+   行を auto auto 1fr にして、「いま」が長くても「きょう」と「ふりかえり」の
+   あいだに隙間が出ないようにする（余りは最後の行が受け持つ）。
+═══════════════════════════════════════ */
+@media (min-width: 960px) {
+  #app {
+    max-width: 1120px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      "head  head"
+      "now   today"
+      "now   review";
+    column-gap: 22px;
+    align-items: start;
+  }
+  #app > header       { grid-area: head; margin-bottom: 18px; }
+  #app > #layer-now    { grid-area: now; }
+  #app > #layer-today  { grid-area: today; }
+  #app > #layer-review { grid-area: review; }
+  /* 「きょう」が空でも「ふりかえり」が上に詰まるよう、隠れた層は場所を取らない */
+  #app > #layer-today[hidden] { display: none; }
+  /* ヘッダーのボタン名を1行に（幅が足りるので折り返さない） */
+  .header-right .icon-btn-label { white-space: nowrap; }
+  /* キー操作の案内は、キーボードのある幅でだけ見せる */
+  .timer-keys { display: block; }
+}
