@@ -997,6 +997,77 @@
       await wait(3300);
     }
 
+    addTest('キー操作: Space で開始・一時停止、1〜4 でモード（入力中・重ね画面では効かない）', async () => {
+      resetForStarterCampfire();
+      const frame = await openAppFrame(1440, 900);
+      try {
+        const { contentWindow: win, contentDocument: doc } = frame;
+        win.Overlay.closeAll();
+        await wait(700);
+        const press = (key, code, target = doc.body) => target.dispatchEvent(
+          new win.KeyboardEvent('keydown', { key, code, bubbles: true, cancelable: true }));
+        const activeMode = () => doc.querySelector('.mode-tab.active')?.dataset.mode;
+        press('3', 'Digit3');
+        assertEq(activeMode(), 'deep', '3 でディープ');
+        press('1', 'Digit1');
+        assertEq(activeMode(), 'quick', '1 でまず5分');
+        // 文字を打っている欄では効かない
+        const input = doc.createElement('input');
+        doc.getElementById('layer-now').appendChild(input);
+        input.focus();
+        press(' ', 'Space', input);
+        press('2', 'Digit2', input);
+        assertEq(win.isTimerIdle(), true, '入力欄の Space では始まらない');
+        assertEq(activeMode(), 'quick', '入力欄の数字ではモードが変わらない');
+        input.remove();
+        // 重ね画面が開いている間は効かない
+        win.Overlay.open('settings-overlay');
+        press(' ', 'Space');
+        assertEq(win.isTimerIdle(), true, '設定を開いている間は始まらない');
+        win.Overlay.close('settings-overlay');
+        // 開始 → 一時停止 → 再開
+        const spaceEv = new win.KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true });
+        doc.body.dispatchEvent(spaceEv);
+        assertEq(win.isTimerIdle(), false, 'Space で始まる');
+        assert(spaceEv.defaultPrevented, 'Space でページがスクロールしない');
+        const startBtn = doc.getElementById('start-btn');
+        assert(startBtn.textContent.includes('一時停止'), '開始ボタンが一時停止に変わる: ' + startBtn.textContent);
+        press('2', 'Digit2');
+        assertEq(activeMode(), 'quick', '集中中は数字でモードが変わらない');
+        press(' ', 'Space');
+        assert(startBtn.textContent.includes('再開'), 'Space で一時停止: ' + startBtn.textContent);
+        press(' ', 'Space');
+        assert(startBtn.textContent.includes('一時停止'), 'Space で再開: ' + startBtn.textContent);
+      } finally { frame.remove(); }
+    });
+
+    addTest('PC幅: 960px以上は「いま」と「きょう」が左右に並び、390幅は1列', async () => {
+      resetForStarterCampfire();
+      const wide = await openAppFrame(1440, 900);
+      try {
+        const doc = wide.contentDocument;
+        wide.contentWindow.Overlay.closeAll();
+        await wait(400);
+        const now = doc.getElementById('layer-now').getBoundingClientRect();
+        const today = doc.getElementById('layer-today').getBoundingClientRect();
+        const review = doc.getElementById('layer-review').getBoundingClientRect();
+        assert(now.width > 300, '1440: いまの幅 ' + Math.round(now.width));
+        assert(now.right <= today.left + 1, '1440: きょうがいまの右にある');
+        assert(Math.abs(now.top - today.top) < 2, '1440: いまときょうの上端がそろう');
+        assert(review.left >= today.left - 1 && review.top >= today.bottom - 1, '1440: ふりかえりはきょうの下');
+        const label = doc.querySelector('#board-btn .icon-btn-label');
+        const lh = parseFloat(wide.contentWindow.getComputedStyle(label).lineHeight) || 12;
+        assert(label.getBoundingClientRect().height <= lh * 1.5, '1440: ヘッダーのボタン名が1行');
+      } finally { wide.remove(); }
+      const narrow = await openAppFrame(390, 844);
+      try {
+        const doc = narrow.contentDocument;
+        const now = doc.getElementById('layer-now').getBoundingClientRect();
+        const today = doc.getElementById('layer-today').getBoundingClientRect();
+        assert(today.top >= now.bottom - 1, '390: きょうはいまの下（1列のまま）');
+      } finally { narrow.remove(); }
+    });
+
     addTest('重ね画面の順番待ち: 空いてから大事な順に1つずつ開く', async () => {
       resetForStarterCampfire();
       const frame = await openAppFrame(390, 844);

@@ -1772,6 +1772,42 @@ document.querySelectorAll('.mode-tab').forEach(tab => {
 
 startBtn.addEventListener('click', startTimer);
 
+// ── キー操作（UX評価9番・E-3）──────────────────────────
+// Space = 開始・一時停止・再開（開始ボタンを押したのと同じ）。1〜4 = モード切り替え（止まっているときだけ）。
+// ・文字を打つ欄・ボタン・リンクにフォーカスがあるときは何もしない
+//   （ボタン上の Space はブラウザが押下として扱うので、ここでも押すと二重になる）
+// ・重ね画面が開いている間は効かせない。集中中の画面（focus-session-overlay）だけは例外
+//   （開始ボタンがそのパネルへ移っているため）
+function _isTypingTarget(t) {
+  if (!t || t === document.body) return false;
+  if (t.isContentEditable) return true;
+  return !!t.closest?.('input, textarea, select, button, a[href], [role="button"], [role="switch"], [role="tab"], [contenteditable="true"]');
+}
+function _timerKeysAllowed() {
+  const top = (typeof Overlay !== 'undefined' && Overlay.topId) ? Overlay.topId() : null;
+  if (top && top !== 'focus-session-overlay') return false;
+  // カレンダーの日付ポップアップは OverlayManager の外にいるので個別に見る
+  const dayPopup = document.getElementById('cal-day-popup');
+  if (dayPopup && !dayPopup.classList.contains('hidden')) return false;
+  return true;
+}
+const KEY_MODES = { '1': 'quick', '2': 'pomodoro', '3': 'deep', '4': 'flow' };
+document.addEventListener('keydown', e => {
+  if (e.defaultPrevented || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (_isTypingTarget(e.target) || !_timerKeysAllowed()) return;
+  if (e.code === 'Space' || e.key === ' ') {
+    e.preventDefault();               // ページのスクロールを止める
+    if (e.repeat) return;             // 押しっぱなしで開始と一時停止を繰り返さない
+    if (startBtn.disabled || startBtn.style.display === 'none') return;
+    startBtn.click();
+    return;
+  }
+  const mode = KEY_MODES[e.key];
+  if (mode && !e.repeat && !e.shiftKey && timerState === 'idle') {
+    document.querySelector(`.mode-tab[data-mode="${mode}"]`)?.click();
+  }
+});
+
 // 妖精の「5分」案内も、表示だけでなく実際の5分タイマーにつなぐ。
 window.isTimerIdle = () => timerState === 'idle';
 window.startFiveMinuteSession = () => {
